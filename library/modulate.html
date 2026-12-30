@@ -91,6 +91,9 @@
 <tr id="p-release"><td><code>release</code></td><td>0.8</td><td>0 to 10</td><td>seconds to come back</td></tr>
 <tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0.05 to 5</td><td>about how many seconds it takes to get there</td></tr>
 <tr id="p-bounce"><td><code>bounce</code></td><td>0</td><td>0 to 1</td><td>0 arrives without swinging, 1 swings for a long time</td></tr>
+<tr id="p-cumulative"><td><code>cumulative</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>on: each round starts where the last one ended, so it goes on: from <code>from</code> to <code>to</code>, then on by as much again, and again. Ping-pong goes on forward instead of back, eased in every round. Loop goes straight on. Steps: the last place of a round is the first of the next. Wander and Random drift forward, on average by <code>to</code> minus <code>from</code> in a round. Count hits goes on counting instead of starting again</td></tr>
+<tr id="p-ends"><td><code>ends</code></td><td><code>never</code></td><td><code>never</code> <code>stop</code> <code>wrap</code></td><td>for <code>cumulative</code>: never: on and on. stop: it stays at <code>at</code>. wrap: after <code>at</code> it goes back by that much, so an angle stays within one turn</td></tr>
+<tr id="p-at"><td><code>at</code></td><td>360</td><td>-100000 to 100000</td><td>stop: the number where it stops. wrap: how far it goes from <code>from</code> before it begins again at <code>from</code> (360 for a whole turn)</td></tr>
 </tbody></table>
 <h3>Active window</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-window"><td><code>window</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>on: it only listens between <code>opens</code> and <code>closes</code>, in seconds on the clock. What began in there finishes</td></tr>
@@ -100,7 +103,7 @@
 
 
 <h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a> <a href="gridroute.html">Grid Route</a> <a href="holdtogether.html">Hold Together</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L1640">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L1644">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

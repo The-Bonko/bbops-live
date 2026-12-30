@@ -1326,16 +1326,17 @@ ${soft ? `    if (${matteOf(c, 's.look.y')} > 0.02) { held = ${keptOf(c, 'soft')
   }
 `;
     }
-    const [atMet, faceMet, seeMet] = R.met('end', 'way2');
+    // (with "rays" on triangles of a Mesh In: the way the triangle a ray met faces comes along, rays.js)
+    const tri = R.tris, [atMet, faceMet, seeMet] = R.met('end', 'way2', tri ? 'face' : null);
     b += `  // Every ray that was asked for walks into the world: where does it land?
   var hit0: bool = false;
   var end0: vec3f = vec3f(0.0);
-${rays.mirrors ? '  var hit1: bool = false;\n  var end1: vec3f = vec3f(0.0);\n' : ''}  for (var r: i32 = 0; r < ${upTo(rays.mirrors ? 2 : 1)}; r++) {
+${rays.mirrors ? '  var hit1: bool = false;\n  var end1: vec3f = vec3f(0.0);\n' : ''}${tri ? `  var face0: vec3f = vec3f(0.0);\n${rays.mirrors ? '  var face1: vec3f = vec3f(0.0);\n' : ''}` : ''}  for (var r: i32 = 0; r < ${upTo(rays.mirrors ? 2 : 1)}; r++) {
     if (${rays.mirrors ? '(r == 0 && !ask0) || (r == 1 && !ask1)' : '!ask0'}) { continue; }
     var o: vec3f = o0;
     var d: vec3f = w0;
 ${rays.mirrors ? '    if (r == 1) { o = o1; d = w1; }\n' : ''}${R.walk().replace(/^(?=.)/gm, '  ')}    if (hit) {
-      ${rays.mirrors ? 'if (r == 0) { hit0 = true; end0 = o + d * t; } else { hit1 = true; end1 = o + d * t; }' : 'hit0 = true; end0 = o + d * t;'}
+      ${rays.mirrors ? `if (r == 0) { hit0 = true; end0 = o + d * t;${tri ? ' face0 = triFace;' : ''} } else { hit1 = true; end1 = o + d * t;${tri ? ' face1 = triFace;' : ''} }` : `hit0 = true; end0 = o + d * t;${tri ? ' face0 = triFace;' : ''}`}
     }
   }
   // The lamps: on the surface itself, and on every place a ray landed.
@@ -1351,7 +1352,7 @@ ${rays.mirrors ? '  var met1: vec4f = vec4f(0.0);\n' : ''}  for (var m: i32 = 0;
     var end: vec3f = end0;
     if (m > 0) {
       var way2: vec3f = w0;
-${rays.mirrors ? '      if (m == 2) { end = end1; way2 = w1; }\n' : ''}      at2 = ${atMet};
+${tri ? '      var face: vec3f = face0;\n' : ''}${rays.mirrors ? `      if (m == 2) { end = end1; way2 = w1;${tri ? ' face = face1;' : ''} }\n` : ''}      at2 = ${atMet};
       n2 = ${faceMet};
       see2 = ${seeMet};
       rough2 = ${R.rough('end', 'n2')};

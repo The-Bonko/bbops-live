@@ -79,6 +79,7 @@ import { resolveScenes } from './scenes.js';
 import { readCues, resolveDirectors, statesOf } from './director.js';
 import { resolveCompEvents } from './project.js';
 import { resolveHeard, resolveWatch } from './event.js';
+import { DOES } from './does.js';
 import { resolveSays } from './says.js';
 import { MOVING } from './flowing.js';
 import { seedOf, withSeed } from './vary.js';
@@ -108,6 +109,7 @@ import { resolveLive } from './live.js';
 import { BLOCK_POINTS as POOL_ROOM } from './mpm.js';
 import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
 import { triGrid, objGrid, matGrid, texGrid, cdfGrid, glowGrid } from '../core/meshtris.js';
+import { bvhGrid } from '../core/meshbvh.js';
 import { cacheGrid } from '../core/cachefile.js';
 import { dabGrid } from './sculptstrokes.js';
 import { ROW } from './sculptbricks.js';
@@ -121,6 +123,8 @@ import { wideTri, wideNoTri, groupTable, madeBy } from './sop.js';
 import { bakeBody, fieldBody } from './cook.js';
 import { COOK_CELLS, COOK_ACROSS, FIELD_ACROSS, cookRows } from '../core/cookgeo.js';
 import { triCount } from './mesh.js';
+import { MOST_TEXTS, PER_LAYER, layerName, layerOf } from '../core/letterlayers.js';
+import { meshLook as fileLookOf } from '../core/meshlooks.js';
 // What a slider with "perPixel" takes at the place it works on (see u() in context()); a value is one number everywhere.
 const FIELD_TYPES = new Set(['mono', 'vector', 'color']);
 const warned = new Set(); // wires into a slider without "p:" that were named in the console already
@@ -600,12 +604,12 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const says = (id, word) => new RegExp(`^\\s*${word}\\s`, 'im').test(param(id)('rows') + '\n' + param(id)('tall') + '\n' + tabletOf(id));
   // The arrangement of a Layout for a tablet, or '' (most have none: then nothing of it is in what is made).
   const tabletOf = (id) => String(param(id)('tablet') ?? '').trim();
-  const exists = (id, p, k) => (!p.points || perPoint(id)) && (!p.wired || wired.has(id + '.' + p.wired)) && (!p.without || !wired.has(id + '.' + p.without)) && !p.volume && !p.onType && (!p.outs || read(id, p.outs)) && (!p.fromOut || (graph.wires || []).some((w) => w.from[0] === id && w.from[1] === p.fromOut)) && (!p.asked || lettered.includes(id)) && !p.plain && (!p.placed || !!(nodes[id].params?.in)) && (p.block === undefined || p.block < blockList(param(id)('rows'), param(id)('tall')).length) && (!p.only || p.only(param(id))) && (!p.onLine || says(id, p.onLine)) && (nodes[id].versions ? nodes[id].versions.some((v) => exists(v, p, k)) : true) && (!p.wakes || p.wakes === 'use' || speaks(id, k) || (!!p.woken && speaks(id, p.woken))) && (!p.when || !!nodes[id].versions || Object.entries(p.when).every(([ch, vals]) => vals.includes(String(nodes[id].params?.[ch] ?? NODES[nodes[id].type].params[ch].v))));
+  const exists = (id, p, k) => (!p.points || perPoint(id)) && (!p.wired || wired.has(id + '.' + p.wired)) && (!p.without || !wired.has(id + '.' + p.without)) && !p.volume && !p.onType && (!p.outs || read(id, p.outs)) && (!p.fromOut || (graph.wires || []).some((w) => w.from[0] === id && w.from[1] === p.fromOut)) && (!p.asked || lettered.includes(id)) && !p.plain && (!p.placed || !!(nodes[id].params?.in)) && (p.block === undefined || p.block < blockList(param(id)('rows'), param(id)('tall')).length) && (!p.only || p.only(param(id))) && (!p.onLine || says(id, p.onLine)) && (nodes[id].versions ? nodes[id].versions.some((v) => exists(v, p, k)) : true) && (!p.wakes || p.wakes === 'use' || speaks(id, k) || (!!p.woken && speaks(id, p.woken))) && (!p.when || !!nodes[id].versions || +nodes[id].params?.livekind > 0 || Object.entries(p.when).every(([ch, vals]) => vals.includes(String(nodes[id].params?.[ch] ?? NODES[nodes[id].type].params[ch].v))));
   const solvers = [];        // nodes with a grid, as they are found: with memory (state) or holding a result (hold)
   const held = new Map();    // grid of a node that holds its result -> its scale
   const atlases = new Map(); // grid that stores a volume as slices -> { n, cols, depth } (volume.js)
   const gives = new Map();   // function that reads the grid of a node -> that node
-  const images = [];         // Image nodes that take part (one for now)
+  const images = [];         // Image nodes that take part: the first reads the texture "image", every other one its own "pic_<id>"
   const texts = [];          // Text nodes that take part: each gets a channel of the text mask
   const models = [];         // Live Depth nodes and trackers that take part: a model fills a grid of each between two frames (core/depths.js, core/trackers.js)
   const films = [];          // Film In and Camera In nodes that take part: each has a texture the runtime fills (core/films.js)
@@ -619,6 +623,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const cookGrids = new Map(); // cooked mesh nodes (cook.js) whose triangles the GPU reads -> how many their grid holds (core/cookgeo.js)
   const areas = new Set();      // … of which the area of the triangles is read too (Scatter on Surface)
   const glowing = new Set();    // … and the parts that glow (Glow Lamps, meshglow.js)
+  const bvhs = new Set();       // … and the tree of boxes over the triangles ("rays" on triangles, core/meshbvh.js)
   const meshes = new Map();  // Mesh In nodes that take part -> how many cells each way: the runtime fills a grid of each with its model (core/meshes.js)
   const comps = [];          // Comp nodes that take part: the runtime works their comp out and lends its picture (instances.js)
   // A Director wired into the "state" of a Comp node: its states go to the states of the comp with the same name.
@@ -885,7 +890,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
     // Back from the End along the points input of every node, up to the Begin.
     while (at && at !== begin && !seen.has(at)) {
       seen.add(at);
-      if (NODES[nodes[at]?.type]?.kills && !nodes[at].bypass) kills.push(at);
+      const k = NODES[nodes[at]?.type]?.kills; // (true, or a choice of the node: a Point Hits whose points die)
+      if ((typeof k === 'function' ? k(param(at)) : k) && !nodes[at].bypass) kills.push(at);
       at = nodes[at] && pointsIn(at) ? wired.get(at + '.' + pointsIn(at))?.[0] : null;
     }
     const open = !!begin && at === begin && !nodes[begin].bypass;
@@ -1264,8 +1270,11 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       image() {
         const own = sameFile(id);
         if (!images.includes(own)) images.push(own);
-        if (images.length > 1) throw fail('a graph can hold one Image node for now', images);
+        // (the first Image keeps the texture it always had, so a graph with one reads as it did; the others have one
+        // each, filled by index.js like the picture of a film)
+        if (images[0] !== own) { const g = 'pic_' + own; now().reads.add(g); return g + 'At'; }
         now().reads.add('image'); now().libs.add('image');
+        return 'imageAt';
       },
       // The texture of a film or a camera, as the name of a function: fn(uv, size) -> vec4f.
       film() { const own = sameFile(id), g = 'film_' + own; if (!films.includes(own)) films.push(own); now().reads.add(g); return g + 'At'; },
@@ -1325,6 +1334,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       // The grids of the triangles of a Mesh In (core/meshtris.js), as the runtime fills them: most triangles at most.
       meshAreas() { areas.add(own); now().reads.add('meshcdf_' + own); return 'meshcdf_' + own; },
       // (the parts that glow, meshglow.js: the model is loaded for them too, without reading its triangles here)
+      // (the tree of boxes over its triangles, core/meshbvh.js: the model is loaded for it too)
+      meshBVH(most) { bvhs.add(own); if (!trimeshes.has(own)) trimeshes.set(own, most); now().reads.add('meshbvh_' + own); return 'meshbvh_' + own; },
       meshGlows(most) { glowing.add(own); if (!trimeshes.has(own)) trimeshes.set(own, most); now().reads.add('meshglow_' + own); return 'meshglow_' + own; },
       // The grid of a cooked mesh node, as core/cooks.js fills it: most triangles at most.
       cooked(most) { cookGrids.set(own, Math.max(cookGrids.get(own) || 0, most)); now().reads.add('cook_' + own); return 'cook_' + own; },
@@ -1367,11 +1378,15 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       // The mask a Body Tracker found (trackers.js).
       trackMask() { const g = 'trackmask_' + own; if (!models.includes(own)) models.push(own); now().reads.add(g); return g; },
       seenPicture() { const g = 'seen_' + own; if (!models.includes(own)) models.push(own); held.set(g, 'full'); if (pixels(own)) held.set('full_' + own, 'full'); now().reads.add(g); return g + 'At'; },
-      channel() {
+      // The shape of the letters of this Text at p, as kernel text: a channel of "text", or of "text1" and on for the 4th
+      // Text and on (three a picture, letterlayers.js).
+      textAt() {
         if (!texts.includes(id)) texts.push(id);
-        if (texts.length > 3) throw fail('a graph can hold three Text nodes for now', texts);
+        if (texts.length > MOST_TEXTS) throw fail(`a graph can hold ${MOST_TEXTS} Text nodes whose letters are drawn, and more that only give points`, texts);
         now().texts = [...(now().texts || []), id];
-        return 'rgb'[texts.indexOf(id)];
+        const i = texts.indexOf(id), name = layerName('text', Math.floor(i / PER_LAYER));
+        now().reads.add(name);
+        return `${name}At(p).${'rgb'[i % PER_LAYER]}`;
       },
       // The grid with the letters of a Text as points (letters.js).
       letters() {
@@ -1522,6 +1537,27 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
         const from = wired.get(id + '.' + name);
         if (!from) throw fail(`${title(id)}: "${name}" needs a volume`, id);
         return call(volumeRay(from[0], from[1], kind));
+      },
+      // The Mesh In nodes in that volume whose rays meet their triangles ("rays" on triangles, meshin.js): for each the
+      // name of fn(o, d) -> vec4f, x how far a ray goes before it meets one (below 0: none), yzw the way that one faces.
+      triRays(name) {
+        const seen = new Set(), got = [], look = (key) => {
+          const from = wired.get(key), at = from?.[0], n = nodes[at], def = n && NODES[n.type];
+          if (!def || seen.has(at)) return;
+          seen.add(at);
+          if (n.type === 'meshin') {
+            if (n.bypass || param(at)('rays') !== 'triangles') return;
+            got.push(call(volumeRay(at, from[1], 'tris')));
+            // (what the file of the model has, where this page has read it: core/meshlooks.js)
+            const has = fileLookOf(param(at)('src'));
+            if (has?.metal) got.metal = true;
+            if (has?.metal || has?.maps) got.looks = true;
+            return;
+          }
+          for (const i of def.in || []) if (i.type === 'volume' || n.type === 'null') look(at + '.' + i.name);
+        };
+        look(id + '.' + name);
+        return got;
       },
       // How many shapes in that volume glow and can be asked for their light as a lamp, and how many glow at all.
       lampCount: (name, any = false) => lampCount(wired.get(id + '.' + name)?.[0], any),
@@ -1981,7 +2017,7 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
     if (given && types.out(given[0], given[1]).type === 'volume') { used.add(nodes[id].like || id); return volumeRay(given[0], given[1], kind); }
     const node = nodes[id], def = node && NODES[node.type];
     if (!def?.volume) throw fail(`${def?.title || id} gives no volume`, id);
-    const name = `n_${id}_${out}_${kind}`, args = kind === 'hit' ? 'o: vec3f, d: vec3f' : 'o: vec3f, r: vec3f', none = kind === 'hit' ? '  return vec4f(-1.0, 0.0, 0.0, 0.0);' : '  return vec4f(0.0);';
+    const ray = kind === 'hit' || kind === 'tris', name = `n_${id}_${out}_${kind}`, args = ray ? 'o: vec3f, d: vec3f' : 'o: vec3f, r: vec3f', none = ray ? '  return vec4f(-1.0, 0.0, 0.0, 0.0);' : '  return vec4f(0.0);';
     const pass = (input) => { const from = input && wired.get(id + '.' + input); return from && types.out(from[0], from[1]).type === 'volume' ? `  return ${call(volumeRay(from[0], from[1], kind))}(o, ${kind === 'hit' ? 'd' : 'r'});` : null; };
     if (node.bypass) return emit(name, args, 'vec4f', () => pass((def.in || []).find((i) => i.type === 'volume')?.name) || none);
     used.add(node.like || id);
@@ -2128,6 +2164,10 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
   }
   // (and what an Event Out that is heard counts)
   const heard = Object.keys(nodes).filter((id) => nodes[id].heardInput);
+  // What the runtime does itself when a Restart or a Play Sound is heard (restart.js): a Play Sound brings its sound, and
+  // the keys of its sliders, so a slider is heard at once (they are numbers of the page only when the node takes part).
+  const doesOf = (id) => (nodes[id].type !== 'playsound' ? {} : { sound: { what: String(param(id)('sound')), src: String(param(id)('src') || ''),
+    ...Object.fromEntries(['volume', 'pitch', 'vary', 'seed'].map((k) => [k, +param(id)(k)])), keys: Object.fromEntries(['volume', 'pitch', 'vary', 'seed'].map((k) => [k, id + '_' + k])) } });
   for (const id of heard) { const i = nodes[id].heardInput; output(i.log || i.node, i.log ? 'out' : i.out); if (i.value) output(i.value.log || i.value.node, i.value.log ? 'out' : { director: 'state', menu: 'scene' }[nodes[i.value.node]?.type] || 'out'); }
   const watched = (graph.watched || []).filter((x) => nodes[x.id]);
   for (const x of watched) output(x.id, 'out');
@@ -2642,7 +2682,15 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     if (libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : sharp ? 'fine' : 'cell');
     if (libs.has('valueedge')) code += valueEdge(name === 'compose');
     if (sharp && reads.has('text')) { reads.delete('text'); reads.add('fine'); if (textDistance) { if (!libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : 'fine'); code += FINE_TEXT_DISTANCE; } else code += FINE_TEXT; }
-    for (const r of reads) if (r === swap?.grid) code += swap.reader; else if (r.startsWith('film_') || r.startsWith('depth_') || r.startsWith('comp_')) code += filmReader(r); else if (r.startsWith('sheet_')) code += sheetReader(r, sharp); else if (walks.some((id) => r === 'walk_' + id) || orders.some((id) => r === 'order_' + id) || followers.some((id) => r === 'way_' + id) || becomes.some(([id]) => r === 'become_' + id) || feeds.some((id) => grid(id) === r) || lettered.some((id) => grid(id) === r) || typed.some((id) => r === 'glyphs_' + id || r === 'type_' + id) || models.some((id) => r === 'track_' + id) || r === 'audio') continue; else if (r === 'spectrum') code += SPECTRUM_READER; else if (pools.has(r)) { if (r.endsWith('_0')) code += poolReader(r.slice(0, -2), pools.get(r)); } else if (r === 'fine') continue; else if (r === 'keytable') code += KEY_TABLE; else if (r === 'text') code += bilinear('text'); else if (atlases.has(r)) code += atlasReader(r, atlases.get(r)); else if (held.get(r) === 'full' || held.get(r) === 'finer') code += sheetReader(r, sharp, held.get(r) === 'finer'); else if (held.get(r) === 'half') continue; /* (read texel by texel: Raw) */ else if (held.has(r)) code += heldSampler(r, held.get(r)); else if (r !== 'mask' && r !== 'image') code += samplers(r);
+    // (the 4th Text and on: "text1" and on, read the same way from "fine1" and on)
+    if (sharp) for (const r of [...reads]) {
+      const L = layerOf(r, 'text');
+      if (L <= 0) continue;
+      reads.delete(r); reads.add(layerName('fine', L));
+      if (textDistance && !libs.has('pixeledge') && !code.includes('fn pixelEdge(')) code += pixelEdge(name === 'compose' ? 'screen' : 'fine');
+      code += (textDistance ? FINE_TEXT_DISTANCE : FINE_TEXT).replace('fn textAt(', `fn ${r}At(`).replaceAll('fineRaw(', `${layerName('fine', L)}Raw(`);
+    }
+    for (const r of reads) if (r === swap?.grid) code += swap.reader; else if (r.startsWith('film_') || r.startsWith('depth_') || r.startsWith('comp_') || r.startsWith('pic_')) code += filmReader(r); else if (r.startsWith('sheet_')) code += sheetReader(r, sharp); else if (walks.some((id) => r === 'walk_' + id) || orders.some((id) => r === 'order_' + id) || followers.some((id) => r === 'way_' + id) || becomes.some(([id]) => r === 'become_' + id) || feeds.some((id) => grid(id) === r) || lettered.some((id) => grid(id) === r) || typed.some((id) => r === 'glyphs_' + id || r === 'type_' + id) || models.some((id) => r === 'track_' + id) || r === 'audio') continue; else if (r === 'spectrum') code += SPECTRUM_READER; else if (pools.has(r)) { if (r.endsWith('_0')) code += poolReader(r.slice(0, -2), pools.get(r)); } else if (r === 'fine' || layerOf(r, 'fine') > 0) continue; else if (r === 'keytable') code += KEY_TABLE; else if (r === 'text' || layerOf(r, 'text') > 0) code += bilinear(r); else if (atlases.has(r)) code += atlasReader(r, atlases.get(r)); else if (held.get(r) === 'full' || held.get(r) === 'finer') code += sheetReader(r, sharp, held.get(r) === 'finer'); else if (held.get(r) === 'half') continue; /* (read texel by texel: Raw) */ else if (held.has(r)) code += heldSampler(r, held.get(r)); else if (r !== 'mask' && r !== 'image') code += samplers(r);
     for (const [n, rec] of fns) if (need.has(n)) code += swap ? rec.text.replace(swap.call, `${swap.grid}Px(`) : rec.text;
     // units: the nodes with a grid whose output this kernel asks for
     const seenText = onPage().filter((id) => [...need].some((n) => fns.get(n).texts?.includes(id)));
@@ -2770,6 +2818,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const k of cookList) for (const i of k.ins) if (i.bake) { grids[i.bake.grid] = { prec: 'f32', size: [COOK_CELLS * COOK_ACROSS, i.bake.rows] }; extras.add(i.bake.grid); passes[i.bake.pass] = { kind: 'cells', to: i.bake.grid, fn: i.bake.pass, lazy: true, ...kernel(i.bake.pass, true) }; }
   for (const id of areas) grids['meshcdf_' + id] = { prec: 'f32', size: cdfGrid(trimeshes.get(id) || 65536) };
   for (const id of glowing) grids['meshglow_' + id] = { prec: 'f32', size: glowGrid() };
+  for (const id of bvhs) grids['meshbvh_' + id] = { prec: 'f32', size: bvhGrid(trimeshes.get(id) || 65536) };
   for (const [id, n] of meshes) if (n.splats && n.sh) grids['splatsh_' + id] = { prec: 'f16', size: splatBandsGrid(n.splats) }; // (the colour by the angle)
   if (columns.length) grids.audio = { prec: 'f32', size: [AUDIO_W, AUDIO_ROWS * columns.length] };
   if (spectra.length) grids.spectrum = { prec: 'f32', size: [AUDIO_W, SPECTRUM_ROWS * spectra.length] };
@@ -2899,6 +2948,14 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     if (sig === calmSig) { if (count && calm < SETTLED) calm++; } else { calmSig = sig; calm = 0; }
     return calm >= SETTLED;
   };
+  // Numbers with a memory that come to rest (a Follow, state.steady): once the runtime has read that a step left one as it
+  // was while what it reads stayed the same, every next step would too, so its steps are left out until something it reads
+  // changes (core/steady.js). Its grid then stays as it is, so what reads it may rest as well (the light, the picture).
+  const steadies = Object.keys(nodes).filter((id) => !nodes[id].bypass && runs[id]?.length && NODES[nodes[id].type]?.state?.steady?.(param(id)));
+  const steadyOf = Object.fromEntries(steadies.map((id) => [id, {
+    items: runs[id].map((pass) => ({ pass })),
+    own: new Set(runs[id].flatMap((p) => [passes[p]?.to, ...(passes[p]?.also || [])]).filter(Boolean)),
+  }]));
   const resting = (id, o, at) => { if (at === null) return false; const k = restKey(id), r = k ? +o[k] : 0; return r > 0 && at * DT >= r - 1e-9; };
   // How often a block runs in one step: its Iterations, or the Substeps of a Points End.
   // A node with memory that says itself how many rounds a step takes (state.rounds), from its sliders and its cells in CSS pixels.
@@ -3002,6 +3059,18 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     for (const w of graph.wires || []) if (w.to[0] === id && (!bypassed || w.to[1] === def.in?.[0]?.name)) walk(w.from[0]);
   })(view || sink);
   for (const id of onPage()) if (nodes[id].copyOf && inPlace.has(nodes[id].copyOf)) inPlace.add(id);
+  // The Comp nodes whose picture reaches the page in place: their letters are real text over it (instances.js). Through a
+  // Scenes as well: what is not in view there is out of sight, and so are its letters.
+  const compsInPlace = new Set(), seenComp = new Set();
+  (function walk(id) {
+    const def = NODES[nodes[id]?.type];
+    if (!def || seenComp.has(id)) return;
+    seenComp.add(id);
+    if (nodes[id].type === 'comp') { if (!nodes[id].bypass) compsInPlace.add(id); return; }
+    const bypassed = nodes[id].bypass && !def.sink;
+    if (!bypassed && !(def.sink || def.keeps || def.group === 'Adjust' || def.group === 'Combine' || nodes[id].type === 'scenes')) return;
+    for (const w of graph.wires || []) if (w.to[0] === id && (!bypassed || w.to[1] === def.in?.[0]?.name)) walk(w.from[0]);
+  })(view || sink);
   const design = onPage().map((id) => {
     const params = {}, drawn = texts.includes(id) ? id : nodes[id].copyOf, channel = texts.includes(drawn) ? texts.indexOf(drawn) : null;
     for (const [k, p] of Object.entries(NODES[nodes[id].type].params)) if (!p.hidden) params[k] = nodes[id].params?.[k] ?? p.v;
@@ -3342,7 +3411,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // The Event Outs a Page In of the project listens to: an Event of their own, worked out by the same clock (event.js).
     heard: heard.length ? heard.map((id) => {
       const i = nodes[id].heardInput, input = i.log ? { log: grid(i.log), kind: i.kind } : { key: i.key, kind: i.kind }, value = i.value ? (i.value.log ? { log: grid(i.value.log), kind: 'level' } : { key: i.value.key, kind: 'level' }) : null;
-      return { id: id + 'Heard', of: id, kind: 'event', heard: String(param(id)('name')), key: id + '_name', needs: [...(i.node && nodes[i.node]?.type === 'event' ? [i.node] : []), ...(i.value?.node && ['event', 'director'].includes(nodes[i.value.node]?.type) ? [i.value.node] : [])], mode: 'any', n: 1, wait: 0,
+      return { id: id + 'Heard', of: id, kind: 'event', heard: DOES[nodes[id].type] ? 'bbops:' + DOES[nodes[id].type] : String(param(id)('name')), ...(DOES[nodes[id].type] ? { does: DOES[nodes[id].type], ...doesOf(id) } : null), key: id + '_name', needs: [...(i.node && nodes[i.node]?.type === 'event' ? [i.node] : []), ...(i.value?.node && ['event', 'director'].includes(nodes[i.value.node]?.type) ? [i.value.node] : [])], mode: 'any', n: 1, wait: 0,
         inputs: { a: input, ...(value ? { value } : null) }, reads: ['a', ...(value ? ['value'] : [])], logs: [...(i.log ? [{ name: 'a', grid: input.log }] : []), ...(value?.log ? [{ name: 'value', grid: value.log }] : [])] };
     }) : null,
     // The clicks the studio watches: an Event of their own each, worked out by the same clock; their hits count for the
@@ -3354,6 +3423,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     mixers: spaced.size ? [...spaced].map(([id, log]) => ({ id, ...spaceAt(id), grid: log ? grid(log) : null })) : null,
     planes: (() => { const out = [...new Set([...used, ...spaced.keys()])].filter((id) => nodes[id]?.type === 'blendlive').map((id) => ({ id, points: String(param(id)('points')), numbers: String(param(id)('numbers') || '') })); return out.length ? out : null; })(),
     spaces: (() => { const out = [...used].filter((id) => ['blendspace', 'blendlive'].includes(nodes[id].type)).map((id) => ({ id: nodes[id].like || id, wrong: readPoints(param(id)('points')).wrong })).filter((d) => d.wrong.length); return out.length ? out : null; })(),
+    // The Tilt nodes: index.js fills their two numbers every picture from the motion sensor (tilt.js).
+    tilts: (() => { const t = [...used].filter((id) => nodes[id].type === 'tilt'); return t.length ? t : null; })(),
     // The Page In nodes: index.js fills their numbers with what the page gave.
     inputs: [...used].filter((id) => ['pagein', 'midiin', 'mididevice', 'oscin', 'view'].includes(nodes[id].type)).map((id) => {
       const t = nodes[id].type;
@@ -3379,6 +3450,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     modes: modes.length ? modes.map((id) => ({ id, mode: String(param(id)('mode')), follow: param(id)('follow'), from: nodes[id].amountFrom || null })) : null, // the Style Modes (modes.js)
     // The picture an Image node shows: index.js loads it and tells the kernel its size.
     image: images.length ? { id: images[0], src: nodes[images[0]].params?.src || '' } : null,
+    // The other Image nodes, each with a texture of its own (index.js loads them as it loads the first).
+    pics: images.length > 1 ? images.slice(1).map((id) => ({ id, texture: 'pic_' + id, src: nodes[id].params?.src || '' })) : null,
     atlas, probe, watch, load, events,
     // The node a kernel function was made for (of a version of a node, see choices.js: that node itself).
     nodeOf: (fn) => { const id = ownerOf(fn) || ids.find((x) => fn.startsWith(`s_${x}_`)); return id ? nodes[id].like || nodes[id].owner || id : null; },
@@ -3388,9 +3461,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const layers = layersOf(graph, sink, NODES);
       return (opt, view, background) => svgText(layers, { view, background, shapesOf: (id) => curves?.shapes(id) || [], amountOf: (id) => opt[id + '_amount'] });
     },
-    sheets: [...sheets.map((id) => 'sheet_' + id), ...pictured.map((id) => 'sheet_' + id), ...films.map((id) => 'film_' + id), ...typed.map((id) => 'type_' + id), ...comps.map((id) => 'comp_' + id)],
+    sheets: [...sheets.map((id) => 'sheet_' + id), ...pictured.map((id) => 'sheet_' + id), ...films.map((id) => 'film_' + id), ...images.slice(1).map((id) => 'pic_' + id), ...typed.map((id) => 'type_' + id), ...comps.map((id) => 'comp_' + id)],
     // The Comp nodes, for instances.js: which comp each one shows, and the node as it is in the graph (its values for what that comp puts outside).
-    comps: comps.map((id) => ({ id, texture: 'comp_' + id, comp: String(nodes[id].params?.comp ?? ''), memory: String(nodes[id].params?.memory ?? NODES.comp.params.memory.v), node: nodes[id], place: nodes[id].params?.in ? { fit: param(id)('fit'), pin: param(id)('pin') } : null, ...compStateOf(id) })),
+    comps: comps.map((id) => ({ id, texture: 'comp_' + id, comp: String(nodes[id].params?.comp ?? ''), memory: String(nodes[id].params?.memory ?? NODES.comp.params.memory.v), node: nodes[id], place: nodes[id].params?.in ? { fit: param(id)('fit'), pin: param(id)('pin') } : null, ...(compsInPlace.has(id) || compsInPlace.has(nodes[id].copyOf) ? { inPlace: true } : null), ...compStateOf(id) })),
     // The Render Types that may put their letters on the page as real text (type.js).
     type, alphabet: [...alphabets.values()].flatMap((a) => a.list),
     // The Point Blends whose letters become others: the table, and the Text those are of.
@@ -3428,7 +3501,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const key = pick ? 'object' : nodes[id].type === 'meshgroup' ? 'name' : 'on';
       return { id, mesh: mi && nodes[mi]?.type === 'meshin' ? mi : null, key, object: String(nodes[id].params?.[key] ?? '') };
     }),
-    meshes: [...[...trimeshes].map(([id, most]) => ({ id, kind: 'tris', grid: 'meshtri_' + id, objs: 'meshobj_' + id, mats: 'meshmat_' + id, pics: 'meshtex', ...(areas.has(id) ? { cdf: 'meshcdf_' + id } : {}), ...(glowing.has(id) ? { glows: 'meshglow_' + id } : {}), n: most, src: String(nodes[id].params?.src ?? '') })), ...[...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') }))],
+    meshes: [...[...trimeshes].map(([id, most]) => ({ id, kind: 'tris', grid: 'meshtri_' + id, objs: 'meshobj_' + id, mats: 'meshmat_' + id, pics: 'meshtex', ...(areas.has(id) ? { cdf: 'meshcdf_' + id } : {}), ...(glowing.has(id) ? { glows: 'meshglow_' + id } : {}), ...(bvhs.has(id) ? { bvh: 'meshbvh_' + id } : {}), n: most, src: String(nodes[id].params?.src ?? '') })), ...[...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') }))],
     // The cooked mesh nodes, for core/cooks.js (sig of a still copy: a function of the numbers).
     ...(cookList.length ? { cooks: cookList } : null),
     ...(meshOuts.length ? { meshOuts } : null),
@@ -3519,6 +3592,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     state: Object.keys(grids).filter((g) => !extras.has(g)), // the determinism check reads all of them
     types: (id, out) => types.out(id, out),
     grids, passes,
+    // numbers with a memory that come to rest (state.steady): the grid the runtime reads to see that they do (core/steady.js)
+    steady: steadies.map((id) => ({ id, grid: grid(id), monotone: NODES[nodes[id].type].state.steady(param(id)) === 'monotone' })),
     // views: with a Scenes, what is in view at every step (scenes.js).
     // feed: only the picture a model is going to look at, and every held result in front of it.
     // still: (core/still.js) says which held results stand still, so their passes are left out, and hears what was run.
@@ -3551,7 +3626,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         for (const id of order) if (asks.has(id) && holds(id) && !off(id, 0)) went(id, 0);
         return [...run, { pass: feed }];
       }
-      for (let s = 0; s < steps; s++) { if (views) for (const g of at(s).clear) cleared(g); const settled = !views && calmAt(still, s, true); for (const id of order) if (stepped.has(id) && !off(id, s) && !sleeping(id, o) && !resting(id, o, from === null ? null : from + s) && !(settled && settles.has(id))) {
+      for (let s = 0; s < steps; s++) { if (views) for (const g of at(s).clear) cleared(g); const settled = !views && calmAt(still, s, true); for (const id of order) if (stepped.has(id) && !off(id, s) && !sleeping(id, o) && !resting(id, o, from === null ? null : from + s) && !(settled && settles.has(id)) && !(steadyOf[id] && !views && from !== null && still?.steady?.(id, steadyOf[id], s, from + s))) {
         went(id, s, holds(id)); // (a held result that only memory reads, standing still: kept too)
         // A block that runs more than once per step: again, with what lies inside it.
         if (NODES[nodes[id].type].state?.turns) for (let k = rounds(id, o); k > 1; k--) went(id, s); // a node that takes small steps of its own
@@ -3565,7 +3640,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         if (probe && inspect >= 0) run.push({ pass: probe.passOf(inspect) });
         for (const w of watch?.grids || []) run.push({ pass: w.grid });
         if (!(atlas && present === atlas.passes[0])) for (const p of atPixel) run.push({ pass: p });
-        run.push({ pass: atlas && present === atlas.passes[0] ? present : 'image' });
+        // (the picture itself, where all it reads and its numbers are as when it was drawn last: the canvas still shows it)
+        const pic = atlas && present === atlas.passes[0] ? present : 'image';
+        if (!(pic === 'image' && present === true && !views && still?.image && still.same('#image', [{ pass: 'image' }]))) run.push({ pass: pic });
       }
       return run;
     },

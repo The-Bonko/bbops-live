@@ -13,6 +13,8 @@
 
 // (what is built, without the numbers of the sliders as they start: look, limits and the lists of sliders by name hold
 // every slider of every node, also the ones no kernel reads)
+import { speakers } from './deadwires.js';
+
 const SKIP = new Set(['graph', 'look', 'limits', 'late', 'afterSim']);
 // (the code of the kernels: every long text in what is built)
 const codeOf = (built) => { const out = []; (function walk(o, k) { if (SKIP.has(k)) return; if (typeof o === 'string') { if (o.length > 60) out.push(o); return; } if (o && typeof o === 'object') for (const q in o) walk(o[q], q); })(built, ''); return out.join('\n'); };
@@ -23,6 +25,7 @@ export function deadNodes(graph, compileGraph, library = {}, { ms = 4000 } = {})
   let built, whole, code; try { built = compileGraph(copy(graph)); whole = text(built); code = codeOf(built); } catch { return []; }
   const nodes = graph.nodes || {}, wires = graph.wires || [], t0 = Date.now(), dead = [];
   const ends = graph.view && nodes[graph.view] ? [graph.view] : Object.keys(nodes).filter((id) => library[nodes[id].type]?.sink);
+  const { speaks } = speakers(graph); // (a chain into what a Text writes: plain code, deadwires.js)
   const shown = new Set(); (function back(ids) { for (const id of ids) { if (shown.has(id)) continue; shown.add(id); back(wires.filter((w) => w.to[0] === id).map((w) => w.from[0])); } })(ends);
   // (at every quality: a slider can be read only on the web, or only in a render)
   const LEVELS = ['web', 'high', 'ultra'], wholes = LEVELS.map((level) => { try { return text(compileGraph(copy(graph), { level })); } catch { return null; } });
@@ -30,7 +33,7 @@ export function deadNodes(graph, compileGraph, library = {}, { ms = 4000 } = {})
   for (const id of Object.keys(nodes)) {
     if (Date.now() - t0 > ms) break;
     const n = nodes[id], d = library[n.type];
-    if (!d || !shown.has(id) || d.sink || n.bypass || d.group === 'Curves') continue;
+    if (!d || !shown.has(id) || d.sink || n.bypass || d.group === 'Curves' || speaks(id)) continue;
     // (bypassed, a node hands on its first input: only a node that has one wired can be the same without itself)
     const first = (d.in || [])[0]?.name;
     if (first && wires.some((w) => w.to[0] === id && w.to[1] === first) && wires.some((w) => w.from[0] === id)) {

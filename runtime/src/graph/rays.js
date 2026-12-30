@@ -96,8 +96,11 @@ export function raysOf(c, lamps) {
   // for it, so a chrome ball in a chrome ball shows the studio and not the other shapes. colour: what it shows as the
   // Shade lights it; end: the place in the world; n, see: in front of the camera. A world without a material keeps its text.
   const looked = c.looked('world', true); // (only where a shape can be a metal: nothing else changes what a ray shows, see "looked" in compile.js)
-  const worn = (colour, end, n, see) => (looked ? `${c.fn('worn', 'vec3f', () => `  let own: vec4f = ${c.vol('world', 'look')}(end);
-  if (own.y <= 0.0 || own.z <= 0.0) { return colour; }
+  // A Mesh In whose rays meet its triangles has the metal of the material of its file where a ray met them (rayTriLook,
+  // meshin.js): that is asked here without the row "look" of the world, which would write the world out once more.
+  const worn = (colour, end, n, see) => (looked || tris.metal ? `${c.fn('worn', 'vec3f', () => `${tris.metal ? (c.lib('rayhue'), '') : ''}  ${tris.metal ? 'var' : 'let'} own: vec4f = ${looked ? `${c.vol('world', 'look')}(end)` : 'vec4f(0.0)'};
+${tris.metal ? `  if (own.z <= 0.0 && rayTriLook.w > 0.5 && distance(end, rayTriAt) < 1.0) { own = vec4f(1.0, clamp(rayTriLook.x, 0.05, 1.0), clamp(rayTriLook.y, 0.0, 1.0), 0.0); }
+` : ''}  if (own.y <= 0.0 || own.z <= 0.0) { return colour; }
   let alb: vec3f = ${hue('end')};
   let edge: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0);
   return mix(colour, ${aroundOf(c, 'reflect(-see, n)')} * (alb + (vec3f(1.0) - alb) * edge), clamp(own.z, 0.0, 1.0));`, ', colour: vec3f, end: vec3f, n: vec3f, see: vec3f')}(p, ${colour}, ${end}, ${n}, ${see})` : colour);
@@ -184,7 +187,7 @@ ${bent(k)}${c.wired(`s${k}look`) ? `    rayLook = ${c.in(`s${k}look`, 'p', 'end'
   // The rough to light the place "end" with (it asks seenAs first, so seenLit after it knows that surface).
   const seenRough = (end, n) => `${c.fn('seenRough', 'f32', () => `  let k: f32 = ${seenAs()}(p, end, n);
   if (k >= 0.0 && rayLook.y >= 0.0) { return clamp(rayLook.y, 0.05, 1.0); }
-  return ${c.u('rough', undefined, 'middle')};`, ', end: vec3f, n: vec3f')}(p, ${end}, ${n})`;
+  return ${plainRough('end')};`, ', end: vec3f, n: vec3f')}(p, ${end}, ${n})`;
   // What the Shade shows of that place: as before (base) where it met no such surface, else in the look of that one.
   // light: the colour times this; shine: the shine of the lamps, before the gloss.
   const seenLit = (base, light, shine, end, n, see) => `${c.fn('seenLit', 'vec3f', () => `  if (rayLook.y < 0.0 && rayCol.w < 0.0) { return base; }
@@ -388,10 +391,40 @@ ${FRAME}  let behind: f32 = max(at.z - ${c.in('castBox', 'vec2f(1.5, 0.5)')}.x, 
   // A value of the Shade or of a Surface is the same everywhere: for a ray of the lamp it is read at the middle of the canvas.
   const still = (text) => text.replace(/\(p\)/g, '(U.grid * 0.5)');
 
+  // A Mesh In with "rays" on triangles (meshin.js): a ray meets its triangles themselves, and walks the rest of the world
+  // without it (rayTris). Then the nearer of the two counts. A world without one keeps its text.
+  // (asked once a walk is written: a Mesh In whose function is not asked by a kernel is not read)
+  let triList = null;
+  const tris = { get length() { return (triList ??= c.triRays('world')).length; }, map: (f) => (triList ??= c.triRays('world')).map(f),
+    // (a file among them with a metal, or with a metal or a normal map, as far as this page has read it: core/meshlooks.js)
+    get metal() { return !!(triList ??= c.triRays('world')).metal; }, get looks() { return !!(triList ??= c.triRays('world')).looks; } };
+  const triFirst = () => (tris.length ? '  rayTris = 1.0;\n' : '');
+  // The rough at a place a ray met: that of the material of the triangles it met there, else that of the Shade.
+  const plainRough = (end) => (tris.length && tris.looks ? `${c.fn('triRough', 'f32', () => `  if (rayTriLook.w > 0.5 && distance(at, rayTriAt) < 1.0) { return clamp(rayTriLook.x, 0.05, 1.0); }
+  return ${c.u('rough', undefined, 'middle')};`, ', at: vec3f')}(p, ${end})` : c.u('rough', undefined, 'middle'));
+  // (met: how far the walk went, below 0 when it met nothing; then at: how far to the triangles, face: the way they face)
+  const triNearer = (met, keep) => (tris.length ? `  rayTris = 0.0;
+  rayTriFar = 1000000.0;
+  rayTriHue = vec4f(0.0);
+  rayTriLook = vec4f(0.0);
+${tris.map((f) => `  {
+    let h: vec4f = ${f}(o, d);
+    if (h.x >= 0.0 && h.x < ${reach} && (${met} < 0.0 || h.x < ${met})) { ${keep} }
+  }
+`).join('')}` : '');
   // How far a ray goes before it meets something, below 0 when it meets nothing.
   const meets = () => c.fn('meets', 'f32', () => (worked ? `  let straight: vec4f = ${c.volRay('world', 'hit')}(o, d);
   if (straight.x < 0.0 || straight.x > ${reach}) { return -1.0; }
-  return max(straight.x - 0.1 - 0.001 * straight.x, 0.0);` : meetsWalk()), ', o: vec3f, d: vec3f');
+  return max(straight.x - 0.1 - 0.001 * straight.x, 0.0);` : tris.length ? meetsTris() : meetsWalk()), ', o: vec3f, d: vec3f');
+  const meetsTris = () => `${MANY}${triFirst()}  var t: f32 = 0.0;
+  var met: f32 = -1.0;
+  for (var k: i32 = 0; k < many; k++) {
+    let gap: f32 = ${sdf('o + d * t')};
+    if (gap < 0.05 + 0.0005 * t) { met = t; break; }
+    t = t + gap;
+    if (t > ${reach}) { break; }
+  }
+${triNearer('met', 'met = max(h.x - 0.05, 0.0);')}  return met;`;
   const meetsWalk = () => `${MANY}  var t: f32 = 0.0;
   for (var k: i32 = 0; k < many; k++) {
     let gap: f32 = ${sdf('o + d * t')};
@@ -401,7 +434,7 @@ ${FRAME}  let behind: f32 = max(at.z - ${c.in('castBox', 'vec2f(1.5, 0.5)')}.x, 
   }
   return -1.0;`;
   // What a ray meets: the colour of the world there in the light, and how far that is from the camera; 0 in w when it meets nothing.
-  const look = () => c.fn('look', 'vec4f', () => `${MANY}  var t: f32 = 0.0;
+  const look = () => c.fn('look', 'vec4f', () => `${MANY}${triFirst()}  var t: f32 = 0.0;
   var hit: bool = false;
   for (var k: i32 = 0; k < many; k++) {
     let gap: f32 = ${sdf('o + d * t')};
@@ -409,16 +442,18 @@ ${FRAME}  let behind: f32 = max(at.z - ${c.in('castBox', 'vec2f(1.5, 0.5)')}.x, 
     t = t + gap;
     if (t > ${reach}) { break; }
   }
-  if (!hit) { return vec4f(0.0); }
+${tris.length ? `  var triFace: vec3f = vec3f(0.0);
+${triNearer('select(-1.0, t, hit)', 'hit = true; t = h.x; triFace = h.yzw;')}` : ''}  if (!hit) { return vec4f(0.0); }
   let place: vec3f = o + d * t;
-  let face: vec3f = ${skin()}(p, place);
+${tris.length ? `  var face: vec3f = triFace;
+  if (dot(triFace, triFace) < 0.5) { face = ${skin()}(p, place); }` : `  let face: vec3f = ${skin()}(p, place);`}
   let at: vec3f = ${toView()}(p, vec4f(place, 1.0));
   ${bending.length ? 'var' : 'let'} n: vec3f = ${toView()}(p, vec4f(face, 0.0));
   let see: vec3f = ${toView()}(p, vec4f(-d, 0.0));
   let lens: vec4f = ${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'};
   var lit: vec3f = vec3f(0.0);
   var shine: vec3f = vec3f(0.0);
-${owned.length ? `  let roughSeen: f32 = ${seenRough('place', 'n')};\n` : ''}${bending.length ? `  if (rayBent.w > 0.5) { n = ${toView()}(p, vec4f(rayBent.xyz, 0.0)); } // (its normal map, its relief)\n` : ''}${lamps(owned.length ? 'roughSeen' : c.u('rough', undefined, 'middle'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
+${owned.length ? `  let roughSeen: f32 = ${seenRough('place', 'n')};\n` : ''}${bending.length ? `  if (rayBent.w > 0.5) { n = ${toView()}(p, vec4f(rayBent.xyz, 0.0)); } // (its normal map, its relief)\n` : ''}${lamps(owned.length ? 'roughSeen' : plainRough('place'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
 `}  let rim: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')};
   return vec4f(${inAir(c, ((light) => (owned.length ? seenLit(lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see'), light, 'shine', 'place', 'n', 'see') : lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see')))(`lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}`), 't')}, max(lens.x - at.z, 0.0001));`,
   ', o: vec3f, d: vec3f');
@@ -643,6 +678,14 @@ ${lamps('1.0')}  return lit * ${c.u('diffuse')};`, ', place: vec3f, face: vec3f'
   return {
     // For pathtrace.js (the Render target follows whole paths): the parts above.
     kit: { sdf, toWorld, toView, skin, hue, sky, reach, index, MANY, glows, emit, spectral, banded, index0,
+      // "rays" on triangles of a Mesh In: before a walk of o along d (t, hit), after it (triFace: the way the triangle it met
+      // faces), and the way the place it ends at faces. Empty, and skin, in a world without one.
+      // (the rough of the material of the triangles a ray met at end, else null: pathtrace.js keeps its own then)
+      triRough: (end) => (tris.length && tris.looks ? plainRough(end) : null),
+      triFirst, triAfter: () => (tris.length ? `  var triFace: vec3f = vec3f(0.0);
+${triNearer('select(-1.0, t, hit)', 'hit = true; t = h.x; triFace = h.yzw;')}` : ''),
+      triFace: (place) => (tris.length ? `${c.fn('faceAt', 'vec3f', () => `  if (dot(face, face) > 0.5) { return face; }
+  return ${skin()}(p, at);`, ', at: vec3f, face: vec3f')}(p, ${place}, triFace)` : `${skin()}(p, ${place})`),
       // (exact.js) a world of shapes that say where a ray meets them: "hit" in place of a walk, the material of the shape
       // that is met, and its glowing shapes as lamps that are asked for their light
       exact: c.exact('world'), hit: () => c.volRay('world', 'hit'), lamp: () => c.volRay('world', 'lamp'),
@@ -968,6 +1011,9 @@ ${tints ? `      if (abs(dense - dense0) > 0.001) { sunk = sunk * pow(clamp(tint
 ` : bendOne(asked)),
       // Where the ray off the mirror starts, and its way.
       aim: () => [`${toWorld()}(p, vec4f(at + n * 1.5, 1.0))`, `${toWorld()}(p, vec4f(reflect(-see, n), 0.0))`],
+      // Does a ray meet the triangles of a Mesh In ("rays" on triangles)? Then "walk" also says the way they face where it
+      // met them, in triFace (0 0 0 where it met something else), and "met" takes it.
+      get tris() { return !worked && tris.length > 0; },
       // A ray from o along d: "t" is how far it goes, "hit" whether it meets the world.
       walk: () => (worked ? `  var t: f32 = 0.0;
   var hit: bool = false;
@@ -975,7 +1021,7 @@ ${tints ? `      if (abs(dense - dense0) > 0.001) { sunk = sunk * pow(clamp(tint
     let straight: vec4f = ${c.volRay('world', 'hit')}(o, d);
     if (straight.x >= 0.0 && straight.x < ${reach}) { t = max(straight.x - 0.1 - 0.001 * straight.x, 0.0); hit = true; } // (a little before it, as the walk ends: the place is lit from outside the shape)
   }
-` : `  var t: f32 = 0.0;
+` : `${triFirst()}  var t: f32 = 0.0;
   var hit: bool = false;
   for (var j: i32 = 0; j < many; j++) {
     let gap: f32 = ${sdf('o + d * t')};
@@ -983,9 +1029,12 @@ ${tints ? `      if (abs(dense - dense0) > 0.001) { sunk = sunk * pow(clamp(tint
     t = t + gap;
     if (t > ${reach}) { break; }
   }
-`),
+${tris.length ? `  var triFace: vec3f = vec3f(0.0);
+${triNearer('select(-1.0, t, hit)', 'hit = true; t = max(h.x - 0.05, 0.0); triFace = h.yzw;')}` : ''}`),
       // The place a ray met, in front of the camera: [where, the way it faces, the way it is seen from]. end, way: kernel text.
-      met: (end, way) => [`${toView()}(p, vec4f(${end}, 1.0))`, `${toView()}(p, vec4f(${skin()}(p, ${end}), 0.0))`, `${toView()}(p, vec4f(-${way}, 0.0))`],
+      // face: with triangles, the way the triangle it met faces (triFace of "walk"), else the volume says it.
+      met: (end, way, face) => [`${toView()}(p, vec4f(${end}, 1.0))`, `${toView()}(p, vec4f(${face && !worked && tris.length ? `${c.fn('faceAt', 'vec3f', () => `  if (dot(face, face) > 0.5) { return face; }
+  return ${skin()}(p, at);`, ', at: vec3f, face: vec3f')}(p, ${end}, ${face})` : `${skin()}(p, ${end})`}, 0.0))`, `${toView()}(p, vec4f(-${way}, 0.0))`],
       // The lamps on a place, with their shadows: Lit { lit, shine }.
       lamps: () => { c.lib('lit'); return c.fn('lampsAt', 'Lit', () => `  var lit: vec3f = vec3f(0.0);
   var shine: vec3f = vec3f(0.0);
@@ -1007,7 +1056,7 @@ ${lamps('rough', 'softFar')}  var both: Lit;
       },
       // (after rough: the way the place a ray met faces, with the normal map or relief of its surface; rough asked seenAs)
       faceBent: (n) => (bending.length ? `      if (rayBent.w > 0.5) { ${n} = ${toView()}(p, vec4f(rayBent.xyz, 0.0)); }\n` : ''),
-      rough: (end, n) => (owned.length && end ? seenRough(end, n) : c.u('rough', undefined, 'middle')), // (the place a ray meets, not the pixel: one number, or that of its surface with "rays see" on surface)
+      rough: (end, n) => (owned.length && end ? seenRough(end, n) : end ? plainRough(end) : c.u('rough', undefined, 'middle')), // (the place a ray meets, not the pixel: one number, or that of its surface with "rays see" on surface)
     },
     // How far that ray goes through the shape, in cells; below 0 when the surface is no shape of the world.
     inside: () => c.fn('inside', 'f32', () => `  let m: vec3f = ${toWorld()}(p, vec4f(n, 0.0));

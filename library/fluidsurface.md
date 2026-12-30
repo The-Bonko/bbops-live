@@ -9,6 +9,7 @@ Makes one liquid skin out of points: water, paint, goo. Any points will do, stan
 - camera (camera): a Camera (or a Camera Blend) to look through; without one you look straight from the front
 - light (light): a Light, or a row of Lights, with a place and a z. Nothing wired: a light from the top left
 - around (color): a panorama of what is all around, which the fluid mirrors at its rim ("fresnel"): its width is once around, its middle row the horizon. Show the same panorama behind the fluid with a Panorama node into "behind". Nothing wired: a plain colour
+- picture (color): a picture to lay on the fluid, an Image or any other: every point shows it where the point was made (its home), and the skin carries that place along, so a photo or a logo pours, spreads and folds with the liquid, as sharp as the picture where it is not stretched. It takes the place of the colours of the points. Nothing wired: their colours
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -48,5 +49,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "A drop of liquid"
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
+- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

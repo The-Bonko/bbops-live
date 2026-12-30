@@ -397,6 +397,7 @@ const PORTS = [
   { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' },
   { name: 'light', type: 'light', help: 'a Light, or a row of Lights, with a place and a z. Nothing wired: a light from the top left' },
   { name: 'around', type: 'color', help: 'a panorama of what is all around, which the fluid mirrors at its rim ("fresnel"): its width is once around, its middle row the horizon. Show the same panorama behind the fluid with a Panorama node into "behind". Nothing wired: a plain colour' },
+  { name: 'picture', type: 'color', help: 'a picture to lay on the fluid, an Image or any other: every point shows it where the point was made (its home), and the skin carries that place along, so a photo or a logo pours, spreads and folds with the liquid, as sharp as the picture where it is not stretched. It takes the place of the colours of the points. Nothing wired: their colours' },
 ];
 export const fluidSurface = {
   group: 'Points', title: 'Fluid Surface', also: ['Water', 'Liquid', 'Screen space fluid', 'Metaballs', 'Blobs', 'Skin', 'Goo', 'Splash'],
@@ -421,20 +422,25 @@ export const fluidSurface = {
       out: { type: 'subout', x: 1840, y: 80, ports: [{ name: 'out' }, { name: 'surface' }, { name: 'depth' }, { name: 'normal' }, { name: 'thickness' }, { name: 'mask' }] },
       look: { type: 'surface', x: 1540, y: 840, params: { rough: 0.25 }, ports: ['gloss', 'fresnel', 'clear', 'refraction', 'reach', 'haze'] },
       cover: { type: 'split', x: 1540, y: 640 },
+      // With a picture: every point draws its home (where it was made, from 0 to 1 over the canvas) as its colour, the
+      // skin smooths that place as it smooths colours, and the picture is read at the place the skin holds at every pixel.
+      home: { type: 'pointcode', x: 140, y: 280, only: 'picture', title: 'home as colour', params: { code: '// Where the point was made, from 0 to 1 over the canvas, as its colour (times its coverage, as colours are).\nq.col = vec4f(vec3f(q.home.x / U.grid.x, q.home.y / U.grid.y, 0.0) * q.col.a, q.col.a);' } },
+      paint: { type: 'kernel', x: 940, y: 80, only: 'picture', title: 'the picture at home', params: { gives: 'color', code: '// The skin holds, at every pixel, the home of the fluid there (times how much fluid). The picture is read at that home.\nlet cover = a.a;\nlet home = a.xy / max(cover, 0.0001) * U.grid;\nlet pic = B(home);\nreturn vec4f(pic.rgb, 1.0) * cover;' } },
     },
     wires: [
-      ['in.points', 'balls.points'], ['in.camera', 'balls.camera'], ['in.size', 'balls.p:scale'],
+      ['in.points', 'balls.points', { unless: 'picture' }], ['in.camera', 'balls.camera'], ['in.size', 'balls.p:scale'],
+      ['in.points', 'home.points'], ['home.out', 'balls.points'], ['skin.out', 'paint.a'], ['in.picture', 'paint.b'], ['paint.out', 'shade.source'], ['paint.out', 'look.source'],
       ['balls.depth', 'skin.depth'], ['balls.out', 'skin.source'], ['in.smooth', 'skin.p:radius'], ['in.join', 'skin.p:join'], ['in.close', 'skin.p:close'],
       ['balls.thickness', 'thick.source'], ['in.smooth', 'thick.p:radius'],
-      ['skin.out', 'shade.source'], ['skin.depth', 'shade.depth'], ['skin.normal', 'shade.normal'], ['thick.out', 'shade.thickness'],
+      ['skin.out', 'shade.source', { unless: 'picture' }], ['skin.depth', 'shade.depth'], ['skin.normal', 'shade.normal'], ['thick.out', 'shade.thickness'],
       ['thick.out', 'deep.a'], ['in.reach', 'deep.b'], ['in.behind', 'haze.source'], ['deep.out', 'haze.drive'], ['in.haze', 'haze.p:radius'], ['haze.out', 'shade.behind'], ['in.light', 'shade.light'], ['in.around', 'shade.around'],
       ['in.gloss', 'shade.p:gloss'], ['in.fresnel', 'shade.p:fresnel'], ['in.clear', 'shade.p:clear'], ['in.refraction', 'shade.p:refraction'], ['in.reach', 'shade.p:reach'],
       ['shade.out', 'out.out'], ['skin.depth', 'out.depth'], ['skin.normal', 'out.normal'], ['thick.out', 'out.thickness'],
       ['skin.normal', 'cover.source'], ['cover.a', 'out.mask'],
-      ['skin.out', 'look.source'], ['skin.depth', 'look.depth'], ['skin.normal', 'look.normal'], ['thick.out', 'look.thickness'],
+      ['skin.out', 'look.source', { unless: 'picture' }], ['skin.depth', 'look.depth'], ['skin.normal', 'look.normal'], ['thick.out', 'look.thickness'],
       ['in.gloss', 'look.p:gloss'], ['in.fresnel', 'look.p:fresnel'], ['in.clear', 'look.p:clear'], ['in.refraction', 'look.p:refraction'], ['in.reach', 'look.p:reach'], ['in.haze', 'look.p:haze'],
       ['look.surface', 'out.surface'],
-    ].map(([from, to]) => ({ from: from.split('.'), to: to.split('.') })),
+    ].map(([from, to, more]) => ({ from: from.split('.'), to: to.split('.'), ...more })),
   },
 };
 // What is inside goes with "tone": without it the graph above, as it always was; with it the Shade in there works with

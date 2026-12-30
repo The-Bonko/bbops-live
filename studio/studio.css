@@ -376,6 +376,17 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .addmenu .none { color: var(--dim); padding: 4px 6px; }
 .addmenu button.on, .addmenu button:hover { background: var(--on); color: #fff; }
 .wiretip { position: absolute; z-index: 6; width: 204px; padding: 6px; pointer-events: none; }
+/* The card over the head of a node (graph.js, nodeCard): short, with "More" for the whole page in the library. */
+.nodecard { position: absolute; z-index: 7; width: 260px; padding: 8px 10px; font-size: 12px; line-height: 1.35; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
+.nodecard .chead { display: flex; align-items: baseline; gap: 6px; } .nodecard .chead small { color: var(--dim); }
+.nodecard .cbody { display: flex; gap: 8px; margin-top: 5px; } .nodecard .cbody img { width: 64px; height: 46px; object-fit: cover; border-radius: 5px; flex: none; background: #000; }
+.nodecard .cbody p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.nodecard .cports { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 5px; font-size: 11px; max-height: 2.8em; overflow: hidden; } .nodecard .cports + .cports { margin-top: 2px; }
+.nodecard .cside { width: 22px; }
+.nodecard .cside { color: var(--dim); } .nodecard .cport i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; background: var(--kind, #aab1c2); }
+.nodecard .cport small { color: var(--dim); }
+.nodecard .cfoot { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .nodecard .cfoot .grow { flex: 1; }
+.nodecard .cmore { font-size: 11px; padding: 2px 8px; }
 .wiretip canvas { display: block; width: 100%; border-radius: 6px; background: #000; margin-bottom: 5px; }
 .wiretip p { margin: 0; font-size: 11.5px; } .wiretip small { color: var(--dim); }
 
@@ -541,6 +552,11 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmo .ax { --c: #ff5f5f; } .gizmo .ay { --c: #7ddb62; } .gizmo .az { --c: #5f9dff; }
 .gizmo .plane:hover, .gizmo .plane.on { fill-opacity: 0.75; }
 .gizmo .tip:hover, .gizmo .tip.on, .gizmo .shaft.on { --c: #fff3a8; }
+/* the rings that turn it (key E): a line per axis, and a wide unseen one over it to take hold of (wider for a finger) */
+.gizmo .ring { fill: none; stroke: var(--c); stroke-width: 2.5; pointer-events: none; }
+.gizmo .rgrab { fill: none; stroke: transparent; stroke-width: 14; cursor: grab; }
+.gizmo.coarse .rgrab { stroke-width: 30; }
+.gizmo .ring.on, .gizmo .rgrab:hover + .ring { --c: #fff3a8; stroke-width: 3.5; }
 .gizmo .gnote { fill: #fff; font-size: 12px; paint-order: stroke; stroke: rgba(10, 11, 14, 0.85); stroke-width: 4px; pointer-events: none; }
 .gizmo .spot { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; } /* (the place a click takes: the dot after it is what is seen) */
 .gizmo .sheet { fill: transparent; pointer-events: all; cursor: crosshair; }
@@ -596,6 +612,8 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .modelspace .mbox { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 .modelspace .mcorner { fill: #fff; stroke: #14161b; stroke-width: 1; cursor: nwse-resize; pointer-events: all; }
 .modelspace .mcorner:hover, .modelspace .mcorner.on { fill: var(--accent); }
+.modelspace .mface { fill: #fff; stroke: #14161b; stroke-width: 1; cursor: move; pointer-events: all; }
+.modelspace .mface:hover, .modelspace .mface.on { fill: var(--accent); }
 .gizmo .gline.gwire { stroke-opacity: 0.5; stroke-width: 1; } /* the rings of a ball in the workspace of a Model */
 .modelspace .mring-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: ew-resize; }
 .modelspace .mring-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 3; pointer-events: none; }
@@ -603,7 +621,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 @media (pointer: coarse) { .modelspace .mring-hit { stroke-width: 44; } }
 .gizmos .modeltag { position: absolute; z-index: 8; pointer-events: none; padding: 3px 7px; border-radius: 6px; background: rgba(8, 9, 11, 0.82); color: var(--accent); font-size: 12px; white-space: nowrap; }
 .gizmos .modeltag[hidden], .gizmos .modelbar[hidden] { display: none; }
-.gizmos .modelbar { position: absolute; z-index: 8; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 3px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
+.gizmos .modelbar { position: absolute; z-index: 8; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; padding: 3px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
 .gizmos .modelbar button { display: flex; align-items: center; gap: 5px; background: none; border: 0; color: var(--label); font: inherit; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
 .gizmos .modelbar button:hover:not(:disabled) { background: var(--on); color: var(--text); }
 .gizmos .modelbar button.on { background: var(--on); color: var(--accent); }
@@ -772,7 +790,7 @@ input.pulls { cursor: ew-resize; } input.pulls:focus { cursor: text; } input.pul
 .renders h3 { margin: 14px 0 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--dim); font-weight: 600; }
 .rhead { display: flex; align-items: center; gap: 6px; }
 .rhead h2 { margin: 0; }
-.rclose { padding: 1px 7px; background: none; color: var(--dim); }
+.rclose { padding: 1px 7px; background: none; color: var(--dim); flex-shrink: 0; }
 .rwhere { margin: 8px 0 0; }
 .rwhere b { color: var(--text); font-weight: 500; }
 .rwhere button { padding: 1px 7px; font-size: 11.5px; margin-top: 4px; }
@@ -1254,7 +1272,7 @@ body.mdragging, body.mdragging * { cursor: grabbing !important; }
 .ptrings text { fill: #fff; font: 600 11px ui-monospace, Consolas, monospace; paint-order: stroke; stroke: rgba(0, 0, 0, 0.75); stroke-width: 3px; }
 .spotpick { position: absolute; pointer-events: auto; cursor: crosshair; }
 .context > .rhead { margin-right: 12px; }
-.ctabs { display: flex; gap: 12px; } .ctabs button { padding: 0 0 2px; background: none; border-radius: 0; border-bottom: 2px solid transparent; font-size: 13px; font-weight: 600; color: var(--dim); } .ctabs button:hover { color: #fff; } .ctabs button.on { color: #fff; border-bottom-color: var(--accent); }
+.ctabs { display: flex; gap: 12px; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* (five views do not fit a narrow floating panel: they scroll, the × stays in it) */ .ctabs > button { flex-shrink: 0; white-space: nowrap; } .ctabs button { padding: 0 0 2px; background: none; border-radius: 0; border-bottom: 2px solid transparent; font-size: 13px; font-weight: 600; color: var(--dim); } .ctabs button:hover { color: #fff; } .ctabs button.on { color: #fff; border-bottom-color: var(--accent); }
 .cinspect { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 8px; padding: 0 8px 12px 0; }
 .icard { flex: none; padding: 8px 10px 9px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255, 255, 255, 0.025); } .icard.sel { border-color: var(--accent); }
 .library { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }

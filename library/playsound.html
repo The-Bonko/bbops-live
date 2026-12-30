@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Sound, a input node · bbops live library</title>
+<meta name="description" content="Plays a short sound every time &quot;source&quot; fires: the click of a Button, a cue of a Director, an Event, the &quot;hit&quot; of Point Hits.">
+<link rel="canonical" href="https://bbops.live/library/playsound.html">
+<link rel="alternate" type="text/markdown" href="playsound.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Play Sound, a input node">
+<meta property="og:description" content="Plays a short sound every time &quot;source&quot; fires: the click of a Button, a cue of a Director, an Event, the &quot;hit&quot; of Point Hits.">
+<meta property="og:url" content="https://bbops.live/library/playsound.html">
+<meta property="og:image" content="https://bbops.live/library/share/playsound.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Play Sound, a input node","item":"https://bbops.live/library/playsound.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>Play Sound</h1>
+<p class="lead">Plays a short sound every time <code>source</code> fires: the click of a Button, a cue of a Director, an Event, the <code>hit</code> of Point Hits. <code>sound</code> is one made in the browser (blip, pop, chime, thud, tick) or a sound file. <code>pitch</code> sets it higher or lower in semitones, and <code>vary</code> moves each one by up to so many semitones up or down, so a quick row does not sound the same every time; the same round sounds the same. It sounds only while the work plays live, once per step: not when you scrub back, not in a render. A browser lets a page make sound only after a click in it. For sound that plays along with the timeline (music under a montage), use an Audio In.</p>
+<figure class="live" data-graph="graphs/playsound.json">
+  <img src="pics/playsound.webp" alt="A sound on a click: a recipe with Play Sound" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=recipe%2FA%20sound%20on%20a%20click">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-sound-on-a-click.html">A sound on a click</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>event</b> <small>any</small><span>the event that plays it: an age that falls back to 0 (a click), or a level with mode <code>level</code></span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-sound"><td><code>sound</code></td><td><code>pop</code></td><td><code>blip</code> <code>pop</code> <code>chime</code> <code>thud</code> <code>tick</code> <code>file</code></td><td>what it plays: a sound made in the browser, or <code>file</code></td></tr>
+<tr id="p-src"><td><code>src</code></td><td><code></code></td><td></td><td>the address of a short sound file, or choose one (mp3, wav, ogg, m4a or flac)</td></tr>
+<tr id="p-volume"><td><code>volume</code></td><td>0.6</td><td>0 to 1</td><td>how loud, 0 to 1</td></tr>
+<tr id="p-pitch"><td><code>pitch</code></td><td>0</td><td>-24 to 24</td><td>higher or lower, in semitones (12 is an octave)</td></tr>
+<tr id="p-vary"><td><code>vary</code></td><td>2</td><td>0 to 12</td><td>each time up or down by at most so many semitones; 0 is always the same</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 1000</td><td>another row of pitches for <code>vary</code></td></tr>
+<tr id="p-mode"><td><code>mode</code></td><td><code>event</code></td><td><code>event</code> <code>level</code></td><td><code>event</code>: every click on <code>source</code> plays. <code>level</code>: when the number on <code>source</code> rises past 0.5</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A sound on a click"><a href="recipe-a-sound-on-a-click.html" title="A sound on a click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/recipe-a-sound-on-a-click.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>A sound on a click</b><small>Play Sound plays a short sound at every click: a pop made in the browser, a little…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sparks"><a href="example-sparks.html" title="A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-sparks.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Catch the sparks</b><small>Catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops</small></a></li><li class="tile" style="--c:#08090B" data-id="example/dodge"><a href="example-dodge.html" title="A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/example-dodge.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Dodge</b><small>Run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit</small></a></li></ul>
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="html.html">HTML</a> <a href="opticalflow.html">Optical Flow</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="pointhits.html">Point Hits</a> <a href="linkfocus.html">Link Focus</a> <a href="timefilter.html">Time Filter</a> <a href="toggle.html">Toggle</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="playsound.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

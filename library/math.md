@@ -41,4 +41,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Stains and dust"
 - recipe "Scratches"
 - recipe "A trigger area"
-- example "Water: waves that meet and run through each other"
+- recipe "A game round"

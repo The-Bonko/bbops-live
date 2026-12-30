@@ -8,19 +8,20 @@
 import { readFile, isLocal, localName } from './files.js';
 import { meshKey, keptMesh, keepMesh } from './meshstore.js';
 import { TEX_SLOT, TEX_SIDE, TEX_SLOTS, MAT_CELLS, MAT_SLOTS } from './meshtris.js';
+import { noteMeshLook } from './meshlooks.js';
 
 const KEEP = 4; // models kept between graphs
 const done = new Map(); // "n src" -> Promise of { data, n, cols, size, extent, triangles }
 let worker = null, jobs = 0;
 const waiting = new Map();
-function work(bytes, base, n, kind) {
+function work(bytes, base, n, kind, bvh = false) {
   if (!worker) {
     worker = new Worker(new URL('./meshworker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => { const w = waiting.get(data.job); waiting.delete(data.job); if (data.wrong) w.no(new Error(data.wrong)); else w.yes(data); };
     worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'the model could not be read')); waiting.clear(); worker = null; };
   }
   const job = ++jobs;
-  return new Promise((yes, no) => { waiting.set(job, { yes, no }); worker.postMessage({ job, bytes, base, n, kind }, [bytes]); });
+  return new Promise((yes, no) => { waiting.set(job, { yes, no }); worker.postMessage({ job, bytes, base, n, kind, bvh }, [bytes]); });
 }
 function volumeOf(src, n) {
   const key = `${n} ${src}`;
@@ -45,8 +46,9 @@ function volumeOf(src, n) {
   return done.get(key);
 }
 // A model as triangles (the wire "mesh" of a Mesh In): read in the worker, once per page, file and how many triangles the grid holds.
-function trisOf(src, n) {
-  const key = `tris ${n} ${src}`;
+// bvh: with the tree of boxes over them too (meshbvh.js).
+function trisOf(src, n, bvh = false) {
+  const key = `tris ${n} ${bvh ? 'bvh ' : ''}${src}`;
   if (!done.has(key)) {
     const base = isLocal(src) ? '' : new URL(src, location.href).href;
     done.set(key, (async () => {
@@ -54,7 +56,7 @@ function trisOf(src, n) {
       let blob;
       try { blob = await readFile(src); } catch (e) { throw new Error(String(e.message).replace('the film', 'the model')); }
       if (blob.size > 256e6) throw new Error(`the model "${name.slice(0, 60)}" is larger than 256 MB`);
-      const t = await work(await blob.arrayBuffer(), base, n, 'tris');
+      const t = await work(await blob.arrayBuffer(), base, n, 'tris', bvh);
       if (t.kept < t.stored) console.warn(`bbops live: the model "${name.slice(0, 60)}" has ${t.stored} triangles; this target holds ${t.kept} (Mesh In, "triangles")`);
       return t;
     })());
@@ -90,11 +92,12 @@ function matsFrom(mat, base) {
   return out;
 }
 
-// list: [{ id, grid, src, n, kind ('splat' for a Splat In, 'tris' for the triangles of a Mesh In: grid, objs, mats, pics, cdf, glows),
+// list: [{ id, grid, src, n, kind ('splat' for a Splat In, 'tris' for the triangles of a Mesh In: grid, objs, mats, pics, cdf, glows, bvh),
 // keep, sh, bands (the grid of its colour by the angle) }]. changed(): a model is there (or could not be read).
 // picks: [{ id, mesh, key, object }], the Object Picks (and the Scatter on Surface nodes, key "on") of the graph: the Mesh In whose objects they feel, and the name asked
 // for. Each gets the numbers of the objects that name stands for ("from", "to", counted from 1; see objectpick.js).
-export function createMeshes(list, { backend, opt, changed, picks = [] }) {
+// relook: the file of a Mesh In whose rays meet its triangles has a metal or a normal map the graph was built without.
+export function createMeshes(list, { backend, opt, changed, picks = [], relook = () => {} }) {
   let dead = false;
   const asked = picks.map((p) => ({ ...p, done: null }));
   // The objects a name stands for: the first one whose path holds it, and those after it that do too (what a group holds
@@ -118,7 +121,7 @@ export function createMeshes(list, { backend, opt, changed, picks = [] }) {
     m.src = src; m.got = null; m.wrong = ''; m.sent = false;
     if (m.kind === 'tris') { opt[m.id + '_tris'] = 0; opt[m.id + '_objs'] = 0; } else opt[m.id + '_ready'] = 0;
     if (!src) { m.ready = Promise.resolve(); return; }
-    m.ready = (m.kind === 'splat' ? splatsOf(src, m.n, m.keep, m.sh) : m.kind === 'tris' ? trisOf(src, m.n) : volumeOf(src, m.n)).then((v) => { if (dead || m.src !== src) return; m.got = v; m.sent = false; changed(); },
+    m.ready = (m.kind === 'splat' ? splatsOf(src, m.n, m.keep, m.sh) : m.kind === 'tris' ? trisOf(src, m.n, !!m.bvh) : volumeOf(src, m.n)).then((v) => { if (dead || m.src !== src) return; m.got = v; m.sent = false; changed(); if (m.bvh && noteMeshLook(src, v.looks)) relook(); },
       (e) => { if (dead || m.src !== src) return; m.wrong = e.message; console.warn('bbops live: ' + e.message); changed(); });
   }
   for (const m of items) load(m, m.src);
@@ -151,7 +154,7 @@ export function createMeshes(list, { backend, opt, changed, picks = [] }) {
         if (!m.got) continue;
         if (m.kind === 'tris') {
           if (!m.sent && backend.allocW) {
-            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf); if (m.glows && m.got.glow) backend.writeRows(m.glows, 1, m.got.glow);
+            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf); if (m.bvh && m.got.bvh) backend.writeRows(m.bvh, m.got.bvhRows, m.got.bvh); if (m.glows && m.got.glow) backend.writeRows(m.glows, 1, m.got.glow);
             if (m.got.tex) pictured = false;
             m.sent = true;
           }

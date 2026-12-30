@@ -173,6 +173,7 @@
 <url><loc>https://bbops.live/library/pointneighbours.html</loc></url>
 <url><loc>https://bbops.live/library/pointrelax.html</loc></url>
 <url><loc>https://bbops.live/library/pointcells.html</loc></url>
+<url><loc>https://bbops.live/library/pointhits.html</loc></url>
 <url><loc>https://bbops.live/library/meshmirror.html</loc></url>
 <url><loc>https://bbops.live/library/meshout.html</loc></url>
 <url><loc>https://bbops.live/library/strangeattractor.html</loc></url>
@@ -272,6 +273,8 @@
 <url><loc>https://bbops.live/library/notes.html</loc></url>
 <url><loc>https://bbops.live/library/spectrum.html</loc></url>
 <url><loc>https://bbops.live/library/controls.html</loc></url>
+<url><loc>https://bbops.live/library/playsound.html</loc></url>
+<url><loc>https://bbops.live/library/tilt.html</loc></url>
 <url><loc>https://bbops.live/library/idlepointer.html</loc></url>
 <url><loc>https://bbops.live/library/oscin.html</loc></url>
 <url><loc>https://bbops.live/library/oscout.html</loc></url>
@@ -295,6 +298,8 @@
 <url><loc>https://bbops.live/library/subnet.html</loc></url>
 <url><loc>https://bbops.live/library/comp.html</loc></url>
 <url><loc>https://bbops.live/library/output.html</loc></url>
+<url><loc>https://bbops.live/library/restart.html</loc></url>
+<url><loc>https://bbops.live/library/fieldmeasure.html</loc></url>
 <url><loc>https://bbops.live/library/event.html</loc></url>
 <url><loc>https://bbops.live/library/floorshadow.html</loc></url>
 <url><loc>https://bbops.live/library/weathering.html</loc></url>
@@ -449,6 +454,13 @@
 <url><loc>https://bbops.live/library/recipe-a-wall-of-words-that-sways.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-steer-with-the-keys.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-a-trigger-area.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-a-game-round.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-how-much-is-painted.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-two-players-on-one-keyboard.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-roll-it-by-tilting.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-the-camera-follows-and-shakes.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-a-sound-on-a-click.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-collect-with-a-hit.html</loc></url>
 <url><loc>https://bbops.live/library/example-rings.html</loc></url>
 <url><loc>https://bbops.live/library/example-water.html</loc></url>
 <url><loc>https://bbops.live/library/example-routes.html</loc></url>
@@ -525,7 +537,11 @@
 <url><loc>https://bbops.live/library/example-louder.html</loc></url>
 <url><loc>https://bbops.live/library/example-tilewall.html</loc></url>
 <url><loc>https://bbops.live/library/example-springbutton.html</loc></url>
+<url><loc>https://bbops.live/library/example-tick.html</loc></url>
 <url><loc>https://bbops.live/library/example-hop.html</loc></url>
+<url><loc>https://bbops.live/library/example-paintwall.html</loc></url>
+<url><loc>https://bbops.live/library/example-sparks.html</loc></url>
+<url><loc>https://bbops.live/library/example-dodge.html</loc></url>
 <url><loc>https://bbops.live/library/example-floorshadow.html</loc></url>
 <url><loc>https://bbops.live/library/example-chips.html</loc></url>
 <url><loc>https://bbops.live/library/example-infopanel.html</loc></url>
@@ -565,6 +581,8 @@
 <url><loc>https://bbops.live/library/example-softbox.html</loc></url>
 <url><loc>https://bbops.live/library/example-flask.html</loc></url>
 <url><loc>https://bbops.live/library/example-pour.html</loc></url>
+<url><loc>https://bbops.live/library/example-marbledpour.html</loc></url>
+<url><loc>https://bbops.live/library/example-pouredphoto.html</loc></url>
 <url><loc>https://bbops.live/library/example-paintbox.html</loc></url>
 <url><loc>https://bbops.live/library/example-engraved.html</loc></url>
 <url><loc>https://bbops.live/library/example-grooves.html</loc></url>

@@ -99,6 +99,28 @@ export function createInput() {
     return midiAsked;
   }
 
+  // ----------------------------------------------------------------- tilt
+  // How far a phone or a tablet leans (deviceorientation), for a Tilt node: { beta, gamma, seen } in degrees, as the
+  // screen is turned. Only once a graph asks (wantTilt); iOS asks the visitor first, and only on a tap, so the first
+  // tap on the page asks.
+  const tilt = { beta: 0, gamma: 0, seen: false };
+  let tiltAsked = false;
+  function wantTilt() {
+    if (tiltAsked || typeof window.DeviceOrientationEvent === 'undefined') return;
+    tiltAsked = true;
+    const listen = () => on(window, 'deviceorientation', (e) => {
+      if (e.beta === null || e.gamma === null) return;
+      const turn = ((screen.orientation?.angle ?? window.orientation ?? 0) % 360 + 360) % 360;
+      const [b, g] = turn === 90 ? [-e.gamma, e.beta] : turn === 270 ? [e.gamma, -e.beta] : turn === 180 ? [-e.beta, -e.gamma] : [e.beta, e.gamma];
+      tilt.beta = b; tilt.gamma = g; tilt.seen = true;
+    });
+    // (it listens at once: where the browser asks first, as iOS does, nothing comes until the visitor said yes at a tap)
+    listen();
+    if (typeof DeviceOrientationEvent.requestPermission !== 'function') return;
+    const ask = () => { window.removeEventListener('pointerup', ask); DeviceOrientationEvent.requestPermission().catch(() => {}); };
+    window.addEventListener('pointerup', ask);
+  }
+
   // ---------------------------------------------------------------- events
   // A click or a key is a moment, not a number. It is kept as the sim time it
   // happened, so a node can ask "seconds since" (U.time - U.pressAt). Events
@@ -117,12 +139,31 @@ export function createInput() {
   on(window, 'keydown', (e) => {
     if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = KEY_OF[keyOf(e)];
-    if (k !== undefined) marks.held |= 1 << k;
+    if (k !== undefined) typed |= 1 << k;
     if (!e.repeat) { if (k !== undefined) todo.keys.add(k); todo.keys.add(0); }
     if (e.key.length === 1) marks.code = e.key.toLowerCase().charCodeAt(0); else if (!e.repeat) marks.code = 0;
   });
-  on(window, 'keyup', (e) => { const k = KEY_OF[keyOf(e)]; if (k !== undefined) marks.held &= ~(1 << k); });
-  on(window, 'blur', () => { marks.held = 0; });
+  on(window, 'keyup', (e) => { const k = KEY_OF[keyOf(e)]; if (k !== undefined) typed &= ~(1 << k); });
+  on(window, 'blur', () => { typed = 0; });
+
+  // ------------------------------------------------------------- gamepads
+  // Up to two game pads are keys as well, so a Controls, a Key and a take hear them as they hear the keyboard: the first
+  // pad is W A S D with A as space, the second the arrows with A as enter (two players, Controls "player 1" and
+  // "player 2"). The stick counts past 0.4, the cross always. Read once a frame, only once a pad said it is there.
+  let typed = 0, padded = 0, pads = false;
+  const PAD_KEYS = [['w', 'a', 's', 'd', 'space'], ['up', 'left', 'down', 'right', 'enter']];
+  on(window, 'gamepadconnected', () => { pads = true; });
+  function readPads() {
+    let bits = 0, n = 0;
+    for (const p of (pads && navigator.getGamepads?.()) || []) {
+      if (!p?.connected || n > 1) continue;
+      const [u, l, d, r, a] = PAD_KEYS[n++].map((k) => 1 << KEY_OF[k]), x = p.axes[0] || 0, y = p.axes[1] || 0, b = (i) => !!p.buttons[i]?.pressed;
+      if (y < -0.4 || b(12)) bits |= u; if (y > 0.4 || b(13)) bits |= d; if (x < -0.4 || b(14)) bits |= l; if (x > 0.4 || b(15)) bits |= r; if (b(0)) bits |= a;
+    }
+    const rose = bits & ~padded;
+    for (let k = 1; k < KEYS.length; k++) if (rose & (1 << k)) { todo.keys.add(k); todo.keys.add(0); }
+    padded = bits;
+  }
   on(window, 'wheel', (e) => { marks.wheel += e.deltaY / Math.max(innerHeight, 1) * (e.deltaMode === 1 ? 16 : 1); }, { passive: true });
   // Two fingers that pinch are the wheel of a phone: spreading them is scrolling up (closer), as far as the fingers go
   // apart (a Math with pow(1.35, -wheel) follows them: ln 1.35 is about 0.3).
@@ -182,6 +223,7 @@ export function createInput() {
   let early = false;
   const waitOne = () => { early = todo.press || todo.release || todo.keys.size > 0; };
   function stamp(time) {
+    if (pads) readPads();
     const wait = early; early = false;
     if (!wait && todo.press) { marks.press = time; marks.pressX = todo.x; marks.pressY = todo.y; }
     if (!wait && todo.release) marks.release = time;
@@ -197,6 +239,7 @@ export function createInput() {
     if (marks.release > time) marks.release = NEVER;
     for (let k = 0; k < marks.keys.length; k++) if (marks.keys[k] > Math.fround(time)) marks.keys[k] = NEVER; // (they are kept as 32 bits: rounded up, a press of this very step would count as one that is still to come)
     marks.page = scrolls ? Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))) : 0;
+    marks.held = typed | padded;
     marks.held = (marks.held & ~1) | (marks.held >> 1 ? 1 : 0);
     return marks;
   }
@@ -348,7 +391,7 @@ export function createInput() {
   });
 
   return {
-    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, giveAt, start, unsay, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
+    pointer, pulses, audio, marks, tilt, wantTilt, midi, enableMidi, takeMidi, give, giveAt, start, unsay, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
     get scrollVel() { return scrollVel; },
     api: { midi: { enable: enableMidi, send: takeMidi, get devices() { return midi.devices; }, get error() { return midi.error; } }, mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
       // The last samples of what it hears, into a Float32Array (2048 of them, or more for a Notes); false when it hears nothing.

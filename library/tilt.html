@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt, a input node · bbops live library</title>
+<meta name="description" content="How far a phone or a tablet leans, -1 to 1 each way: &quot;tilt&quot; as a Vector (x to the right, y towards you), and &quot;x&quot; and &quot;y&quot; alone.">
+<link rel="canonical" href="https://bbops.live/library/tilt.html">
+<link rel="alternate" type="text/markdown" href="tilt.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Tilt, a input node">
+<meta property="og:description" content="How far a phone or a tablet leans, -1 to 1 each way: &quot;tilt&quot; as a Vector (x to the right, y towards you), and &quot;x&quot; and &quot;y&quot; alone.">
+<meta property="og:url" content="https://bbops.live/library/tilt.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Tilt, a input node","item":"https://bbops.live/library/tilt.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>Tilt</h1>
+<p class="lead">How far a phone or a tablet leans, -1 to 1 each way: <code>tilt</code> as a Vector (x to the right, y towards you), and <code>x</code> and <code>y</code> alone. Wire <code>tilt</code> into the <code>steer</code> of Controls to roll a ball by tilting, or x and y into the sliders of layers for a parallax. <code>range</code> is the lean in degrees that gives 1, <code>rest</code> the angle a phone is held at that counts as level. On an iPhone the visitor is asked once, at the first tap. Where there is no sensor (a computer, the studio) the pointer stands in for it, from the middle of the canvas.</p>
+<figure class="live" data-graph="graphs/tilt.json">
+  <img src="pics/tilt.webp" alt="Roll it by tilting: a recipe with Tilt" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=recipe%2FRoll%20it%20by%20tilting">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-roll-it-by-tilting.html">Roll it by tilting</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>tilt</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-range"><td><code>range</code></td><td>30</td><td>5 to 90</td><td>how many degrees of lean give 1</td></tr>
+<tr id="p-rest"><td><code>rest</code></td><td>30</td><td>-60 to 90</td><td>the angle forwards that a phone is held at, in degrees, that counts as level</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Roll it by tilting"><a href="recipe-roll-it-by-tilting.html" title="Roll it by tilting"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-20 12 12)"/><path d="M3 18c2 2 5 3 8 3"/></svg></i><img src="pics/recipe-roll-it-by-tilting.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Roll it by tilting</b><small>Tilt gives how far a phone leans; into the &quot;steer&quot; of Controls it rolls the ball.</small></a></li></ul>
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="html.html">HTML</a> <a href="opticalflow.html">Optical Flow</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="pointhits.html">Point Hits</a> <a href="linkfocus.html">Link Focus</a> <a href="timefilter.html">Time Filter</a> <a href="toggle.html">Toggle</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="tilt.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

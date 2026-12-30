@@ -163,6 +163,84 @@ const mapPixel = (c) => c.fn('mapPixel', 'vec4f', () => `  let wide: f32 = max(l
   return (${mapAt(c)}(p, w - 0.125 * a - 0.375 * b, m) + ${mapAt(c)}(p, w + 0.375 * a - 0.125 * b, m)
     + ${mapAt(c)}(p, w + 0.125 * a + 0.375 * b, m) + ${mapAt(c)}(p, w - 0.375 * a + 0.125 * b, m)) * 0.25;`, ', w: vec3f, m: vec3f, dx: vec3f, dy: vec3f');
 
+// The texture of a Map that a Shade also asks at the places its rays meet ("inRays" on): first where and which way (way 3: at
+// the place a ray met, in the world; 2: there, in the space of the shape; 1: on the surface, in the space of the shape; 0: on
+// the surface, in the world), then the texture once, then for a normal map the tilt on the face of that way.
+// tex(w, m, dx, dy): kernel text of the texture at w facing m; place: the function of the place in front of the camera.
+const rayedOut = (c, { tex, place, pixel, bumps }) => {
+  const own = c.wired('own'), rows = c.wired('row0'), two = own && c.wired('ownb') && !bumps;
+  const R = (v) => `row0.xyz * ${v}.x + row1.xyz * ${v}.y + row2.xyz * ${v}.z`;
+  c.lib('rayhit');
+  if (pixel) c.lib('cover');
+  return `  var mw: vec3f = vec3f(0.0);
+  var mm: vec3f = vec3f(0.0, 0.0, 1.0);
+  var mdx: vec3f = vec3f(0.0);
+  var mdy: vec3f = vec3f(0.0);
+  var way: i32 = 0;
+${bumps ? '  var mn: vec3f = vec3f(0.0, 0.0, 1.0);\n' : ''}${rows ? VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('') : ''}  if (rayAt.w > 0.5) {
+    mw = rayAt.xyz;
+    mm = rayFace;
+    way = 3;
+${own ? `    if (rayOwn.w > 0.5 && rayOwnFace.w > 0.5) {
+      mw = rayOwn.xyz;
+      mm = rayOwnFace.xyz;
+      way = 2;
+    }
+` : ''}  } else {
+${c.wired('depth') ? `    if (${c.in('depth')}.x >= ${GONE}) { return vec4f(0.0); } // no surface here
+` : ''}${own ? `    let o: vec4f = ${c.in('own')};
+    let on: vec4f = ${c.in('ownnormal')};
+    if (o.w > 0.5 && on.w > 0.5) { // in the space of the shape
+      mw = o.xyz;
+      mm = on.xyz;
+      way = 1;
+${pixel ? `      // (how far the space of the shape moves to the next pixel, where that pixel is on the shape too)
+      let oe: f32 = pixelCells();
+      let ox: vec4f = ${c.in('own', 'p + vec2f(oe, 0.0)')};
+      let oy: vec4f = ${c.in('own', 'p + vec2f(0.0, oe)')};
+      mdx = select(vec3f(0.0), ox.xyz - o.xyz, ox.w > 0.5);
+      mdy = select(vec3f(0.0), oy.xyz - o.xyz, oy.w > 0.5);
+` : ''}    }
+` : ''}    if (way == 0) {
+      let at: vec3f = ${place}(p);
+${c.wired('normal') ? `      let nv: vec4f = ${c.in('normal')};
+      var n: vec3f = vec3f(0.0, 0.0, 1.0);
+      if (nv.w > 0.001 && dot(nv.xyz, nv.xyz) > 0.000001) { n = normalize(nv.xyz); }
+` : `${slopeText(place).replace(/^/gm, '    ')}      let n: vec3f = ${SLOPE};
+`}${pixel ? `      // (how far the place moves to the next pixel, as the camera sees it)
+      let pe: f32 = pixelCells();
+      let ax: vec3f = ${place}(p + vec2f(pe, 0.0)) - at;
+      let ay: vec3f = ${place}(p + vec2f(0.0, pe)) - at;
+` : ''}${rows ? `      // Back out of the camera, into the world.
+      let u: vec3f = at - vec3f(row0.w, row1.w, row2.w);
+      mw = ${R('u')};
+      mm = ${R('n')};
+${pixel ? `      mdx = ${R('ax')};\n      mdy = ${R('ay')};\n` : ''}` : `      mw = at;
+      mm = n;
+${pixel ? '      mdx = ax;\n      mdy = ay;\n' : ''}`}${bumps ? '      mn = n;\n' : ''}    }
+  }
+  let d: vec4f = ${tex('mw', 'mm', 'mdx', 'mdy')};
+${two ? `  if (way == 1) {
+    // In a rounded join the texture of the other shape flows over, as its colour does.
+    let ob: vec4f = ${c.in('ownb')};
+    let obn: vec4f = ${c.in('ownbnormal')};
+    if (ob.w > 0.0005 && obn.w > 0.5) { return mix(d, ${tex('ob.xyz', 'obn.xyz', 'mdx', 'mdy')}, ob.w); }
+  }
+` : ''}${!bumps ? '  return d;' : `  if (way == 3) { return vec4f(${tilted('rayFace', 'd.xyz')}, 1.0); }
+${own ? `  if (way == 2) {
+    // (a normal in the world, turned back out of the space of the shape with the steps of rayJx ... rayJz)
+    let b: vec3f = ${tilted('rayOwnFace.xyz', 'd.xyz')};
+    return vec4f(normalize(vec3f(dot(rayJx, b), dot(rayJy, b), dot(rayJz, b))), 1.0);
+  }
+  if (way == 1) {
+    let nf: vec3f = ${mapFace(c, place)}(p);
+    let dv: vec3f = ${ownTurn(c, place)}(p, d.xyz - mm * dot(d.xyz, mm));
+    return vec4f(${tilted('nf', 'dv')}, 1.0);
+  }
+` : ''}  let dv: vec3f = ${rows ? 'vec3f(dot(row0.xyz, d.xyz), dot(row1.xyz, d.xyz), dot(row2.xyz, d.xyz))' : 'd.xyz'};
+  return vec4f(${tilted('mn', 'dv')}, 1.0);`}`;
+};
+
 export const mapNode = {
   fresh: { filter: 'pixel' }, // a new Map does not flicker far off; an older graph keeps one place per pixel
   version: 2, // 1: x and y counted from the middle, both in % of the height (oldMap in types.js brings it along)
@@ -207,6 +285,10 @@ export const mapNode = {
   var far: f32 = ${c.wired('depth') ? `${c.in('depth', 'p')}.x / U.cell` : 'lens.x'};
   if (far * U.cell >= ${GONE}) { far = lens.x; }
   return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);`);
+    // Asked at the place a ray met (see RAY_HIT) too: the texture is read in one place of the text, after the place and the
+    // way it faces are known. A Shade inlines a Map at every place that asks it, and WebGL2 on Windows (the D3D compiler)
+    // took about 9 s per triplanar Map when each of the four ways read it apart (plan/image-light-textures-29-dec-2026.md).
+    if (c.choice('inRays') === 'on') return rayedOut(c, { tex, place, pixel, bumps });
     // Asked at the place a ray met (see RAY_HIT): there, in the space of the shape or in the world.
     let rayed = '';
     if (c.choice('inRays') === 'on') {

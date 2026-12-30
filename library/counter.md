@@ -27,4 +27,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - example "Poster wall: pull a poster off, and the next one hangs there"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
+- example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
 - example "Cracks: break through a palette of glass"

@@ -212,7 +212,7 @@ const COLOUR = { tab: 'Look', wakes: true, late: true, label: 'color', v: [0.8, 
 
 export const volumeNoise = {
   group: 'Volume', title: 'Volume Noise', gizmo: { kind: 'space' }, fresh: { bound: 'tight', range: 'full' },
-  also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Sea sponge', 'Sculpture', 'Lattice', 'Porous', 'Foam', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane', 'Worley 3D', 'Cellular 3D', 'Voronoi 3D', 'Cells', 'Bubbles', 'Froth', 'Swiss cheese', 'Pumice', 'Ridged', 'Ridges', 'Billow', 'Spray'],
+  also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Sea sponge', 'Sculpture', 'Lattice', 'Porous', 'Foam', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane', 'Cells', 'Bubbles', 'Froth', 'Swiss cheese', 'Pumice', 'Spray'],
   help: 'A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends. ' +
     'Put a Camera inside it and fly through a cave, or wire a Shape 3D or an Extrude into "inside" for a coral, a sponge or a stone in that form. "walls" keeps only thin walls around the level, with open rooms on both sides. ' +
     '"gyroid" is waves that run into each other, "simplex" round lumps, "worley" round cells (bubbles, froth, a cheese with holes); "type" folds every layer into heaps (billow) or sharp ridges (ridged); "push" lets every finer layer follow the coarser ones, for folded rock. Behind it a Volume Surface and a Shade, and a Volume Displace or a Volume Combine (holes from a Volume Repeat) as for any solid. ' +

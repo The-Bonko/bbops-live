@@ -208,5 +208,43 @@ export function removeBehaviour(at, id) {
   return true;
 }
 
+// Pin `pin` taken away (the mode Move, Ctrl + click): its behaviours go, and those of the pins after it move down one
+// with their wires, sliders, knobs and the values of those knobs on the Model, so a behaviour stays on the pin it was put on.
+// (The pins and recordings themselves are changed by the workspace.)
+export function removePin(at, pose, pin) {
+  const { g } = at, n = g.nodes[pose];
+  if (at.locked || !n) return false;
+  for (const b of behavioursOf(g).filter((x) => x.pin === pin)) removeBehaviour(at, b.id);
+  const inId = subin(g), knobs = g.nodes[inId]?.knobs || [], model = at.owner;
+  const params = { ...n.params };
+  for (let k = pin; k < PIN_PORTS; k++) for (const a of AXES) {
+    const name = `pin${k + 1}${a}`, next = `pin${k + 2}${a}`;
+    if (k + 1 < PIN_PORTS && params[next] !== undefined) params[name] = params[next]; else delete params[name];
+  }
+  n.params = params;
+  for (const w of g.wires) {
+    const m = w.to[0] === pose && /^p:pin(\d)([xyz])$/.exec(w.to[1]);
+    if (m && +m[1] - 1 > pin) w.to = [pose, `p:pin${+m[1] - 1}${m[2]}`];
+  }
+  const renamed = new Map();
+  for (const x of Object.values(g.nodes)) {
+    const c = x.chip;
+    if (!c || c.pin === undefined || c.pin <= pin) continue;
+    c.pin -= 1;
+    if (c.knob && !renamed.has(c.knob)) { const m = /^(.*?)(\d+)$/.exec(c.knob); renamed.set(c.knob, m ? `${m[1]}${+m[2] - 1}` : c.knob); }
+    if (c.knob) c.knob = renamed.get(c.knob);
+    if (x.name) x.name = x.name.replace(/\d+$/, String(c.pin + 1));
+  }
+  // (in the order of the pins, so a new name is never one that is still taken)
+  for (const [old, now] of [...renamed].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))) {
+    const kb = knobs.find((q) => q.name === old);
+    if (!kb || knobs.some((q) => q.name === now)) continue;
+    kb.name = now; kb.help = kb.help?.replace(/pin \d+/, `pin ${/(\d+)$/.exec(now)?.[1]}`);
+    for (const w of g.wires) if (w.from[0] === inId && w.from[1] === old) w.from = [inId, now];
+    if (model?.params && old in model.params) { model.params[now] = model.params[old]; delete model.params[old]; }
+  }
+  return true;
+}
+
 // The knob of a behaviour on the Model, as it is now: its value, or null.
 export const knobValue = (g, model, name) => (name ? +(model?.params?.[name] ?? knobsOf(g).find((k) => k.name === name)?.v) : null);

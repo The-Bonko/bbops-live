@@ -41,6 +41,7 @@ export function createVars(graph, { input, where = '', storage = null }) {
   let last = '';
   return {
     names: list.map((v) => clean(v.name)),
+    kept: list.filter((v) => v.keep).map((v) => clean(v.name)), // (what a Restart carries over: restart.js)
     at,
     // Write the kept ones down, when they changed.
     keep(time) {

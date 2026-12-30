@@ -34,7 +34,8 @@
 // until "Make editable" turns it into a Subnet node of your own.
 //
 // A node inside with "only: 'behind'" is left out while nothing is wired into that port of the Input, so what comes
-// after it does what it does with nothing wired in.
+// after it does what it does with nothing wired in. A wire inside with "unless: 'picture'" is left out while something
+// is: the way the graph goes without that port, which another way takes over.
 //
 // The runtime never sees a subnet: flatten() folds every one of them into its
 // parent before anything else happens, so it costs nothing while it runs. The
@@ -243,7 +244,7 @@ export function flatten(root, library) {
       // A library node that opens keeps its parameters under their own names;
       // inside, its knobs carry those names.
       const fed = new Set();
-      for (const w of wires) if (w.to[0] === id && alive(w.from)) fed.add(w.to[1].startsWith(PORT) ? w.to[1].slice(PORT.length) : w.to[1]);
+      for (const w of wires) if (w.to[0] === id && alive(w.from) && !(w.unless && live.has(w.unless))) fed.add(w.to[1].startsWith(PORT) ? w.to[1].slice(PORT.length) : w.to[1]);
       const inside = new Set();
       for (const p of inn?.ports || []) if (fed.has(p.name)) { out.nodes[P + iid + SEP + p.name] = { type: 'null' }; inside.add(p.name); }
       for (const k of inn?.knobs || []) {
@@ -269,7 +270,7 @@ export function flatten(root, library) {
       expand(inner, P, inside, depth + 1, bpm);
     }
     for (const w of wires) {
-      if (!alive(w.from) || !there(nodes[w.to[0]])) continue;
+      if (!alive(w.from) || !there(nodes[w.to[0]]) || (w.unless && live.has(w.unless))) continue;
       if (nodes[w.to[0]].type === 'conductor' && w.to[1] === PORT + 'tempo') continue; // the tempo was taken over when it was set (conductor.js)
       const to = flatIn(prefix, g, w.to[0], w.to[1], library);
       if ((w.range || w.add) && w.to[1].startsWith(PORT) && insideOf(nodes[w.to[0]], library)) to[1] = PORT + 'value';

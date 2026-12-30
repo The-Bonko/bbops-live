@@ -147,7 +147,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const avg = ft.reduce((a, b) => a + b, 0) / (ft.length || 1);
     send('stats', {
       fps: ft.length > 10 && !st.still ? 1000 / avg : 0, ms: avg, worst: ft.length > 10 ? Math.max(...ft) : 0,
-      backend: st.backend, adapter: st.adapter, quality: st.quality,
+      backend: st.backend, adapter: st.adapter, quality: st.quality, working: !!l.working?.(),
       still: st.still, stillWhy: st.stillWhy, paused: st.paused, frame: l.shown(), stateless: !!l.stateless,
       catching: st.catching ?? null, // on its way, unseen, to the start of the range that plays
       cached: l.cache?.steps || [], cacheWhy: l.cache?.why ?? '', // the steps the sim cache keeps a copy of (core/simcache.js)
@@ -515,7 +515,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       }
       case 'navplain': plainNav = !!m.on; break; // the wheel without Alt dollies the camera (the studio, while it does not play)
       case 'still': l?.setStill(!!m.on); break;
-      case 'work': if (m.open !== undefined) { workOpen = !!m.open; l?.gate?.(workOpen); } if (m.lock !== undefined) { workLocked = !!m.lock; l?.work?.({ lock: workLocked }); } break; // (the Work Light of the workspace of a Model: key L holds it, index.js)
+      case 'work': if (m.open !== undefined) { workOpen = !!m.open; l?.gate?.(workOpen); } if (m.lock !== undefined) { workLocked = !!m.lock; l?.work?.({ lock: workLocked }); } if (m.settle) l?.work?.({ settle: true }); break; // (the Work Light of the workspace of a Model: key L holds it, index.js)
       case 'mask': l?.setDebugMask(!!m.on); break;
       case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
       case 'stops': stopsAsked = Array.isArray(m.list) ? m.list : []; l?.setStops(stopsAsked); break; // (stop here: the clock stops on the step where it happens)

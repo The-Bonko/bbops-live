@@ -15,7 +15,7 @@
 // The shine is that of a fibre (Kajiya and Kay, with the two lobes of Marschner): a white one that shifts to the root, a
 // wider one in the colour of the thread that shifts to the tip, and light that comes through when the lamp is behind it.
 
-import { linesNode, lengths, manyOf, piece, sorted } from './lines.js';
+import { ACROSS, linesNode, lengths, manyOf, piece, sorted, spotOf } from './lines.js';
 import { VIEW_PARTS, lightOf, linear, surfaceOut } from './shade.js';
 import { LINE_MAP, combOf } from './pointshadow.js';
 import { PORT } from './types.js';
@@ -43,11 +43,45 @@ const shadowOf = (c) => c.fn('threadShadow', 'f32', () => `  let many: i32 = cla
   open = max(open, -1.0);
   return 0.25 * (1.0 + open) * (1.0 + open) * (2.0 - open);`, ', o: vec3f, d: vec3f, far: f32, wide: f32');
 
+// "shadow at: every strand" of the Render Lines: the shadow of the world on the lines worked out once for each point of the
+// strands, in a grid of its own ("w", one lamp in each of x, y, z and w), and read by every line drawn round it. The point
+// of a strand is where its lines lie about: the shadow of a shape is about as wide as a strand.
+const STRAND_ROWS = 4096; // (2 million points of strands at most)
+const strandShadow = (c) => c.wired('world') && !c.wired('still') && manyOf(c) > 1 && c.choice('shadowAt') === 'every strand' && c.most('points') <= ACROSS * STRAND_ROWS;
+const STRANDS_LIT = 4;
+function preShadow(c) {
+  const pts = c.pts('points'), cam = c.wired('row0');
+  let t = `  let i: i32 = c.y * ${ACROSS} + c.x;
+  var pre: vec4f = vec4f(1.0);
+  if (f32(i) + 0.5 > ${c.u('n')}) { return pre; }
+  let q: Point = ${pts}(u32(i));
+  let at: vec3f = ${spotOf(c)}(vec2f(0.0), q.pos);
+${cam ? ROWS.map((k) => `  let ${k}: vec4f = ${c.in(k, MID)};\n`).join('') : ''}  let off: vec3f = at${cam ? ' - vec3f(row0.w, row1.w, row2.w)' : ''};
+  let among: vec3f = ${cam ? 'row0.xyz * off.x + row1.xyz * off.y + row2.xyz * off.z' : 'off'} + vec3f(U.grid * 0.5, 0.0);
+`;
+  for (let k = 0; k < STRANDS_LIT && c.wired(`lamp${k}a`); k++) {
+    t += `  {
+    let la: vec4f = ${c.in(`lamp${k}a`, MID)};
+    let lc: vec4f = ${c.in(`lamp${k}c`, MID)};
+    if (lc.y > 0.5) {
+      var to: vec3f = la.xyz - among;
+      var far: f32 = length(to);
+      if (la.w > 0.5) { to = vec3f(cos(lc.z) * cos(lc.w), sin(lc.z) * cos(lc.w), sin(lc.w)); far = 4.0 * U.grid.y; }
+      pre.${'xyzw'[k]} = ${shadowOf(c)}(vec2f(0.0), among, normalize(to), far, 0.02 + 0.5 * max(lc.x, 0.0));
+    }
+  }
+`;
+  }
+  return `${t}  return pre;`;
+}
+
 // The colour of a line at a place, lit. spot, run, tint and s: see piece() in lines.js.
 function lit(c) {
   c.lib('lights'); c.lib('shading');
   if (linear(c)) c.lib('linear');
   const cam = c.wired('row0'), here = '(s.pos.xy * ext)', walls = c.wired('world') && !c.wired('still');
+  const strand = walls && strandShadow(c);
+  if (strand) c.read(c.grid + '_w');
   const shine = c.fn('fibre', 'vec3f', () => {
     let t = `${cam ? ROWS.map((k) => `  let ${k}: vec4f = ${c.in(k, MID)};\n`).join('') : ''}  var lit: vec3f = vec3f(0.0);
   var shine: vec3f = vec3f(0.0);
@@ -77,7 +111,7 @@ ${turned ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, vec4f
     var to${k}: vec3f = la${k}.xyz - among;
     var far${k}: f32 = length(to${k});
     if (la${k}.w > 0.5) { to${k} = vec3f(cos(lc${k}.z) * cos(lc${k}.w), sin(lc${k}.z) * cos(lc${k}.w), sin(lc${k}.w)); far${k} = 4.0 * U.grid.y; }
-    l${k} = vec4f(l${k}.xyz, l${k}.w * mix(1.0, ${shadowOf(c)}(p, among, normalize(to${k}), far${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0)), much));
+    l${k} = vec4f(l${k}.xyz, l${k}.w * mix(1.0, ${strand && k < STRANDS_LIT ? `pre.${'xyzw'[k]}` : `${shadowOf(c)}(p, among, normalize(to${k}), far${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0))`}, much));
   }
 ` : ''}  {
     let lt: f32 = clamp(dot(run, l${k}.xyz), -1.0, 1.0);
@@ -96,10 +130,10 @@ ${turned ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, vec4f
     }
     return `${t}  let air: vec4f = ${c.in('air', MID)};
   return alb * (lit * air.w + air.rgb) + shine * look.x;`;
-  }, ', at: vec3f, run: vec3f, see: vec3f, alb: vec3f, look: vec4f');
-  return `  let lens: vec4f = ${c.wired('lens') ? c.in('lens', MID) : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'};
+  }, `, at: vec3f, run: vec3f, see: vec3f, alb: vec3f, look: vec4f${strand ? ', pre: vec4f' : ''}`);
+  return `${strand ? '  var wi: i32 = k; // (the point of the strand this corner is at)\n  if (last) { wi = kb; }\n' : ''}  let lens: vec4f = ${c.wired('lens') ? c.in('lens', MID) : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'};
   let see: vec3f = normalize(vec3f(spot.xy * -lens.z, max(lens.x - spot.z, 0.01 * lens.x)));
-  s.col = vec4f(${shine}(vec2f(0.0), spot, run, see, ${lightOf(c, 'max(s.col.rgb, vec3f(0.0))')}, ${c.in('look', here)}), s.col.a);`;
+  s.col = vec4f(${shine}(vec2f(0.0), spot, run, see, ${lightOf(c, 'max(s.col.rgb, vec3f(0.0))')}, ${c.in('look', here)}${strand ? `, ${c.grid}_wRaw(vec2i(wi % ${ACROSS}, wi / ${ACROSS}))` : ''}), s.col.a);`;
 }
 
 const INPUTS = ['look', 'air', 'dark', 'shadowed', 'room', 'comb0n', 'comb0d', 'still', ...VIEW_PARTS, ...Array.from({ length: LIGHTS }, (_, k) => LAMP_PARTS.map((s) => `lamp${k}${s}`)).flat()].map((name) => ({ name }));
@@ -110,7 +144,7 @@ export const litLines = {
   reads: linesNode.reads,
   hold: {
     prec: 'f16', scale: linesNode.hold.scale,
-    steps: (c) => [...lengths(c), sorted(c, (k) => piece(k, lit)),
+    steps: (c) => [...lengths(c), ...(strandShadow(c) ? [{ to: 'w', prec: 'f16', size: [ACROSS, Math.max(1, Math.ceil(c.most('points') / ACROSS))], body: preShadow }] : []), sorted(c, (k) => piece(k, lit)),
       { to: 's', prec: 'f32', count: 'points', per: manyOf(c), blend: () => 'nearest', splat: (k) => piece(k, 'far'), frag: () => '  if (col.a <= 0.004) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n  return vec4f(0.0, 0.0, col.x * U.cell, 1.0);' }],
   },
   out: { out: (c) => `  return ${c.grid}At(p);`, depth: (c) => surfaceOut.depth(c) },

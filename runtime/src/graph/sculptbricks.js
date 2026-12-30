@@ -108,8 +108,25 @@ export function planBricks(text, { layout: L, played = 1, aspect = 1, box = [100
     }
     wave.length = 0; wave.push(...next);
   }
+  // and how far it is as the crow flies, in bricks from box to box (0 beside it), for a brick that is not stored and has
+  // one within reach: the distance it reads is held to that, not to the faces of a ring of bricks around it (those were
+  // a hair above 0, and Volume to Splats laid splats on them: B on bbops.live, 29 Dec)
+  const kept = []; for (let at = 0; at < owner.length; at++) if (owner[at]) kept.push([at % B, Math.floor(at / B) % B, Math.floor(at / (B * B))]);
+  const far = new Float32Array(B * B * B);
+  for (let at = 0; at < owner.length; at++) {
+    if (owner[at] || gap[at] >= FAR) continue;
+    const i = at % B, j = Math.floor(at / B) % B, q = Math.floor(at / (B * B)), reach = Math.ceil(1.75 * gap[at]) + 1; // (a brick further each way can be nearer as the crow flies, but not past this)
+    let best = Infinity;
+    for (const [x, y, z] of kept) {
+      const a = Math.abs(x - i), b = Math.abs(y - j), c = Math.abs(z - q);
+      if (a > reach || b > reach || c > reach) continue;
+      const d = Math.hypot(Math.max(0, a - 1), Math.max(0, b - 1), Math.max(0, c - 1));
+      if (d < best) best = d;
+    }
+    far[at] = best === Infinity ? gap[at] - 1 : best;
+  }
   const index = new Float32Array(rowsOf(B * B * B) * ROW * 4);
-  for (let at = 0; at < owner.length; at++) index.set([owner[at], gap[at], owner[at] ? born[at] : -1, 0], at * 4);
+  for (let at = 0; at < owner.length; at++) index.set([owner[at], gap[at], owner[at] ? born[at] : -1, far[at]], at * 4);
   return { strokes: out, dabs, strokeTable: strokes, pieces, slots, index, count: n, used, full, geometry: `${aspect} ${box.join(' ')} ${L.n} ${L.slots}` };
 }
 

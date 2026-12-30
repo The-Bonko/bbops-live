@@ -121,7 +121,7 @@ const SUPERQUADRIC = (c) => `  // A ball that turns into a box: the sum of the s
   let w: vec3f = v / m;
   return vec4f((m * pow(pow(w.x, k) + pow(w.y, k) + pow(w.z, k), 1.0 / k) - 1.0) * min(h.x, min(h.y, h.z)));`;
 const SHAPES3D = {
-  sphere: '  return vec4f(length(q) - h.x);',
+  sphere: (c) => (c.choice('oval') === 'on' ? OVAL : ROUND),
   box: (c) => `  let r: f32 = clamp(${c.u('round')}, 0.0, 1.0) * min(h.x, min(h.y, h.z));
   let e: vec3f = abs(q) - h + vec3f(r);
   return vec4f(length(max(e, vec3f(0.0))) + min(max(e.x, max(e.y, e.z)), 0.0) - r);`,
@@ -208,6 +208,24 @@ const SHAPES3D = {
 SHAPES3D.superquadric = SUPERQUADRIC;
 // A flat outline blown up into a soft solid, thin where it is thin (outline.js): width and height stretch the outline, depth is how far it swells towards you.
 SHAPES3D.outline = (c) => outlineSdf(c.outlined());
+// A sphere with "oval" on: as wide, high and deep as its three sizes (an ellipsoid, after Inigo Quilez, MIT: a good guess of
+// the distance, exact on the axes).
+const OVAL = `  let r: vec3f = max(h, vec3f(0.0001));
+  let k0: f32 = length(q / r);
+  let k1: f32 = max(length(q / (r * r)), 0.000001);
+  return vec4f(k0 * (k0 - 1.0) / k1);`;
+const ROUND = '  return vec4f(length(q) - h.x);';
+// The kinds a part can change to in the workspace of a Model without new kernels (the studio puts "livekind" and the kind
+// "any" on the copy it draws there): each is a branch of one distance function, the kind a number. Not an outline, which
+// has a file of its own, and only the kinds a body is mostly made of: every branch is in every kernel that reads the part
+// (all fifteen made the kernels of a figure of seven parts twice as long). The last number is a sphere with "oval" on.
+export const LIVE_KINDS = ['sphere', 'box', 'capsule', 'cylinder', 'torus', 'cone', 'round cone', 'superquadric'];
+export const liveKindOf = (shape, oval) => (shape === 'sphere' && oval === 'on' ? LIVE_KINDS.length + 1 : LIVE_KINDS.indexOf(shape) + 1);
+const liveSdf = (c) => {
+  const body = (k) => (k === 'sphere' ? ROUND : typeof SHAPES3D[k] === 'function' ? SHAPES3D[k](c) : SHAPES3D[k]);
+  return `  let kind: i32 = i32(${c.u('livekind')} + 0.5);
+${LIVE_KINDS.map((k, i) => `  if (kind == ${i + 1}) {\n${body(k).replace(/^/gm, '  ')}\n  }\n`).join('')}  if (kind == ${LIVE_KINDS.length + 1}) {\n${OVAL.replace(/^/gm, '  ')}\n  }\n${ROUND}`;
+};
 export const PLACE = {
   x: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas width' },
   y: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas height' },
@@ -247,6 +265,10 @@ export const MATERIAL = {
   metal: { ...ITS, v: 0, min: 0, max: 1, port: true, perPixel: 'p.xy', help: 'for "own": how much of a metal it is: it mirrors what is around it in its own colour.' + ITS_EACH },
   clear: { ...ITS, v: 0, min: 0, max: 1, port: true, perPixel: 'p.xy', help: 'for "own": how far you look through it, as through glass.' + ITS_EACH },
   fieldat: FIELD_AT,
+  // (as "livekind": the studio puts "own" and this on the copy it draws in the workspace of a Model, so a material is four
+  // numbers there and a click builds nothing; 1 is "none", 2 the four numbers. A material is a choice: one under WebGL2
+  // built nine kernels of the Shade again, a minute on the D3D compiler)
+  livemat: { tab: 'Material', hidden: true, late: true, v: 0, min: 0, max: 2, only: (q) => +q('livemat') > 0, help: 'never saved: whether the shape has a material, as a number, which the studio sets on the copy it draws while a Model is open in its workspace (1: none, 2: "own" with the numbers of the material), so another material needs no new kernels' },
 };
 // The light a shape gives of itself, in its own colour: the row "heat" of its volume, as large as "glow" on and in the shape
 // and gone two cells out. A Shade that has the shape in its "world" shows it shining, and its rays for "bounce", the mirror
@@ -261,6 +283,7 @@ export const glowRow = (sdf, mists = false) => (c) => (mists && c.has('mist') ? 
 const num = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 export const ownLook = (c) => {
   const m = c.choice('material');
+  if (m === 'own' && +c.choice('livemat') > 0) return `  return select(vec4f(0.0), vec4f(${c.u('gloss')}, clamp(${c.u('rough')}, 0.05, 1.0), clamp(${c.u('metal')}, 0.0, 1.0), clamp(${c.u('clear')}, 0.0, 1.0)), ${c.u('livemat')} > 1.5);`;
   if (m === 'own') return `  return vec4f(${c.u('gloss', undefined, 'p')}, clamp(${c.u('rough', undefined, 'p')}, 0.05, 1.0), clamp(${c.u('metal', undefined, 'p')}, 0.0, 1.0), clamp(${c.u('clear', undefined, 'p')}, 0.0, 1.0));`;
   return MATERIALS[m] ? `  return vec4f(${MATERIALS[m].map(num).join(', ')});` : '  return vec4f(0.0);';
 };
@@ -293,6 +316,8 @@ const shape3d = {
     wall: { show: { shape: ['cup', 'frame'] }, tab: 'Shape', late: true, wakes: true, v: 4, min: 0.1, max: 100, soft: [1, 20], help: 'for a cup: how thick its wall and bottom are; for a frame: how thick its bars are. In % of the canvas height' },
     top: { show: { shape: ['cone', 'round cone'] }, when: { shape: ['cone', 'round cone'] }, tab: 'Shape', late: true, port: true, v: 0, min: 0, max: 1, help: 'for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below' },
     cut: { show: { shape: ['cut sphere'] }, when: { shape: ['cut sphere'] }, tab: 'Shape', late: true, port: true, v: 0.3, min: -1, max: 1, help: 'for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half' },
+    oval: { tab: 'Shape', show: { shape: ['sphere'] }, late: true, v: 'off', choice: ['off', 'on'], help: 'for a sphere: "on" makes it as wide, high and deep as "width", "height" and "depth" (an egg, a flattened ball); "off" keeps it round, as wide as "width". In the workspace of a Model a side of its box drags one of them, and turns this on' },
+    livekind: { tab: 'Shape', hidden: true, late: true, v: 0, min: 0, max: 40, only: (q) => +q('livekind') > 0, help: 'never saved: the kind of the shape as a number, which the studio sets on the copy it draws while a Model is open in its workspace, so another kind needs no new kernels' },
     colour: { tab: 'Shape', ...COLOUR },
     holewall: { tab: 'Material', late: true, v: 'off', choice: ['off', 'on'], help: 'when this shape cuts a hole (subtract in a Volume Combine): "on" gives the wall of the hole the colour of this shape, as a cut through a painted shell shows what is inside' },
     paint: { tab: 'Shape', wakes: true, late: true, hidden: true, text: true, asset: true, v: '', help: 'the paint on it, from the mode Paint of a Model: a dab a line, "x y z size red green blue soft", the place in its own space over its half sizes (-1 to 1 across it), so the paint goes along when it moves, turns or grows. Soft 0 is a hard edge, 1 soft; 2 more rubs out' },
@@ -305,10 +330,10 @@ const shape3d = {
   out: { out: () => '' },
   // "at size 0" on nothing: a shape that is 0 wide, high and deep is far from everything, so it casts no shadow either (a
   // point is near a ray to a lamp, and the soft shadow of one ray made a blot of it).
-  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: paintedColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
+  volume: { sdf: (c) => { const s = +c.choice('livekind') > 0 ? liveSdf : SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: paintedColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
     own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId,
     // Where a ray meets it, and a place on it when it glows (exact.js).
-    hit: shapeHit, lamp: shapeLamp, medium: shapeMedium, lampable: (param) => lampable(String(param('shape'))) },
+    hit: shapeHit, lamp: shapeLamp, medium: shapeMedium, lampable: (param) => !(+param('livekind') > 0) && !(param('shape') === 'sphere' && param('oval') === 'on') && lampable(String(param('shape'))) },
 };
 
 // An Extrude is put in space as a Shape 3D is, around the middle of the canvas its flat shape lies in. These numbers only

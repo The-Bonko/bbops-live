@@ -13,6 +13,7 @@
 //                           listens to (for sound, an output of an Audio In, a Band, an Onset, a Beat or a Sections)
 //   expr: 'sin(t * 2)'     for the shape "expression": the number itself, as text (expr.js); it has no from and to
 //   add: true               what it gives is added to the slider and its keys, instead of taking their place
+//   cumulative: 'on'        a round starts where the last one ended, so it goes on and on (shapes in CUMULATIVE)
 // node.mute = { radius: true } puts the Drive (and the keys) of a slider to sleep.
 //
 // withDrives() turns every Drive into a Modulate node and a wire, right before the graph is folded flat, so
@@ -35,6 +36,8 @@ export const SHAPES = {
 };
 export const SOURCE_NAMES = { time: 'Time', click: 'Click', hover: 'Hover', sound: 'Sound', scroll: 'Scroll', value: 'Any value' };
 export const SHAPE_NAMES = { pingpong: 'Ping-pong', loop: 'Loop', wander: 'Wander', random: 'Random', steps: 'Steps', push: 'Smooth push', repeat: 'Repeat while active', gate: 'Gate', toggle: 'Toggle', count: 'Count hits', spin: 'Spin', follow: 'Follow', expression: 'Expression' };
+// The shapes that can go on adding up, round after round ("cumulative"). Spin does that already.
+export const CUMULATIVE = ['pingpong', 'loop', 'steps', 'wander', 'random', 'count'];
 const ALL = Object.keys(SHAPE_NAMES), RULES = ALL.filter((s) => s !== 'expression'), HARD = ['push', 'repeat', 'gate', 'toggle', 'count'], FELT = ['click', 'hover', 'sound', 'scroll', 'value'];
 
 export const WINDOW = 'Active window';
@@ -62,6 +65,11 @@ export const MODULATE = {
   release: { show: { shape: ['push', 'repeat'] }, v: 0.8, min: 0, max: 10, soft: [0, 4], help: 'seconds to come back' },
   smooth: { show: { source: FELT, shape: ['gate', 'toggle', 'count', 'follow'] }, v: 0.3, min: 0.05, max: 5, soft: [0.05, 2], help: 'about how many seconds it takes to get there' },
   bounce: { show: { source: FELT, shape: ['gate', 'toggle', 'count'] }, v: 0, min: 0, max: 1, help: '0 arrives without swinging, 1 swings for a long time' },
+  cumulative: { show: { shape: CUMULATIVE }, late: true, v: 'off', choice: ['off', 'on'], help: 'on: each round starts where the last one ended, so it goes on: from "from" to "to", then on by as much again, and again. ' +
+    'Ping-pong goes on forward instead of back, eased in every round. Loop goes straight on. Steps: the last place of a round is the first of the next. ' +
+    'Wander and Random drift forward, on average by "to" minus "from" in a round. Count hits goes on counting instead of starting again' },
+  ends: { show: { shape: CUMULATIVE, cumulative: ['on'] }, late: true, v: 'never', choice: ['never', 'stop', 'wrap'], help: 'for "cumulative": never: on and on. stop: it stays at "at". wrap: after "at" it goes back by that much, so an angle stays within one turn' },
+  at: { show: { shape: CUMULATIVE, cumulative: ['on'], ends: ['stop', 'wrap'] }, late: true, v: 360, min: -100000, max: 100000, soft: [0, 360], help: 'stop: the number where it stops. wrap: how far it goes from "from" before it begins again at "from" (360 for a whole turn)' },
   window: { tab: WINDOW, show: { source: FELT }, v: 'off', choice: ['off', 'on'], help: 'on: it only listens between "opens" and "closes", in seconds on the clock. What began in there finishes' },
   opens: { tab: WINDOW, show: { source: FELT, window: ['on'] }, v: 0, min: 0, max: 3600, soft: [0, 10], help: 'the second from which it listens' },
   closes: { tab: WINDOW, show: { source: FELT, window: ['on'] }, v: 4, min: 0, max: 3600, soft: [0, 10], help: 'the second at which it stops listening' },
@@ -72,10 +80,13 @@ export const paramOfDrive = (d, k) => d?.[k] ?? MODULATE[k].v;
 export const shapeOf = (d) => { const list = SHAPES[paramOfDrive(d, 'source')] || SHAPES.time, s = paramOfDrive(d, 'shape'); return list.includes(s) ? s : list[0]; };
 // Does this parameter do anything with these choices?
 export const counts = (d, k) => {
-  const at = { source: paramOfDrive(d, 'source'), shape: shapeOf(d), tempo: paramOfDrive(d, 'tempo'), window: paramOfDrive(d, 'window') };
+  const at = { source: paramOfDrive(d, 'source'), shape: shapeOf(d), tempo: paramOfDrive(d, 'tempo'), window: paramOfDrive(d, 'window'), cumulative: paramOfDrive(d, 'cumulative'), ends: paramOfDrive(d, 'ends') };
   if (k === 'every') return at.source === 'time' ? at.tempo === 'every' && at.shape !== 'expression' : ['spin', 'repeat'].includes(at.shape);
   return Object.entries(MODULATE[k].show || {}).every(([q, list]) => list.includes(at[q]));
 };
+// Does it add up, round after round? What it does at the end ('never', 'stop' or 'wrap'), or null when it does not.
+export const isCumulative = (d) => paramOfDrive(d, 'cumulative') === 'on' && CUMULATIVE.includes(shapeOf(d));
+export const endsOf = (d) => (isCumulative(d) ? (['stop', 'wrap'].includes(paramOfDrive(d, 'ends')) ? paramOfDrive(d, 'ends') : 'never') : null);
 // Does it count in beats?
 export const inBeats = (d) => paramOfDrive(d, 'source') === 'time' && paramOfDrive(d, 'tempo') === 'beats' && shapeOf(d) !== 'expression';
 // Seconds for one round. bpm: beats in a minute, for one that counts in beats (tempoAt in conductor.js).
@@ -87,13 +98,15 @@ export const inSeconds = (d, bpm) => { if (!d || !inBeats(d)) return d; const { 
 const made = new Map(); // one graph for every pair of choices: the same object every time it is asked for
 export function modulateInside(params) {
   const source = SHAPES[params?.source] ? params.source : 'time', shape = shapeOf({ ...params, source }), band = params?.band || 'level', fit = source === 'time' && params?.tempo === 'fit';
-  const expr = shape === 'expression' ? String(params?.expr ?? MODULATE.expr.v) : null, part = source !== 'time' && params?.window === 'on', key = [source, shape, band, fit, expr, part].join();
+  const expr = shape === 'expression' ? String(params?.expr ?? MODULATE.expr.v) : null, part = source !== 'time' && params?.window === 'on';
+  const ends = endsOf({ ...params, source, shape }), cum = ends !== null, key = [source, shape, band, fit, expr, part].join() + (cum ? ',' + ends : '');
   if (made.has(key)) return made.get(key);
   const nodes = {}, wires = [], knobs = new Set(expr === null ? ['from', 'to'] : []);
   const put = (id, col, row, type, params) => { nodes[id] = { type, x: 40 + col * 250, y: 60 + row * 170, ...(params ? { params } : {}) }; return [id, 'out']; };
   const wire = (from, id, input) => wires.push({ from, to: [id, input] });
   const knob = (name, id, param = name) => { knobs.add(name); (nodes[id].ports ||= []).push(param); wire(['in', name], id, PORT + param); };
   const rate = () => { // rounds per second
+    if (nodes.rate) return ['rate', 'out'];
     put('one', 1, 1.4, 'value', { value: 1 }); put('rate', 2, 1.4, 'math', { op: 'divide' });
     wire(['one', 'out'], 'rate', 'a'); knobs.add('every'); wire(['in', 'every'], 'rate', 'b');
     return ['rate', 'out'];
@@ -103,7 +116,22 @@ export function modulateInside(params) {
 
   let heard = null; // what comes in, for who wants to see it: a node in here and its output
   let w; // the number from 0 (at "from") to 1 (at "to")
-  if (source === 'time') {
+  // A round that starts where the last one ended: the whole rounds so far, plus the part of this one, worked out
+  // from the clock in one expression (a = rounds per second, b = phase, c = steps), so the two never disagree.
+  const adding = (expr, inputs) => { const o = put('cumulative', 5, 1.4, 'math', { op: 'expression', expr }); inputs.forEach(([from, input]) => wire(from, 'cumulative', input)); return o; };
+  const fromKnob = (name) => { knobs.add(name); return ['in', name]; };
+  // The wander as it was at the start: the same node with its clock at 0.
+  const atStart = () => {
+    nodes.start = { ...nodes.wander, y: nodes.wander.y + 340, ports: [...nodes.wander.ports] };
+    for (const x of wires.filter((x) => x.to[0] === 'wander')) wire(x.from, 'start', x.to[1]);
+    wire(put('zero', 3, 3.4, 'value', { value: 0 }), 'start', 'time');
+    return ['start', 'out'];
+  };
+  if (source === 'time' && cum && ['pingpong', 'loop', 'steps'].includes(shape)) {
+    const x = 'floor(t * a + b)', f = 'fract(t * a + b)', n = '(max(floor(c + 0.5), 2) - 1)';
+    w = adding({ pingpong: `${x} + 0.5 - 0.5 * cos(${f} * pi)`, loop: 't * a + b', steps: `${x} + floor(${f} * ${n}) / ${n}` }[shape],
+      [[rate(), 'a'], [fromKnob('phase'), 'b'], ...(shape === 'steps' ? [[fromKnob('steps'), 'c']] : [])]);
+  } else if (source === 'time') {
     if (shape === 'pingpong') w = saw('sine');
     else if (shape === 'loop') w = saw('saw');
     else if (shape === 'gate') { w = saw('square'); knob('width', 'wave'); }
@@ -115,10 +143,15 @@ export function modulateInside(params) {
     } else if (shape === 'random') { // one turn is one number
       w = put('wander', 4, 0.4, 'wander', { min: 0, max: 1, detail: 0, rest: 'on', ...(fit ? { loop: 'on' } : {}) }); nodes.wander.ports = ['speed']; wire(rate(), 'wander', PORT + 'speed'); knob('hold', 'wander'); knob('seed', 'wander');
       if (fit) knob('times', 'wander', 'rounds');
+      // cumulative: one step forward in every round, of a random length (0.4 to 1.6 rounds), standing still as before;
+      // less what it was at the start, so that it starts at "from"
+      if (cum) w = adding('floor(t * b + 0.0001) + clamp((fract(t * b + 0.0001) - clamp(c, 0, 1)) / max(1 - clamp(c, 0, 1), 0.0001), 0, 1) + 0.6 * (a - d)', [[w, 'a'], [rate(), 'b'], [fromKnob('hold'), 'c'], [atStart(), 'd']]);
     } else { // wander: three turns in a round, so that one round already goes somewhere
       const r = rate(); const t = put('turns', 3, 1.4, 'math', { op: 'multiply', value: 3 }); wire(r, 'turns', 'a');
       w = put('wander', 4, 0.4, 'wander', { min: 0, max: 1, ...(fit ? { loop: 'on' } : {}) }); nodes.wander.ports = ['speed']; wire(t, 'wander', PORT + 'speed'); knob('detail', 'wander'); knob('seed', 'wander');
       if (fit) { const n = put('rounds', 3, 2.4, 'math', { op: 'multiply', value: 3 }); knobs.add('times'); wire(['in', 'times'], 'rounds', 'a'); nodes.wander.ports.push('rounds'); wire(n, 'wander', PORT + 'rounds'); }
+      // cumulative: the clock with the wandering laid on it, small enough that it hardly ever goes back: a speed that wanders
+      if (cum) w = adding('t * b + 0.2 * (1 + clamp(c, 0, 1)) / (1 + 3 * clamp(c, 0, 1)) * (a - d)', [[w, 'a'], [rate(), 'b'], [fromKnob('detail'), 'c'], [atStart(), 'd']]);
     }
   } else {
     // raw: the number as it comes; on: 0 or 1; event: what happened, for the nodes that count
@@ -144,7 +177,7 @@ export function modulateInside(params) {
     else if (shape === 'toggle') { const t = put('flip', 3, 0.4, 'toggle', { mode }); wire(event, 'flip', 'event'); w = glide(t); }
     else if (shape === 'count') {
       put('less', 2, 1.4, 'math', { op: 'add', value: -1 }); knobs.add('steps'); wire(['in', 'steps'], 'less', 'a');
-      const n = put('count', 3, 0.4, 'counter', { mode, end: 'wrap', start: 0, add: 1, min: 0 }); nodes.count.ports = ['max']; wire(event, 'count', 'event'); wire(['less', 'out'], 'count', PORT + 'max');
+      const n = put('count', 3, 0.4, 'counter', { mode, end: cum ? 'free' : 'wrap', start: 0, add: 1, min: 0 }); nodes.count.ports = ['max']; wire(event, 'count', 'event'); wire(['less', 'out'], 'count', PORT + 'max');
       const part = put('part', 4, 0.4, 'math', { op: 'divide' }); wire(n, 'part', 'a'); wire(['less', 'out'], 'part', 'b');
       w = glide(part);
     } else if (shape === 'repeat') { // the seconds it has been on (half a step ahead, so that adding up never makes one late) say when the next push starts; the last one finishes
@@ -159,6 +192,10 @@ export function modulateInside(params) {
     } else { const r = rate(); const f = put('fast', 3, 0.4, 'math', { op: 'multiply' }); wire(raw, 'fast', 'a'); wire(r, 'fast', 'b'); w = put('go', 4, 0.4, 'accumulate'); wire(f, 'go', 'source'); }
   }
   if (expr === null) { put('range', 6, 0.4, 'remap', { fromLow: 0, fromHigh: 1, limit: 'none' }); wire(w, 'range', 'source'); knob('from', 'range', 'toLow'); knob('to', 'range', 'toHigh'); w = ['range', 'out']; }
+  if (ends === 'stop' || ends === 'wrap') { // a = the number, b = at, c = from, d = to
+    const o = put('end', 6, 1.4, 'math', { op: 'expression', expr: ends === 'stop' ? 'mix(max(a, b), min(a, b), step(c, d))' : 'c + mod(a - c, max(abs(b), 0.0001))' });
+    wire(w, 'end', 'a'); wire(fromKnob('at'), 'end', 'b'); wire(['in', 'from'], 'end', 'c'); wire(['in', 'to'], 'end', 'd'); w = o;
+  }
   nodes.in = { type: 'subin', x: 40, y: 60, ports: [{ name: 'value', help: 'the number it listens to' }], knobs: Object.keys(MODULATE).filter((k) => knobs.has(k)).map((name) => { const { v, min, max, step, help } = MODULATE[name]; return { name, v, min, max, help, ...(step ? { step } : {}) }; }) };
   nodes.out = { type: 'subout', x: 1790, y: 130, ports: [{ name: 'out' }] };
   wire(w, 'out', 'out');
@@ -175,6 +212,7 @@ const tidy = (n, digits = 6) => +n.toPrecision(digits);
 export function shifted(d, by) {
   const to = { ...d };
   for (const k of ['from', 'to']) if (shapeOf(d) !== 'expression' || d[k] !== undefined) to[k] = tidy(+paramOfDrive(d, k) + by);
+  if (endsOf(d) === 'stop') to.at = tidy(+paramOfDrive(d, 'at') + by); // (a wrap is a length, not a place)
   if (shapeOf(d) === 'expression' && by) {
     let text = String(paramOfDrive(d, 'expr')).trim(), end = by;
     const m = /^(.*\S)\s*([+-])\s*(\d+\.?\d*|\.\d+)$/s.exec(text);
@@ -259,22 +297,31 @@ export function driveAt(d, f, duration) {
   if (paramOfDrive(d, 'source') !== 'time') return null;
   if (shapeOf(d) === 'expression') { try { const v = written(paramOfDrive(d, 'expr')).run({ t: f / FPS }); return Number.isFinite(v) ? v : null; } catch { return null; } }
   const p = (k) => +paramOfDrive(d, k), every = everyOf(d, duration), t = f / FPS, turn = t / every + p('phase'), ph = turn - Math.floor(turn);
+  const ends = endsOf(d), cum = ends !== null, k = Math.floor(turn);
   let w;
   switch (shapeOf(d)) {
-    case 'loop': w = ph; break;
+    case 'loop': if (cum) { w = turn; break; } w = ph; break;
     case 'gate': w = ph >= p('width') ? 0 : 1; break;
-    case 'steps': { const n = Math.max(2, Math.floor(p('steps') + 0.5)); w = Math.min(Math.floor(ph * n), n - 1) / (n - 1); break; }
+    case 'steps': { const n = Math.max(2, Math.floor(p('steps') + 0.5)); w = cum ? k + Math.floor(ph * (n - 1)) / (n - 1) : Math.min(Math.floor(ph * n), n - 1) / (n - 1); break; }
     case 'push': { const s = ph * every, a = p('attack'); w = soft(s / Math.max(a, 0.0001)) * (1 - soft((s - a) / Math.max(p('release'), 0.0001))); break; }
     case 'spin': w = t / every; break;
     case 'random': {
-      const y = t / every + 0.0001, h = Math.min(1, Math.max(0, p('hold'))), x = Math.floor(y) + Math.min(1, Math.max(0, (y - Math.floor(y) - h) / Math.max(1 - h, 0.0001)));
-      w = wander(x, Math.floor(p('seed') + 0.5), paramOfDrive(d, 'tempo') === 'fit' ? Math.max(1, Math.round(p('times'))) : 0); break;
+      const h = Math.min(1, Math.max(0, p('hold'))), held = (t) => { const y = t / every + 0.0001; return Math.floor(y) + Math.min(1, Math.max(0, (y - Math.floor(y) - h) / Math.max(1 - h, 0.0001))); };
+      const at = (t) => wander(held(t), Math.floor(p('seed') + 0.5), paramOfDrive(d, 'tempo') === 'fit' ? Math.max(1, Math.round(p('times'))) : 0);
+      // cumulative: the turns so far, with the random number on it (as it was at the start, so that it starts at "from")
+      w = cum ? held(t) + 0.6 * (at(t) - at(0)) : at(t);
+      break;
     }
     case 'wander': {
-      const x = t / every * 3, seed = Math.floor(p('seed') + 0.5), q = Math.min(1, Math.max(0, p('detail'))), n = paramOfDrive(d, 'tempo') === 'fit' ? Math.max(1, Math.round(p('times'))) * 3 : 0;
-      w = (wander(x, seed, n) + q * (n ? wander(x * 3, seed + 101, n * 3) : wander(x * 2.7 + 13.1, seed + 101, 0))) / (1 + q); break;
+      const seed = Math.floor(p('seed') + 0.5), q = Math.min(1, Math.max(0, p('detail'))), n = paramOfDrive(d, 'tempo') === 'fit' ? Math.max(1, Math.round(p('times'))) * 3 : 0;
+      const at = (t) => { const x = t / every * 3; return (wander(x, seed, n) + q * (n ? wander(x * 3, seed + 101, n * 3) : wander(x * 2.7 + 13.1, seed + 101, 0))) / (1 + q); };
+      w = cum ? t / every + 0.2 * (1 + q) / (1 + 3 * q) * (at(t) - at(0)) : at(t);
+      break;
     }
-    default: w = 0.5 - 0.5 * Math.cos(ph * 2 * Math.PI);
+    default: w = cum ? k + 0.5 - 0.5 * Math.cos(ph * Math.PI) : 0.5 - 0.5 * Math.cos(ph * 2 * Math.PI);
   }
-  return p('from') + (p('to') - p('from')) * w;
+  const a = p('from'), b = p('to'), v = a + (b - a) * w;
+  if (ends === 'stop') return b >= a ? Math.min(v, p('at')) : Math.max(v, p('at'));
+  if (ends === 'wrap') { const q = Math.max(Math.abs(p('at')), 0.0001); return a + (v - a) - q * Math.floor((v - a) / q); }
+  return v;
 }

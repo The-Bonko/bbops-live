@@ -1,6 +1,6 @@
 # Techniques
 
-109 recipes that show how something is made: a few more nodes, each with its graph.
+116 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
@@ -111,3 +111,10 @@
 - [Lines of a map](https://bbops.live/library/recipe-lines-of-a-map.md): Lines where a noise has a round value, every fifth one thicker.
 - [A wall of words that sways](https://bbops.live/library/recipe-a-wall-of-words-that-sways.md): The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.
 - [A trigger area](https://bbops.live/library/recipe-a-trigger-area.md): A Button with a "place" feels where the ball is instead of the mouse: its "click" fires when the ball comes into the…
+- [A game round](https://bbops.live/library/recipe-a-game-round.md): The Director has three states: space goes from start to play, 20 seconds later it is the end, and space at the end…
+- [How much is painted](https://bbops.live/library/recipe-how-much-is-painted.md): Measure looks at the paint of the Brush inside its box and gives how much of it is covered: the Text writes it as a…
+- [Two players on one keyboard](https://bbops.live/library/recipe-two-players-on-one-keyboard.md): Two Controls: "player 1 (wasd)" and "player 2 (arrows)", each jumping with its own up key.
+- [Roll it by tilting](https://bbops.live/library/recipe-roll-it-by-tilting.md): Tilt gives how far a phone leans; into the "steer" of Controls it rolls the ball.
+- [The camera follows and shakes](https://bbops.live/library/recipe-the-camera-follows-and-shakes.md): The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math…
+- [A sound on a click](https://bbops.live/library/recipe-a-sound-on-a-click.md): Play Sound plays a short sound at every click: a pop made in the browser, a little higher or lower each time ("vary").
+- [Collect with a hit](https://bbops.live/library/recipe-collect-with-a-hit.md): The coins are points in a block, and a Point Hits feels which of them the ball touches: that one dies, and "count" is…

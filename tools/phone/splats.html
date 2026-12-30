@@ -24,6 +24,7 @@
 <body>
 <h1>Figure as splats: two ways to draw one shape</h1>
 <p>The example "Figure as splats" draws a small figure in two ways: ray marched (Volume Surface: every picture looks for the skin along a ray per pixel) and as splats (Volume to Splats makes discs on the skin once, when the shape changes; Render Points on "nearest" draws them every picture). This page measures both, at the size of this screen, on WebGL2 and, where this browser has it, on WebGPU: the ms per picture while the shape stands still, and the ms per picture while the shape changes at every picture (the splats are made again each time). Keep this page open and the screen on until it says "Done". Then take a screenshot, or press "Copy result" and paste it into the chat.</p>
+<p id="secure"></p>
 <button id="go">Start the measurement</button>
 <button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
 <pre id="out">Not started.</pre>
@@ -41,12 +42,27 @@
   // of the Scenes node "sc" (0 the ray march, 1 the splats), paused and without the governor, so the numbers are the
   // pictures this phone can make one after another, not what the screen shows at most.
   const WAYS = [['ray march', 0], ['splats', 1]];
-  const BACKENDS = ['webgl2', ...(navigator.gpu ? ['webgpu'] : [])];
+  const BACKENDS = ['webgl2', 'webgpu'];
+  // Why WebGPU is not there, in words, or '' when it is: WebGPU exists only on a secure page (https, or localhost), so on
+  // http://192.168.x.x it is missing unless the browser is told to treat that address as secure (see the steps on top).
+  async function webgpuWhy() {
+    if (!window.isSecureContext) return `this page is not a secure context (${location.origin}): browsers give WebGPU only to https or localhost`;
+    if (!navigator.gpu) return 'this browser has no WebGPU (navigator.gpu is missing)';
+    try {
+      const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+      if (!a) return 'the browser gave no WebGPU adapter (requestAdapter returned null): WebGPU is off for this GPU in this browser. In Chrome it can be switched on at chrome://flags/#enable-unsafe-webgpu (Enabled, Relaunch)';
+      const info = a.info || {};
+      lines.push(`  adapter: ${[info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(' ') || 'no name'}; storage buffer up to ${Math.round(a.limits.maxStorageBufferBindingSize / 1048576)} MB; ${[...a.features].sort().join(', ') || 'no optional features'}`);
+      return '';
+    } catch (e) { return 'requestAdapter failed: ' + e.message; }
+  }
   const out = document.getElementById('out'), go = document.getElementById('go'), copy = document.getElementById('copy');
   const lines = [];
   const show = (extra) => { out.textContent = lines.concat(extra ? [extra] : []).join('\n'); };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const src = (pick, backend, extra = '') => `../graph.html?feature=example:splatfigure&backend=${backend}&sc_pick=${pick}${extra}&x=${Date.now()}`;
+  // WebGPU needs a secure page. On http://<the computer's address>:8000 Chrome can be told that this one address is secure.
+  if (!window.isSecureContext) document.getElementById('secure').innerHTML = `<b>WebGPU is off on this page</b>, because it is served over plain http from ${location.host}: browsers give WebGPU only to https pages and to localhost. To measure WebGPU as well, in Chrome on this phone: open <b>chrome://flags/#unsafely-treat-insecure-origin-as-secure</b> (type it into the address bar), put <b>${location.origin}</b> into the box, set it to <b>Enabled</b>, press <b>Relaunch</b>, and open this page again. (Samsung Internet has no such switch.) WebGL2 is measured either way.`;
   copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Select and copy by hand'; } };
   async function liveIn(frame, t0) {
     let live = null;
@@ -79,11 +95,13 @@
     const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
     lines.push('Device: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown GPU'));
     lines.push(navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120));
+    lines.push(`Page ${location.origin}, secure context: ${window.isSecureContext ? 'yes' : 'no'}, navigator.gpu: ${navigator.gpu ? 'yes' : 'no'}`);
     lines.push(`Screen ${innerWidth} x ${innerHeight} CSS px, ${devicePixelRatio} px each. ms per picture, paused, 20 to warm up, then 3 x 30.`);
     const frame = document.getElementById('measure');
     frame.style.width = innerWidth + 'px'; frame.style.height = innerHeight + 'px';
     for (const backend of BACKENDS) {
       lines.push('', backend + ':');
+      if (backend === 'webgpu') { const why = await webgpuWhy(); if (why) { lines.push('  not measured: ' + why); continue; } }
       for (const [label, pick] of WAYS) {
         show(`Measuring ${label} on ${backend} ...`);
         const t0 = performance.now();
@@ -91,17 +109,20 @@
         await sleep(50);
         try {
           const live = await liveIn(frame, t0);
+          if (live.st.backend !== backend) throw new Error(`it ran on ${live.st.backend || 'nothing'}, not ${backend}: ${(live.st.tried || []).join('; ') || 'no reason given'}`);
           await live.run(1); await live.checksum();
           const built = performance.now() - t0;
           await live.run(20); await live.checksum();
           const still = await perPicture(live);
-          let changing = '';
+          // (a still picture can be kept from the last one, so the camera turns a little every picture: both ways draw anew)
+          const turning = await perPicture(live, (i) => live.set({ c1_turn: (i % 2) * 0.5 }));
+          let changing = `, camera turning ${turning.toFixed(1)} ms`;
           if (pick === 1) {
             const ms = await perPicture(live, (i) => live.set({ vs_width: 70 + (i % 2) * 0.5 }));
-            changing = `, shape changing ${ms.toFixed(1)} ms`;
+            changing += `, shape changing ${ms.toFixed(1)} ms`;
           }
           const st = live.st;
-          lines.push(`  ${label.padEnd(10)} ${still.toFixed(1).padStart(6)} ms${changing}  ${st.renderW}x${st.renderH}, ${st.quality || ''}  (built ${(built / 1000).toFixed(1)} s${st.backend === backend ? '' : ', NOT ' + backend})`);
+          lines.push(`  ${label.padEnd(10)} ${still.toFixed(1).padStart(6)} ms${changing}  ${st.renderW}x${st.renderH}, ${st.quality || ''}  (built ${(built / 1000).toFixed(1)} s)`);
           const wrong = live.problems?.() || [];
           if (wrong.length) lines.push('    problems: ' + wrong.map((p) => p.message).join('; '));
         } catch (e) { lines.push(`  ${label}: FAILED ${e.message}`); }

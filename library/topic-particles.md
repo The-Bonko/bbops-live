@@ -34,6 +34,7 @@
 - "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
 - "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
 - "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
+- "Collect with a hit": The coins are points in a block, and a Point Hits feels which of them the ball touches: that one dies, and "count" is the score the Text writes.
 
 ## Nodes (inputs -> outputs)
 - falloff: Falloff (distance, pos, with, volume, mask -> out mono, distance mono, direction vector). Says where something counts: 1 inside a shape, fading to 0 over "reach".
@@ -69,6 +70,7 @@
 - fuse: Fuse (points -> out points). Points that touch become one: the larger takes the smaller in, and grows by its volume ("as": the cube of the size adds up, as drops of water do) or …
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
+- pointhits: Point Hits (points, distance, mask -> out points, hits value, count value, hit value). Says when points touch a shape, between Points Begin and Points End: the coins a player picks up, the bullets that reach an enemy, the sparks that …
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
@@ -111,6 +113,8 @@
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, strangeattractor, pointsend, lfo, cameraview, renderpoints
 - "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
+- "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops": shape, scatter, pointsbegin, pointer, pointhits, pointsend, renderpoints, playsound, director
+- "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit": controls, shape, scatter, pointsbegin, pointhits, pointsend, renderpoints, counter, director
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
@@ -119,6 +123,8 @@
 - "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
+- "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender": text, scatter, noise, pointstyle, fluid3d, cameraview, fluidsurface, shade
+- "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender": shape, scatter, image, fluid3d, fluidsurface, shade
 - "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender": text, shape, scatter, pointmerge, pointattribute, idlepointer, shape3d, volumecombine, fluid3d
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax

@@ -24,7 +24,7 @@ import { FINER } from '../core/dialect.js';
 import { LENS } from './shade.js';
 
 const THIN = '0.5'; // what a cell of a very thin sorted line covers
-const ACROSS = 512, MOST_ROWS = 1024; // the grid of the lengths: 524288 points at most
+export const ACROSS = 512, MOST_ROWS = 1024; // the grid of the lengths: 524288 points at most
 export const MANY = { strands: ['2', '4', '8', '16', '32'] };
 const DASH = { pattern: ['dash'] }, PULSE = { pattern: ['pulse'] }, BOTH = { pattern: ['dash', 'pulse'] };
 const dashed = (c) => c.choice('pattern') !== 'solid';
@@ -60,6 +60,7 @@ export const linesNode = {
     strands: { v: '1', choice: ['1', '2', '4', '8', '16', '32'], help: 'draws every line this many times, beside each other, for a lot of hair out of few points. The points are worked out once, so this is much cheaper than more points' },
     spread: { when: MANY, port: true, late: true, v: 12, min: 0, max: 1000, soft: [0, 60], px: true, help: 'for "strands": how far they lie apart, in pixels' },
     clump: { when: MANY, port: true, late: true, v: 0.6, min: -1, max: 1, help: 'for "strands": 1 brings them together at the end of the line, as a lock of wet hair; 0 keeps them apart all the way; below 0 they fan out' },
+    shadowAt: { label: 'shadow at', when: MANY, v: 'every line', choice: ['every line', 'every strand'], help: 'for "strands", in the light of a Shade with a "world": the shadow of the shapes of that world on the lines, worked out at every line, or once for the point of the strand they are drawn round (far cheaper, as many times as there are strands; the shadow of a shape is about as wide as a strand, so it hardly shows)' },
     layer: { late: true, v: 'picture', choice: ['picture', 'page'], fixed: true, help: '"page" draws the lines on the page itself, over the picture and under real letters and cards, at every pixel of the screen: as sharp as text, also where the picture is worked out coarser (on a phone, or when a computer has to slow down). It draws them flat, without a camera, with "width", "pattern", "gain" and "blend" (over or add) as they are set, and for at most 8192 points. Wires, routes and diagrams beside cards' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
   },
@@ -129,7 +130,7 @@ function further(c) {
 }
 
 // Where a place on the canvas with a depth is in front of the camera, from the middle of the picture, in cells.
-const spotOf = (c) => c.fn('lineSpot', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
+export const spotOf = (c) => c.fn('lineSpot', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
   return vec3f((at.xy - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(lens.x - at.z, 0.01 * lens.x), lens.z), 0.0001), at.z);`, ', at: vec3f');
 // The place of line "child" beside the line of the points: out of the middle by chance, turned along with the camera.
 const beside = (c) => c.fn('beside', 'vec3f', () => `  if (child == 0u) { return at; }

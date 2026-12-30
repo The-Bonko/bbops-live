@@ -125,6 +125,7 @@ import { closeMenu as closeContext, menuOpen, onMenu, quietBrowserMenu, showMenu
 import { popup, watchPicture, watchStudio } from './away.js';
 import { whoMade } from './pixelnode.js';
 import { picks, isMac } from './pickshape.js';
+import { liveKindOf, MATERIALS, MATERIAL } from '../runtime/src/graph/volume.js';
 let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
 let floats = null; // the panels that can float (float.js), made at the end
@@ -454,7 +455,7 @@ function onState(m, origin) {
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: chosen, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
   stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
@@ -798,6 +799,7 @@ const editorTools = {
   pin: (id) => togglePin(id), pinned: (id) => id === pinHere(),
   // (the graph over the picture: its menu also has the lines of the shapes in the picture, the select, the snap, the dots)
   shapeHere: (cx, cy) => (UI.layout === 'behind' ? pictureItems([0, 0], [cx, cy]).items.filter((it) => /^Select the shape here$|snapping shapes|^Snap shapes|dots of the shapes/.test(it.label) && !it.off) : []),
+  picture: (type) => thumbs.cache[type] || '', // (the picture of the library, only when it is made already: a card asks nothing to be drawn)
   help: (id) => { const d = editor?.def(id); if (d) { if (shelves.isOpen) shelves.toggle(); shelves.toggle(d.title); } },
   inspect: (s) => { context.pick('inspect'); inspectWire(s); },
   pinOutput: (s) => { context.pin(s); context.pick('inspect'); },
@@ -832,8 +834,18 @@ function dimInput(flat) {
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
+// How fine the surface of the Work Light is (viewed): half the grid of the picture, as it was; once the page keeps up
+// while a hand works (a picture in under 17.5 ms, not at the Web level) it tries the full grid, one build, and goes back
+// to half for good when that is slower than 25 ms. (Full from the start made the stand-in for a weak laptop draw half
+// as many pictures, and a turn of the view built nothing that could notice.)
+let workGridNow = 'half', workTried = false, workAt = 0; // (workAt: when it went full; judged 3 s later, past the build)
+const workGrid = () => (S.lastStats?.quality === 'web' ? 'half' : workGridNow);
 function onStats(m) {
   if (!S.page) return;
+  if (m.working && m.ms > 0 && modelOpen() && !S.building && m.quality !== 'web') {
+    if (workGridNow === 'half' && !workTried && m.ms < 17.5) { workGridNow = 'full'; workTried = true; workAt = performance.now(); sendGraph(); }
+    else if (workGridNow === 'full' && performance.now() - workAt > 3000 && m.ms > 25) { workGridNow = 'half'; sendGraph(); }
+  }
   { const t = screenNow(); if (tallWas !== null && t !== tallWas && editor?.selected) drawNodePanel(); tallWas = t; }
   const was = S.lastStats;
   S.lastStats = m;
@@ -1169,7 +1181,6 @@ async function addClip(m, file, type) {
   const taken = new Set(at.g.wires.filter((w) => w.to[0] === m.id).map((w) => w.to[1])), named = String(node.params?.names || '').split(',').map((x) => x.trim());
   const slot = Array.from({ length: 8 }, (_, i) => i).find((i) => !taken.has('scene' + i) && named[i] !== 'empty'); // ("empty": the clear place of a layer)
   if (slot === undefined) { showNote('<p><b>This Scenes has all eight inputs in use.</b> A clip can use a scene again: put a key on "pick" with its number, or chain a second Scenes into one of its inputs.</p>', true); return null; }
-  if (type === 'image' && Object.values(at.g.nodes).some((n) => n.type === 'image')) { showNote('<p><b>A graph holds one Image node for now.</b> Drop a film, or make the picture into a short film first.</p>', true); return null; }
   let src, long = 0;
   try { src = await embed(file, type === 'filmin' ? 'video/*' : 'image/*'); } catch (e) { showNote(`<p><b>${escapeHtml(file.name)} could not be used.</b> ${escapeHtml(e.message || String(e))}</p>`, true); return null; }
   if (type === 'filmin') long = await new Promise((done) => { const v = document.createElement('video'), url = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { done(v.duration || 0); URL.revokeObjectURL(url); }; v.onerror = () => { done(0); URL.revokeObjectURL(url); }; v.src = url; });
@@ -1463,6 +1474,7 @@ function showViewing() {
 // Where you are, on the upper edge of the graph: <the project> › Glow, and behind it the networks you can dive into from
 // here, the largest first. Every crumb goes back to its level. It is the one place the name of the project stands; at the
 // top level a click on it renames it.
+let whyOpen = null, whyBox = null; // { id, focus }: the node whose note box "Add note" opened and is still empty; the box shown last (drawNodePanel)
 let pathNow = '', allNets = false;
 // Inside a Model: its steps as a strip along the lower edge of the graph (modelstrip.js).
 const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library, { set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } }, changed: () => { pushHistory(); drawExport(); editor.draw(); } });
@@ -2084,7 +2096,9 @@ const paramRow = (k, hint) => valueRow({
 });
 
 // The explanation of a node (and what its inputs are for) hides behind a small i.
-const infoOpen = new Set(); // node types whose explanation is kept open, remembered across redraws
+const infoOpen = new Set(); // node types whose explanation is kept open across redraws, until another node (or none) is chosen
+let infoFor = null; // the node chosen when it was opened
+function chosen() { const now = editor?.selected ?? null; if (now !== infoFor) { infoOpen.clear(); infoFor = now; } drawNodePanel(); }
 function nodeInfo(type, d) {
   const text = el('div', { className: 'nodeinfo' }, el('p', { textContent: d.help }),
     d.in.length ? el('ul', { className: 'inputs' }, ...d.in.map((i) => el('li', { innerHTML: `<b>${escapeHtml(i.name)}</b>${i.help ? ' · ' + escapeHtml(i.help) : ''}` }))) : '');
@@ -2288,7 +2302,7 @@ const thin = (_, v) => { if (typeof v !== 'string' || v.length < 4000 || !v.star
 const whole = (_, v) => (typeof v === 'string' && v.startsWith(BIG) ? bigs[+v.slice(BIG.length)] : v);
 function pushHistory() {
   if (batching) return;
-  const now = JSON.stringify(S.graph, thin) + '\n' + JSON.stringify(project().style || null) + '\n' + (S.size === 'fit' ? 'fit' : '') + '\n' + (project().seed || 0); // (JSON has no line ends of its own)
+  const now = JSON.stringify(S.graph, thin) + '\n' + JSON.stringify(project().style || null) + '\n' + (S.size === 'fit' ? 'fit' : '') + '\n' + (project().seed || 0) + '\n' + JSON.stringify(otherDetails()); // (JSON has no line ends of its own)
   if (past.list[past.at] === now) return;
   past.list.splice(past.at + 1);
   past.list.push(now);
@@ -2296,10 +2310,24 @@ function pushHistory() {
   past.at = past.list.length - 1;
   liveRoom?.changed();
 }
+// The Detail of the other comps of the project: a step of the history of one comp can change them all ("All comps to
+// Detail fine").
+function otherDetails() { return Object.fromEntries(project().comps.filter((c) => c.id !== S.comp).map((c) => [c.id, c.graph?.detail || null])); }
+function setOtherDetails(d) { for (const c of project().comps) if (c.id !== S.comp && c.graph && c.id in d) { if (d[c.id]) c.graph.detail = d[c.id]; else delete c.graph.detail; } }
+// Every comp of the project that is worked out coarser than its pixels (no Detail of its own, which is "normal", or
+// "draft") to Detail "fine": one step back with Undo. Nothing changes before it is pressed.
+const COARSE = (g) => !g?.detail || g.detail === 'normal' || g.detail === 'draft';
+function allCompsFine() {
+  const p = project(), coarse = p.comps.filter((c) => COARSE(c.id === S.comp ? S.graph : c.graph));
+  for (const c of coarse) (c.id === S.comp ? S.graph : c.graph).detail = 'fine';
+  if (coarse.length) { pushHistory(); drawExport(); restart(); }
+  showNote(`<p>${coarse.length ? `${coarse.length} of ${p.comps.length} comp${p.comps.length === 1 ? '' : 's'} to Detail fine.` : 'Every comp already has Detail fine or finer.'}</p>`, true);
+  return coarse.length;
+}
 function travel(step) {
   const then = past.list[past.at + step];
   if (!then || S.mode !== 'graph') return;
-  const [graph, style, fit, seed] = then.split('\n'), [, styleWas, fitWas, seedWas] = past.list[past.at].split('\n');
+  const [graph, style, fit, seed, details] = then.split('\n'), [, styleWas, fitWas, seedWas, detailsWas] = past.list[past.at].split('\n');
   past.at += step;
   S.graph = JSON.parse(graph, whole);
   // Back from an example to work from before: that has its own kind of Fit.
@@ -2307,6 +2335,7 @@ function travel(step) {
   // The style is of all comps: it only goes along when this very step changed it.
   if (style !== styleWas) S.project = setStyle(project(), JSON.parse(style));
   if (seed !== seedWas) S.project = setSeed(project(), +seed);
+  if (details && details !== detailsWas) setOtherDetails(JSON.parse(details)); // (like the style: only when this very step changed it)
   for (const c of project().comps) dressHere(c.graph, S.project.style);
   drawSeed(); styles.draw();
   editor.set(S.graph, true);
@@ -2467,10 +2496,11 @@ function lookByHand(t, v) {
 let viewedLast = null, viewedPlain = null; // (the copy stands for the comp it was made of: see say)
 function viewed(g) {
   if (g !== S.graph) return g;
-  const shaping = modelOpen() && needsShaping() ? editor.level.path : null;
-  const focus = modelOpen() ? focusOf(g) : null;
+  const shaping = modelOpen() && needsShaping() ? editor.level.path : null, kinds = modelOpen() && livePartsIn(g) ? editor.level.path : null;
+  const focus = modelOpen() ? focusOf(g) : null, mats = modelOpen() ? editor.level.path : null;
+  const under = camUnder(); wasUnder = under;
   // (without a hand, a view and a Model to shape or focus: the graph itself, with the switch of the view camera once it has it)
-  if (!byEye && !viewCam?.active && !shaping && !focus) return viewUpgraded && S.mode === 'graph' && hasType(g, VIEW_CAMS) ? (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) }) : g;
+  if (!byEye && !viewCam?.active && !shaping && !focus && !kinds && !under && !mats) return viewUpgraded && S.mode === 'graph' && hasType(g, VIEW_CAMS) ? (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) }) : g;
   const copy = viewedLast = structuredClone(g);
   // In the workspace the picture outside the Model is dimmed: a Model Focus in front of the Output (modelfocus.js).
   if (focus) {
@@ -2484,11 +2514,11 @@ function viewed(g) {
   if (focus) {
     let wid = 'worklight'; while (copy.nodes[wid]) wid += 'x';
     const fid = copy.wires.find((w) => w.to[0] === focus.o && w.to[1] === 'source').from[0], shade = copy.nodes[focus.from[0]];
-    copy.nodes[wid] = { type: 'worklight', params: { ...(Array.isArray(shade?.params?.environment) ? { sky: shade.params.environment } : null) } };
+    copy.nodes[wid] = { type: 'worklight', params: { soft: workGrid() === 'half' ? 2 : 1, ...(Array.isArray(shade?.params?.environment) ? { sky: shade.params.environment } : null) } };
     // (its own Volume Surface on the coarse grid, a ray for every second cell each way: the one of the Shade works on the
     // grid of the canvas whatever size the picture is made at, and sleeps with the Shade; the focus reads this one too)
     let vid = 'worksurface'; while (copy.nodes[vid]) vid += 'x';
-    copy.nodes[vid] = { ...structuredClone(copy.nodes[focus.vs]), params: { ...copy.nodes[focus.vs].params, grid: 'half', dither: 'off' } };
+    copy.nodes[vid] = { ...structuredClone(copy.nodes[focus.vs]), params: { ...copy.nodes[focus.vs].params, grid: workGrid(), dither: 'off' } };
     copy.wires = [...copy.wires.filter((w) => !(w.to[0] === fid && w.to[1] === 'source') && !(w.to[0] === fid && w.to[1] === 'hit')), { from: focus.from, to: [wid, 'source'] },
       ...copy.wires.filter((w) => w.to[0] === focus.vs).map((w) => ({ from: w.from, to: [vid, w.to[1]] })), { from: [vid, 'hit'], to: [fid, 'hit'] },
       ...['color', 'normal', 'hit', 'facing'].map((k) => ({ from: [vid, k], to: [wid, k] })), { from: [wid, 'out'], to: [fid, 'source'] }];
@@ -2496,6 +2526,13 @@ function viewed(g) {
   // In the workspace of a Model the joins of its parts stay rounded at a blend of 0 (volume.js, "shaping"): a hand that
   // takes a blend up from 0 then changes a number and builds nothing. Back out of it, the exact join comes back.
   if (shaping) { let at = copy; for (const id of shaping) at = at?.nodes?.[id]?.graph; (function mark(h) { for (const n of Object.values(h?.nodes || {})) { if (n.type === 'volumecombine') n.shaping = true; if (n.graph) mark(n.graph); } })(at); }
+  // The parts of that Model have their kind as a number (volume.js liveKindOf): another kind, or a sphere that turns oval,
+  // changes a number and builds nothing (choose, in the panel; the workspace).
+  // The parts of that Model have their glow, and (matsLive) their material, as numbers (volume.js livemat): a click
+  // there builds nothing.
+  if (mats) { const mt = matsLive(copy, mats), gl = glowsLive(copy, mats); let at = copy; for (const id of mats) at = at?.nodes?.[id]?.graph; for (const [id, n] of Object.entries(at?.nodes || {})) { const m = mt && !at.wires?.some((w) => w.to[0] === id && MAT_NUMS.includes(w.to[1])) && liveMatOf(n); if (m) n.params = { ...n.params, material: 'own', ...m }; if (gl && n.type === 'shape3d' && !n.keys?.glow && !at.wires?.some((w) => w.to[0] === id && w.to[1] === 'glow')) n.params = { ...n.params, glow: +n.params?.glow || GLOW_AWAKE }; } }
+  if (under) { const f = floorOf(copy); if (f) copy.wires = copy.wires.filter((w) => w.from[0] !== f.id); }
+  if (kinds) { let at = copy; for (const id of kinds) at = at?.nodes?.[id]?.graph; for (const [id, n] of Object.entries(at?.nodes || {})) { if (!liveParts.has(kinds.join('/') + '/' + id)) continue; const k = n.type === 'shape3d' && liveKindOf(n.params?.shape ?? 'sphere', n.params?.oval); if (k > 0 && !n.keys?.shape) n.params = { ...n.params, shape: 'any', livekind: k }; } }
   if (byEye) (function walk(a, b) {
     for (const [id, n] of Object.entries(a?.nodes || {})) {
       const vals = byEye.of.get(n), m = b.nodes[id];
@@ -2791,7 +2828,7 @@ const gizmos = createGizmos($('gizmos'), {
   lookThrough: (id) => { viewCam.back(); if (editor.graph.nodes[id]?.type === 'cameraview' && !seenThrough().direct.includes(id)) editor.setCamera(id); },
   visible: () => S.mode === 'graph' && UI.graph && !UI.play,
   // the workspace of a Model (modelspace.js): what the handles of the selected part show there
-  shaping: () => (modelSpace && modelOpen() ? { arrows: modelSpace.arrows(), sizes: modelSpace.sizes() } : null),
+  shaping: () => (modelSpace && modelOpen() ? { arrows: modelSpace.arrows(), sizes: modelSpace.sizes(), rings: modelSpace.rings() } : null),
   set: gizmoSet, done: gizmoDone,
   pointPicked: () => drawNodePanel(),
 });
@@ -2923,7 +2960,7 @@ const viewCam = createViewCam({
   locked: () => !!UI.viewLock,
   on: () => S.mode === 'graph' && !!S.graph && !!editor && !UI.play,
   rebuild: () => sendGraph(),
-  set: (p) => { viewWaiting = { p }; sendView(); }, // (p null: the Camera itself again)
+  set: (p) => { viewWaiting = { p }; sendView(); if (camUnder() !== wasUnder) { wasUnder = !wasUnder; sendGraph(); } }, // (p null: the Camera itself again; under the floor: built without it)
   live: () => viewLiveNow(),
   things: () => viewThings(), chosen: () => { const l = viewThings(true); return l.length ? l : null; },
   box: () => box.getBoundingClientRect(),
@@ -2956,6 +2993,98 @@ const viewCam = createViewCam({
 // Open while a Model is the level shown, behind the nodes, with the nodes on and not playing.
 function modelOpen() { return S.mode === 'graph' && !!editor && editor.level.owner?.kind === 'model' && !editor.level.locked && !UI.play && UI.layout === 'behind' && !!UI.graph; }
 // Does a join inside the open Model have an op of its own at a blend of 0? Only then does the workspace draw another copy.
+// A choice of a part from the workspace (its kind, "oval", its material): another kind or "oval" is a number in the page
+// where it can be one; anything else is built again at once (a choice is no number of the page: it waited for the next
+// build, so a material clicked in Paint was not seen).
+function setKind(id, patch) {
+  const node = editor?.graph?.nodes?.[id];
+  if (!node || editor.level.locked) return;
+  for (const [k, v] of Object.entries(patch)) { const t = aim(id, k); if (t) writeParam(t, v); }
+  if (Object.keys(patch).every((k) => k === 'material') && liveMatSet(id, node)) { drawNodePanel(); return; }
+  const lk = Object.keys(patch).every((k) => k === 'shape' || k === 'oval') && liveKindKey(aim(id, 'shape'), node, node.params?.shape ?? 'sphere', node.params?.oval);
+  if (lk) say('set', { params: { [lk]: liveKindOf(node.params?.shape ?? 'sphere', node.params?.oval) } }); else { if (Object.keys(patch).some((k) => k === 'shape' || k === 'oval')) markLive(id); sendGraph(); }
+  drawNodePanel();
+}
+// The parts of a Model whose kind was changed in its workspace: from then on their kind is a number there (the first
+// change builds, the next are at once). Only those: every part as a number made the first build of the workspace under
+// WebGL2 take about four times as long (the D3D compiler, 42 s for Figure as splats).
+const liveParts = new Set();
+// The floor of the scene around an open Model (the widest flat box at the top: modelparts.js reads it the same way), and
+// whether the view camera is under it: then the workspace leaves it out, or from below the figure stood behind it and
+// the picture looked empty (found in B's live test, 29 Dec).
+function floorOf(g) {
+  let best = null;
+  for (const [id, n] of Object.entries(g?.nodes || {})) {
+    if (n.type !== 'shape3d' || n.bypass || (n.params?.shape ?? 'sphere') !== 'box') continue;
+    const q = n.params, w = +q.width || 0, h = +(q.height ?? 0), d = +(q.depth ?? 0);
+    if (w >= 10 * h && d >= 10 * h && h > 0 && (!best || w > best.w)) best = { id, w, top: (+(q.y ?? 50) - 50) - h / 2 };
+  }
+  return best;
+}
+let wasUnder = false;
+function camUnder() {
+  const p = viewCam?.active && viewCam.pose, f = p && modelOpen() && editor.level.path.length === 1 ? floorOf(S.graph) : null;
+  return !!(f && Array.isArray(p.pos) && p.pos[1] > f.top);
+}
+function markLive(id) {
+  const node = editor?.graph?.nodes?.[id];
+  if (modelOpen() && node?.type === 'shape3d') liveParts.add(editor.level.path.join('/') + '/' + id);
+}
+// Has the Model that is open parts whose kind can be a number (studio viewed)?
+function livePartsIn(g) {
+  let at = g; for (const id of editor.level.path) at = at?.nodes?.[id]?.graph;
+  const path = editor.level.path.join('/');
+  return Object.entries(at?.nodes || {}).some(([id, n]) => liveParts.has(path + '/' + id) && n.type === 'shape3d' && liveKindOf(n.params?.shape ?? 'sphere', n.params?.oval) > 0);
+}
+// The key of the kind as a number of a part in the page, when the page has it and the kind k can be one (else null: built).
+function liveKindKey(t, node, k, oval) {
+  const key = t?.key?.replace(/_(shape|oval)$/, '_livekind');
+  return key && node.type === 'shape3d' && key in (S.page?.values || {}) && liveKindOf(k, oval) > 0 ? key : null;
+}
+// The material of a part as numbers, for the copy of the workspace: livemat (1 none, 2 the four numbers) and gloss, rough,
+// metal and clear (volume.js livemat). Null where the part keeps its material as a choice: a material with keys, or "own"
+// with a number on a wire or with keys.
+const MAT_NUMS = ['gloss', 'rough', 'metal', 'clear'];
+// (and its glow, glowsLive: a hair above 0 on the copy, so the row of its light is read and Glow in the bar is a number
+// too; a written glow woke that row, and the Shade was built again, a minute under WebGL2)
+const GLOW_AWAKE = 0.000001;
+function liveMatOf(n) {
+  if (n?.type !== 'shape3d' || n.keys?.material) return null;
+  const m = n.params?.material ?? 'none';
+  if (m === 'none') return { livemat: 1, gloss: 0, rough: 0.4, metal: 0, clear: 0 };
+  if (MATERIALS[m]) return { livemat: 2, ...Object.fromEntries(MAT_NUMS.map((k, i) => [k, MATERIALS[m][i]])) };
+  if (m === 'own' && !MAT_NUMS.some((k) => n.keys?.[k] || typeof n.params?.[k] === 'object')) return { livemat: 2, ...Object.fromEntries(MAT_NUMS.map((k) => [k, +(n.params?.[k] ?? MATERIAL[k].v)])) };
+  return null;
+}
+// A material chosen in the workspace, as numbers of the page (true), when the copy has it so; else false and it is built.
+// The Models whose materials are numbers in the workspace: those with a material on a part already (the Shade reads the
+// materials anyway), and those where one was chosen there (that first one builds, the next are at once). Not every Model
+// from the start: a Model without any made the first build of its workspace half as long again under WebGL2 (the jar,
+// 38.7 to 59.7 s), as the Shade then reads the materials of every part.
+const liveMats = new Set();
+function matsLive(g, path) {
+  let at = g; for (const id of path) at = at?.nodes?.[id]?.graph;
+  return liveMats.has(path.join('/')) || Object.values(at?.nodes || {}).some((n) => n.type === 'shape3d' && (n.params?.material ?? 'none') !== 'none');
+}
+// The same for glow: as a number once a part of the Model glows (and from then on, also back at 0). Every Model from the
+// start made the jar's first workspace build a tenth longer under WebGL2 (40.7 to 45.6 s).
+const liveGlows = new Set();
+function glowsLive(g, path) {
+  let at = g; for (const id of path) at = at?.nodes?.[id]?.graph;
+  const key = path.join('/');
+  if (Object.values(at?.nodes || {}).some((n) => n.type === 'shape3d' && +(n.params?.glow || 0) > 0)) liveGlows.add(key);
+  return liveGlows.has(key);
+}
+function liveMatSet(id, node) {
+  const base = aim(id, 'shape')?.key?.replace(/_shape$/, ''), nums = liveMatOf(node);
+  if (!base || !nums || !modelOpen()) return false;
+  const vals = S.page?.values || {}, keys = Object.fromEntries(Object.keys(nums).map((k) => [k, base + '_' + k]));
+  if (!Object.values(keys).every((k) => k in vals)) { liveMats.add(editor.level.path.join('/')); return false; } // (from now on: the build that follows has them)
+  // (wired: a number on a wire of the part is read from the wire, not the page)
+  if (MAT_NUMS.some((k) => editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === k))) return false;
+  say('set', { params: Object.fromEntries(Object.entries(nums).map(([k, v]) => [keys[k], v])) });
+  return true;
+}
 function needsShaping() {
   let at = S.graph; for (const id of editor.level.path) at = at?.nodes?.[id]?.graph;
   return (function any(h) { return Object.values(h?.nodes || {}).some((n) => (n.type === 'volumecombine' && Object.entries(n.params || {}).some(([k, v]) => /^op[b-l]$/.test(k) && ['union', 'subtract', 'intersect'].includes(v) && !(+(n.params['blend' + k.slice(2)] ?? 20) > 0))) || (n.graph && any(n.graph))); })(at);
@@ -2966,7 +3095,7 @@ const modelSpace = createModelSpace({
   active: modelOpen, editor: () => editor, def: (n) => defOf(n, S.page.library), frame: () => gizmos.frame(),
   view: (id) => viewOf(id), now: (id, n) => atNow(id, n),
   clay: async (id) => { try { return await frame.contentWindow?.bbopsLive?.sculptClay?.(id); } catch { return null; } }, cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } },
-  set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), kept: () => { pushHistory(); drawExport(); editor.draw(); }, // (a stroke of Clay is one undo)
+  set: (id, k, v) => gizmoSet(id, k, v), kind: (id, patch) => setKind(id, patch), done: (id) => gizmoDone(id), kept: () => { pushHistory(); drawExport(); editor.draw(); }, // (a stroke of Clay is one undo)
   snapping: () => UI.shapeSnap !== false, // (the menu of the picture: "Stop snapping shapes")
   wired: (id, k) => { const n = editor.graph.nodes[id]; return !n || editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k) || !!(n.drives?.[k] && !n.drives[k].add); },
   nav: (m) => gizmos.nav({ ...m, h: box.offsetHeight }), building: () => !!S.building,
@@ -2994,7 +3123,7 @@ const modelSpace = createModelSpace({
   openNodes: (ids) => { if (UI.layout !== 'split') { UI.layout = 'split'; keepUI(); syncLayout(); } editor.focus(ids[0]); editor.select(ids[0]); },
   play: () => { if (S.page && S.paused) say('pause', { on: false }); }, // (a recording of Move plays at once)
   addClay: () => editor.addClay(),
-  workLock: (on) => say('work', { lock: !!on }),
+  workLock: (on) => say('work', { lock: !!on }), work: (m) => say('work', m),
   outer: () => { let g = S.graph; for (const id of editor.level.path.slice(0, -1)) g = g?.nodes?.[id]?.graph; return g; },
 });
 { const tick = () => { if (S.mode === 'graph' && editor && S.page?.library) modelSpace.draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
@@ -3498,6 +3627,11 @@ function drawPanel(id, host, float) {
   const choose = (k, v, build = true) => {
     const moves = !!keys.awake(tgt(k));
     put(k, v);
+    // (another kind of a part in the workspace of a Model: a number, no new kernels)
+    const lk = !moves && (k === 'shape' || k === 'oval') && liveKindKey(tgt(k), node, node.params?.shape ?? 'sphere', node.params?.oval);
+    if (lk) { say('set', { params: { [lk]: liveKindOf(node.params?.shape ?? 'sphere', node.params?.oval) } }); pushHistory(); drawExport(); drawNodePanel(); gizmos.draw(); return; }
+    if (!moves && (k === 'shape' || k === 'oval')) markLive(id);
+    if (!moves && k === 'material' && !tgt(k)?.outer && liveMatSet(id, node)) { pushHistory(); drawExport(); drawNodePanel(); gizmos.draw(); return; }
     if (!moves) { if (build) sendGraph(); else live(k, d.params[k], v); } else if (!keys.finish()) return; // the clock stops first; keys.js finishes it
     pushHistory(); drawExport();
   };
@@ -3532,11 +3666,20 @@ function drawPanel(id, host, float) {
   head.title = pinned ? 'Drag to put the parameters somewhere else, click to go to the node' : 'Drag to put the parameters somewhere else';
   const block = el('section', { className: 'block' }, head, el('div', { className: 'nodewrong', hidden: true }), info.text, el('div', { className: 'nodelower', hidden: true }));
   // One sentence of what this node does and why (U): yours to write; an agent reads a sentence you wrote as what this node should do.
-  if (!end && !level.locked) {
+  // Out of sight until the node has one: "Add note" in the ... menu opens it, and an empty one goes away again.
+  const typing = whyBox?.isConnected && document.activeElement === whyBox && whyBox.dataset.id === id ? whyBox : null; // (a redraw while you write: it goes on in the new box)
+  if (whyOpen && whyOpen.id !== id) whyOpen = null;
+  if (whyOpen && !whyOpen.focus && !typing) whyOpen = null; // (opened, and left without a word)
+  if (!end && !level.locked && (node.why || whyOpen || typing)) {
     const why = el('textarea', { className: 'why', rows: 2, maxLength: 300, spellcheck: true, placeholder: 'One sentence: what this node does and why', title: node.whyBy === 'person' ? 'Your sentence: an agent reads it as what this node should do' : 'What this node does and why. Change it, and an agent reads it as what this node should do', value: node.why || '' });
     why.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); why.blur(); } });
-    why.addEventListener('change', () => editor.setWhy(id, why.value));
+    const gone = () => { if (why.value.trim()) return; whyOpen = null; setTimeout(() => { if (!whyOpen && why.isConnected && document.activeElement !== why) drawNodePanel(); }); }; // (emptied, or opened and left empty)
+    why.addEventListener('change', () => { editor.setWhy(id, why.value); gone(); });
+    why.addEventListener('blur', gone);
     block.append(why);
+    why.dataset.id = id; whyBox = why;
+    if (typing) { why.value = typing.value; const at = typing.selectionStart; setTimeout(() => { if (why.isConnected) { why.focus(); why.setSelectionRange(at, at); } }); }
+    else if (whyOpen?.focus) { whyOpen.focus = false; setTimeout(() => why.isConnected && why.focus()); }
   }
   block.addEventListener('contextmenu', (e) => { if (!typingIn(e.target)) e.preventDefault(); });
   // The head has the menu of the node, as a right click on the node itself (only this node, whatever is selected).
@@ -3984,6 +4127,13 @@ function drawPanel(id, host, float) {
         mark();
         if (keys.awake(tgt(k))) { choose(k, pick.value); return; }
         put(k, pick.value);
+        // (another kind of a part in the workspace of a Model: a number, no new kernels; the first change builds once)
+        if (k === 'material' && !tgt(k)?.outer && liveMatSet(id, node)) { pushHistory(); drawExport(); drawNodePanel(); gizmos.draw(); return; }
+        if (k === 'shape' || k === 'oval') {
+          const lk = liveKindKey(tgt(k), node, node.params?.shape ?? 'sphere', node.params?.oval);
+          if (lk) { say('set', { params: { [lk]: liveKindOf(node.params?.shape ?? 'sphere', node.params?.oval) } }); pushHistory(); drawExport(); drawNodePanel(); gizmos.draw(); return; }
+          markLive(id);
+        }
         for (const [q, o] of Object.entries(d.params)) if (o.per?.param === k && !o.per.lists[pick.value].includes(val(q, o))) put(q, o.per.lists[pick.value][0]);
         pushHistory(); sendGraph(); drawExport();
       };
@@ -4145,12 +4295,14 @@ function drawPanel(id, host, float) {
       if (keys.finish()) pushHistory(); // else the clock stops first, and keys.js finishes it
       drawExport(); drawNodePanel();
     };
-    const more = el('button', { type: 'button', className: 'morebtn', textContent: '⋯', title: 'More: reset values, reset the width', 'aria-label': 'Panel options', onclick: (e) => {
+    const more = el('button', { type: 'button', className: 'morebtn', textContent: '⋯', title: 'More: a note, reset values, reset the width', 'aria-label': 'Panel options', onclick: (e) => {
       e.stopPropagation(); menu.hidden = !menu.hidden;
       if (!menu.hidden) {
         menu.replaceChildren(
           item('Reset values', 'Every changed value and choice of this node back to what a new node starts with (one step in Undo)', reset, level.locked || !(changed().length || others().length)),
           ...(sections.size ? [item('Close all sections', 'Fold every section', () => { for (const [n, sect] of sections) { sect.open = false; openGroups.set(node.type + '/' + n, false); } placeFloat(); }), item('Open all sections', 'Unfold every section', () => { for (const [n, sect] of sections) { sect.open = true; openGroups.set(node.type + '/' + n, true); } placeFloat(); })] : []),
+          node.why ? item('Remove note', 'Take away the sentence of this node (one step in Undo)', () => { editor.setWhy(id, ''); drawNodePanel(); }, level.locked)
+            : item('Add note', 'One sentence: what this node does and why. An agent reads a sentence you wrote as what this node should do', () => { whyOpen = { id, focus: true }; drawNodePanel(); }, level.locked),
           item('Reset width', 'The usual width of the panel again', () => { delete UI.floatWidth; keepUI(); placeFloat(); }, !wide));
         const win = more.ownerDocument.defaultView;
         const away = (m) => { if (menu.contains(m.target) || m.target === more) return; menu.hidden = true; win.removeEventListener('pointerdown', away, true); };
@@ -4189,7 +4341,7 @@ function openStart(pick, key = '') {
   S.project = null; // an example is a project of its own
   S.graph = fineByDefault(structuredClone(pick.graph));
   // … with the comps it brings, that its Comp nodes show.
-  if (pick.comps) { S.project = readProject({ main: 'main', comps: [{ id: 'main', name: 'Main', graph: S.graph }, ...structuredClone(pick.comps)] }); S.comp = S.project.main; pasts.clear(); }
+  if (pick.comps) { S.project = readProject({ main: 'main', comps: [{ id: 'main', name: 'Main', graph: S.graph }, ...structuredClone(pick.comps).map((c) => ({ ...c, graph: fineByDefault(c.graph) }))] }); S.comp = S.project.main; pasts.clear(); } // (its comps too: an instance worked out at 3/4 of its pixels looked soft beside the page, B 29 Dec)
   if (pick.style) { S.project = setStyle(project(), structuredClone(pick.style)); for (const c of S.project.comps) dressHere(c.graph, pick.style); }
   if (isStage() && fits()) steady('x1080');
   S.wasFit = false;
@@ -4356,9 +4508,10 @@ function drawComps(renaming = false) {
   });
   const act = (text, title, onclick, off = false) => el('button', { type: 'button', textContent: text, title, onclick, disabled: off });
   menu.replaceChildren(...rows, el('hr'),
-    act('New comp', 'An empty comp, in the format of this one', () => { const { project: next, id } = addComp(p, { format: cur.format }); close(); put(next, id); }),
+    act('New comp', 'An empty comp, in the format of this one', () => { const { project: next, id } = addComp(p, { format: cur.format }); fineByDefault(next.comps.find((c) => c.id === id)?.graph); close(); put(next, id); }),
     act('Duplicate', 'A copy of this comp, to change on its own', () => { const { project: next, id } = duplicateComp(p, S.comp); close(); put(next, id); }),
     act('Rename', 'Another name for this comp', () => drawComps(true)),
+    act('All comps to Detail fine', 'Every comp without a Detail of its own (or on draft) is worked out at the pixels it is shown at. Undo takes it back.', () => { close(); allCompsFine(); drawComps(); }, !p.comps.some((c) => COARSE(c.id === S.comp ? S.graph : c.graph))),
     act('Make main', 'The main comp is the one a page shows when it opens this project', () => put(setMain(p, S.comp)), p.main === S.comp),
     act(menu.dataset.sure === S.comp ? 'Click again to delete' : 'Delete', 'Take this comp out of the project. That cannot be undone.', () => {
       if (menu.dataset.sure !== S.comp) { menu.dataset.sure = S.comp; drawComps(); return; }
@@ -4367,6 +4520,7 @@ function drawComps(renaming = false) {
     }, p.comps.length < 2));
   if (menu.dataset.sure && menu.dataset.sure !== S.comp) delete menu.dataset.sure;
 }
+$('g-comp').addEventListener('click', () => drawComps()); // (the list as the project is now: a file that was just opened brings its comps)
 $('d-comp').addEventListener('pointerleave', () => { if ($('comp-menu').dataset.sure) { delete $('comp-menu').dataset.sure; drawComps(); } });
 
 // ------------------------------------------------------------------ export
@@ -5001,7 +5155,7 @@ new ResizeObserver(layout).observe(stage);
     S.size = UI.size = size; UI.sizeOwn = own; keepUI();
     show(); layout(); showViewing(); renders.draw();
     // The format belongs to the comp that is open.
-    if (S.mode === 'graph' && S.graph && S.page) { S.project = setFormat(project(), S.comp, size); past.list = past.list.map((h) => h.replace(/\n[^\n]*$/, '\n' + (size === 'fit' ? 'fit' : ''))); drawExport(); }
+    if (S.mode === 'graph' && S.graph && S.page) { S.project = setFormat(project(), S.comp, size); past.list = past.list.map((h) => { const l = h.split('\n'); l[2] = size === 'fit' ? 'fit' : ''; return l.join('\n'); }); drawExport(); }
   };
   // The format a comp was made in, when it has one: shown as if it was picked, without writing it again.
   showSize = (size) => {

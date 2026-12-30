@@ -29,3 +29,4 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - recipe "Only the first click, or one later"
 - recipe "Scroll turns it"
 - recipe "A key that lights it up"
+- recipe "The camera follows and shakes"

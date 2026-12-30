@@ -26,6 +26,7 @@ The masks of a Layout push and flow by themselves (Motion), and its output "fiel
 - scenes: Scenes (scene0, scene1, scene2, scene3, scene4, scene5, scene6, scene7, pattern -> out color, now value, age0 value, age1 value, age2 value, age3 value, age4 value, age5 value, age6 value, age7 value). Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: "pick" is the number of the scene.
 - layout: Layout (nothing -> mask mono, points points, x value, y value, width value, height value, field mono). Divides the canvas into masks with a name: rows, columns or a grid, all dragged on the canvas itself.
 - comp: Comp (nothing -> out color, mask mono). Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.
+- fieldmeasure: Measure (source, mask -> covered value, mean value, highest value). How much of a field there is inside a box: "covered" is the part of it above "above" (0 to 1, 0.8 is 80%), "mean" the average value and "highest" …
 
 ## Examples (larger; the nodes in them)
 - "Posters: a photo and a title of its own on every poster, and new ones keep coming in": pointer, layout, comp

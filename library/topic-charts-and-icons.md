@@ -10,6 +10,8 @@
 - "Words along a shape that you pull": Every line of the Text goes round a shape of its own.
 - "A slow ring of glowing points in 3D": A Pattern "cylinder" of one row and no height is a ring of points in 3D.
 - "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
+- "A game round": The Director has three states: space goes from start to play, 20 seconds later it is the end, and space at the end starts everything again (Restart: …
+- "The camera follows and shakes": The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math keeps the view inside the room …
 
 ## Nodes (inputs -> outputs)
 - text: Text (data, a, b, c, d -> out mono, ink color, points points). Real text on the canvas: drawn by the browser, so sharp at every size.
@@ -42,6 +44,9 @@
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
 - "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score": controls, shape, button, counter, eventout, pagein, math, director, value
+- "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays": pointer, director, brush, shape, fieldmeasure, math, event, restart, pagein
+- "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops": shape, scatter, pointsbegin, pointer, pointhits, pointsend, renderpoints, playsound, director
+- "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit": controls, shape, scatter, pointsbegin, pointhits, pointsend, renderpoints, counter, director
 - "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them": layout, comp, director, text, colour, blend
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle

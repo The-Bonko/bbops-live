@@ -209,8 +209,11 @@ export function meshTris(model, most, pictures = []) {
     if (!slots.has(key) && slots.size < TEX_SLOTS) slots.set(key, slots.size);
     return slots.has(key) ? slots.get(key) : -1;
   };
+  const looks = { metal: false, maps: false }; // (what a ray that meets them needs of their materials: core/meshlooks.js)
   materials.slice(0, MAT_MOST).forEach((m, k) => {
     const glow = m.glow || [0, 0, 0];
+    if (m.metal > 0) looks.metal = true;
+    if (slotOf(m.normals ?? -1, true) >= 0) looks.maps = true;
     mat.set([m.color[0], m.color[1], m.color[2], m.color[3] ?? 1, Math.min(1, Math.max(0.05, m.rough)), Math.min(1, Math.max(0, m.metal)), slotOf(m.texture, false), slotOf(m.normals ?? -1, true),
       glow[0], glow[1], glow[2], slotOf(m.glows ?? -1, false), m.bumps ?? 1, 0, 0, 0], k * MAT_CELLS * 4);
   });
@@ -229,7 +232,7 @@ export function meshTris(model, most, pictures = []) {
     }
   }
   return {
-    tri, triRows, obj, objRows, mat, tex, cdf, cdfRows, glow, glows: Math.min(parts.length, GLOW_MOST), pictures: slots.size, drawn, stored, kept, objects: shown,
+    tri, triRows, obj, objRows, mat, tex, cdf, cdfRows, glow, looks, glows: Math.min(parts.length, GLOW_MOST), pictures: slots.size, drawn, stored, kept, objects: shown,
     names: objects.slice(0, shown).map((o) => o.name), parents: objects.slice(0, shown).map((o) => o.parent), paths: objects.slice(0, shown).map((o) => o.path || [o.name]),
     extent: [0, 1, 2].map((k) => (hi[k] - lo[k]) / long),
   };

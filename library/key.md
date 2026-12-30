@@ -15,4 +15,7 @@ One key of the keyboard. "held" is 1 while it is down, "age" is the seconds sinc
 
 ## Used in
 - recipe "A key that lights it up"
+- recipe "A game round"
+- recipe "The camera follows and shakes"
 - example "Kinetic type: three arrangements of one word, without keys"
+- example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"

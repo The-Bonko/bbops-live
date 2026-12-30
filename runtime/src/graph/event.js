@@ -10,6 +10,7 @@
 
 import { varNames } from './vars.js';
 import { knownAt } from './director.js';
+import { DOES } from './does.js';
 
 // The outputs that are an age that falls back to 0 when something happens, and the inputs that take one. New nodes say
 // `{ type: 'value', label: 'event' }` themselves; these were there before the label.
@@ -81,7 +82,8 @@ export function resolveHeard(graph, listen = null) {
   const nodes = graph?.nodes || {}, wires = graph?.wires || [];
   const name = (id) => String(nodes[id].params?.name ?? 'event');
   const here = new Set(Object.values(nodes).filter((n) => n.type === 'pagein' && !n.bypass).map((n) => String(n.params?.name ?? 'scene')));
-  const ids = Object.keys(nodes).filter((id) => nodes[id].type === 'eventout' && !nodes[id].bypass && (here.has(name(id)) || listen?.has(name(id))));
+  // (a Restart and a Play Sound are always heard: by the runtime itself, restart.js)
+  const ids = Object.keys(nodes).filter((id) => !nodes[id].bypass && (DOES[nodes[id].type] || nodes[id].type === 'eventout' && (here.has(name(id)) || listen?.has(name(id)))));
   if (!ids.length) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
   for (const id of ids) {

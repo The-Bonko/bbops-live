@@ -10,7 +10,8 @@
 //     snap to steps of 5 cm, the middle of another part, the mirror plane); the wheel over the selected part sizes it,
 //     Alt + wheel sets its blend; a lime ring at the seam with what it sits on is the blend in the hand (drag outward:
 //     softer), and a number typed while dragging is taken with Enter. W or G shows the arrows of the selected part, R
-//     turns it by dragging, S hides or shows its size handles (the handles of studio/gizmo.js, which this reuses);
+//     turns it by dragging, J shows three rings that turn it around one axis each, S hides or shows its size handles
+//     (the handles of studio/gizmo.js, which this reuses);
 //   - in Shape, the draw buttons: a ball, a box or a cylinder as large as the drag, or an outline (modeloutline.js) that
 //     swells into a soft part (a Shape 3D on "outline"): begun on a part it grows out of the surface, begun on nothing it
 //     faces the view; Ctrl cuts in. The selected outline shows its points, and a drag moves one;
@@ -59,7 +60,7 @@ export const MODES = [{ key: '1', id: 'shape', word: 'Shape', title: 'Shape (1):
 // workspace opened or closed), redraw() (the handles of gizmo.js).
 export function createModelSpace(api) {
   let marks = []; // (the faint dots of the parts that are not selected, where draw put them: [{ id, x, y }])
-  let mode = 'shape', arrows = false, turning = false, sizes = true, was = false, drawing = null;
+  let mode = 'shape', arrows = false, turning = false, rings = false, sizes = true, was = false, drawing = null;
   let hover = null, drag = null, typed = null, wheelRun = null, cursor = null;
   const brush = { radius: 4, strength: 0.5, kind: 'add', mirror: false };
   let twins = true; // auto mirror: an outline drawn onto a part in the middle, away from the middle, gets a twin that follows it
@@ -96,7 +97,7 @@ export function createModelSpace(api) {
   // Paint (partpaint.js): five colours of the scene and a dropper, the brushes, and on a second click the materials.
   const PAINT_BRUSHES = [['spot', 'Spot', 'a dab where you press, and one more wherever the drag goes on'], ['stripe', 'Stripe', 'a line of paint along the drag'], ['fill', 'Fill', 'a click colours the whole part']];
   const MATS = [['matte', 'Matte', { material: 'clay', glow: 0 }], ['gloss', 'Gloss', { material: 'soft plastic', glow: 0 }], ['metal', 'Metal', { material: 'chrome', glow: 0 }], ['glass', 'Glass', { material: 'glass', glow: 0 }], ['glow', 'Glow', { material: 'none', glow: 2 }]];
-  const paint = { brush: null, colour: [0.867, 1, 0.459], r: 2, picking: false, mats: false };
+  const paint = { brush: null, colour: [0.867, 1, 0.459], r: 4, picking: false, mats: false };
   const swatches = el('span', { className: 'swatches' });
   const dropper = el('button', { type: 'button', className: 'kind dropper', title: 'Dropper: click a part and its colour there is the colour of the brush' }, el('span', { textContent: 'pick' }));
   dropper.onclick = () => { paint.picking = !paint.picking; draw(); };
@@ -158,6 +159,25 @@ export function createModelSpace(api) {
 
   // ---------------------------------------------------------------- what is where
   const F = () => api.frame();
+  // The bar of the modes in the free room at the top of the picture: between the pills of the studio on the left and on
+  // the right of the top bar (never under them), and on two lines or more where it does not fit on one.
+  let barAt = '';
+  function placeBar(f) {
+    const was = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w}`;
+    if (was === barAt && bar.style.maxWidth) return;
+    barAt = was;
+    const host = bar.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 }, mid = f.l + f.w / 2 + host.left, y = host.top + f.t + 24;
+    // (what lies over the picture at the height of the bar: anything that is not the picture, the graph or this workspace)
+    const ui = (x) => { const e = document.elementFromPoint(x, y); return !!e && !bar.contains(e) && !e.closest('#stage, #gizmos, #graph, .gizmos'); };
+    let left = f.l + host.left + 8, right = f.l + f.w + host.left - 8;
+    for (let x = mid; x > left; x -= 8) if (ui(x)) { left = x + 12; break; }
+    for (let x = mid; x < right; x += 8) if (ui(x)) { right = x - 12; break; }
+    const room = right - left;
+    // (too little room between them: below them, over the whole width)
+    if (room < 260) { bar.style.left = `${f.l + f.w / 2}px`; bar.style.top = `${f.t + 58}px`; bar.style.maxWidth = `${f.w - 16}px`; return; }
+    bar.style.left = `${(left + right) / 2 - host.left}px`; bar.style.top = `${f.t + 10}px`; bar.style.maxWidth = `${room}px`;
+  }
+
   // A Model in cm (runtime/src/graph/modelcm.js): its level is a space of its own, as a square canvas 100 cm tall, that
   // stands on the canvas at the place and the scale of the Model. Everything here works in that space (so a drag, a
   // snap, a size and a blend are in cm whatever the canvas is); only the eye goes between it and the canvas.
@@ -272,7 +292,7 @@ export function createModelSpace(api) {
     for (const b of draws) { b.classList.toggle('on', b.dataset.shape === drawing); b.hidden = mode !== 'shape'; }
     api.graph.classList.toggle('drawing', (!!drawing && mode === 'shape') || mode === 'clay' || mode === 'move' || (mode === 'paint' && (!!paint.brush || paint.picking)));
     const f = F();
-    bar.style.left = `${f.l + f.w / 2}px`; bar.style.top = `${f.t + 10}px`;
+    placeBar(f);
     const ps = parts(), eye = bendEye(eyeFor(ps)), sel = api.editor().selected, key = JSON.stringify([cursor, brush, paint, [poseNow()?.text, mode === 'move' && pinHover], drag?.kind === 'clay' && drag.stroke.brush, ps.map((p) => [p.id, p.own, p.P, p.h, p.turn, p.blend, p.op]), eye && [eye.look], (drag?.guides || []).map((h) => [h.axis, h.target.v]), f.l, f.t, f.w, f.h, hover?.id, sel, mode, drawing, drag && [drag.kind, drag.id, drag.r, drag.cut, drag.screen?.length, drag.text], typed, sizes, ps.find((p) => p.id === sel && p.shape === 'outline')?.param('outline')]);
     if (key === drawn) return;
     drawn = key;
@@ -299,13 +319,26 @@ export function createModelSpace(api) {
     }
     // The box the selected part lies in, dashed, as in WOMP: a small square on every corner sizes it from its middle, all
     // three sizes as much (a ball: its width). S hides it, with the other size handles.
-    const boxed = mode === 'shape' && sizes && !drawing && (!drag || drag.kind === 'corner') && ps.find((p) => p.id === sel && !p.model);
+    const boxed = mode === 'shape' && sizes && !drawing && (!drag || drag.kind === 'corner' || drag.kind === 'face') && ps.find((p) => p.id === sel && !p.model);
     if (boxed) {
       const hb = boxed.shape === 'sphere' ? [boxed.h[0], boxed.h[0], boxed.h[0]] : boxed.h; // (a ball: as wide as it is high and deep)
       const corner = (i) => { const q = eye.to(plus(boxed.P, turned(hb.map((v, j) => (i & (1 << j) ? v : -v)), boxed.turn))); return q && toScreen(f, q.at); };
       const at = [0, 1, 2, 3, 4, 5, 6, 7].map(corner);
       for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit) && at[i] && at[i | bit]) svg.append(sv('line', { x1: at[i][0].toFixed(1), y1: at[i][1].toFixed(1), x2: at[i | bit][0].toFixed(1), y2: at[i | bit][1].toFixed(1), class: 'mbox' }));
       const big = matchMedia('(pointer: coarse)').matches ? 9 : 4;
+      // a dot in the middle of each side: that size alone, the other side stays (Alt: both sides, from the middle); a
+      // ball becomes an oval
+      for (let i = 0; i < 3; i++) for (const sign of [1, -1]) {
+        const v = [0, 0, 0]; v[i] = sign * hb[i];
+        const Q = plus(boxed.P, turned(v, boxed.turn)), e = eye.to(Q), c0 = eye.to(boxed.P);
+        if (!e || !c0) continue;
+        const q = toScreen(f, e.at), c = toScreen(f, c0.at);
+        if (!inFrame(f, q) || Math.hypot(q[0] - c[0], q[1] - c[1]) < 14) continue; // (seen end on: the corners do it)
+        const r = sv('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: big + 0.5, class: `mface${drag?.kind === 'face' && drag.i === i && drag.sign === sign ? ' on' : ''}` });
+        const t = sv('title'); t.textContent = `${['Width', 'Height', 'Depth'][i]} of ${nameOf(boxed)}: drag this side (Alt: both sides; Ctrl: steps of 5 %)${boxed.shape === 'sphere' ? '. The ball becomes an oval' : ''}`; r.append(t);
+        r.addEventListener('pointerdown', (ev) => startFace(ev, boxed, i, sign, q, c));
+        svg.append(r);
+      }
       at.forEach((q, i) => {
         if (!q || !inFrame(f, q)) return;
         const r = sv('rect', { x: (q[0] - big).toFixed(1), y: (q[1] - big).toFixed(1), width: 2 * big, height: 2 * big, class: `mcorner${drag?.kind === 'corner' && drag.i === i ? ' on' : ''}` });
@@ -602,6 +635,30 @@ export function createModelSpace(api) {
     try { svg.setPointerCapture(e.pointerId); } catch { /* gone */ }
     say(`${nameOf(p)} · ${sizeWords(p)}`, e); draw();
   }
+  // A side of the box: one size, the other side stays where it is (Alt: both sides, the middle stays).
+  function startFace(e, p, i, sign, q, c) {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    let h0 = p.h.slice();
+    if (p.shape === 'sphere') { h0 = [p.h[0], p.h[0], p.h[0]]; api.kind(p.id, { oval: 'on' }); write(p.id, { height: 2 * h0[0], depth: 2 * h0[0] }); } // (a ball becomes an oval as large as it was)
+    drag = { kind: 'face', id: p.id, p, i, sign, c, dir: [q[0] - c[0], q[1] - c[1]], h0, P0: p.P.slice(), moved: false };
+    try { svg.setPointerCapture(e.pointerId); } catch { /* gone */ }
+    say(`${nameOf(p)} · ${sizeWords({ ...p, h: h0 })}`, e); draw();
+  }
+  function faceSizes(d, s, both) {
+    const key = ['width', 'height', 'depth'][d.i], half = Math.max(0.25, both ? d.h0[d.i] * s : (d.h0[d.i] * (s + 1)) / 2);
+    if (both) return { [key]: 2 * half };
+    const v = [0, 0, 0]; v[d.i] = d.sign * (half - d.h0[d.i]); // (the middle goes half the way the side went)
+    return { [key]: 2 * half, ...placeParams(plus(d.P0, turned(v, d.p.turn)), WH(F())) };
+  }
+  function moveFace(e) {
+    const d = drag, p = local(e, F()), L = Math.max(d.dir[0] ** 2 + d.dir[1] ** 2, 1);
+    let s = ((p[0] - d.c[0]) * d.dir[0] + (p[1] - d.c[1]) * d.dir[1]) / L;
+    if (e.ctrlKey) s = Math.round(s * 20) / 20;
+    write(d.id, faceSizes(d, Math.max(s, -0.95), e.altKey));
+    const h = d.h0.slice(); h[d.i] = Math.max(0.25, e.altKey ? d.h0[d.i] * s : (d.h0[d.i] * (s + 1)) / 2);
+    say(`${nameOf(d.p)} · ${sizeWords({ ...d.p, h })}${e.altKey ? ' · both sides' : ''}`, e);
+  }
   const cornerSizes = (p, h, k) => Object.fromEntries((p.shape === 'sphere' ? ['width'] : ['width', 'height', 'depth']).map((key) => [key, Math.max(0.5, h[['width', 'height', 'depth'].indexOf(key)] * 2 * k)]));
   function moveCorner(e) {
     const d = drag, p = local(e, F());
@@ -731,7 +788,7 @@ export function createModelSpace(api) {
     let st = poseNow();
     if (at >= 0) {
       const pins = st.pins.map((p) => ({ ...p, rest: p.rest.slice(), at: p.at.slice() }));
-      if (e.ctrlKey || e.metaKey) { pins.splice(at, 1); api.set(st.id, 'tracks', tracksText(tracksNow().filter((r) => r.pin !== at).map((r) => ({ ...r, pin: r.pin > at ? r.pin - 1 : r.pin })))); api.set(st.id, 'pins', pinsText(pins)); if (pins.length) writePose(st.id, st.sk, pins); else api.set(st.id, 'pose', ''); api.done(st.id); say('The pin is off'); return false; }
+      if (e.ctrlKey || e.metaKey) { api.behave('removePin', st.id, at); pins.splice(at, 1); api.set(st.id, 'tracks', tracksText(tracksNow().filter((r) => r.pin !== at).map((r) => ({ ...r, pin: r.pin > at ? r.pin - 1 : r.pin })))); api.set(st.id, 'pins', pinsText(pins)); if (pins.length) writePose(st.id, st.sk, pins); else api.set(st.id, 'pose', ''); api.done(st.id); say('The pin is off'); return false; }
       drag = { kind: 'pin', id: st.id, sk: st.sk, pins, i: at, before: { pins: pinsText(st.pins), pose: api.editor().graph.nodes[st.id].params?.pose ?? '', tracks: api.editor().graph.nodes[st.id].params?.tracks ?? '' }, moved: false, eye: eyeFor(parts()), take: recording && !pins[at].red ? [{ t: performance.now(), at: pins[at].at.slice() }] : null };
       return true;
     }
@@ -807,7 +864,7 @@ export function createModelSpace(api) {
     const base = Array.isArray(p.param('colour')) ? p.param('colour').slice(0, 3) : [0.8, 0.8, 0.8], u = ownPlace(p, Q);
     let c = base.slice();
     for (const d of dabsOf(p.param('paint'))) {
-      const t = Math.hypot(u[0] - d.at[0], u[1] - d.at[1], u[2] - d.at[2]) / d.r, soft = Math.max(d.soft, 0.02), x = Math.min(1, Math.max(0, (t - (1 - soft)) / soft)), k = 1 - x * x * (3 - 2 * x);
+      const mh = meanH(p), t = Math.hypot(...[0, 1, 2].map((i) => (u[i] - d.at[i]) * Math.max(p.h[i], 1e-4))) / (d.r * mh), soft = Math.max(d.soft, 0.02), x = Math.min(1, Math.max(0, (t - (1 - soft)) / soft)), k = 1 - x * x * (3 - 2 * x);
       const to = d.rub ? base : d.rgb; c = c.map((v, i) => v + (to[i] - v) * k);
     }
     return c;
@@ -816,14 +873,32 @@ export function createModelSpace(api) {
   function material(params, word) {
     const id = api.editor().selected, p = parts().find((q) => q.id === id && !q.model);
     if (!p) return;
-    for (const [k, v] of Object.entries(params)) if (!api.wired(id, k)) api.set(id, k, v);
+    // (the choices at once, as a build; the numbers, such as glow, as numbers, and only those that change: glow wakes
+    // when it is written, and its 0 on every material built the whole Shade again, a minute under WebGL2)
+    const nums = Object.entries(params).filter(([k, v]) => typeof v === 'number' && !api.wired(id, k) && +(p.param(k) ?? 0) !== v), words = Object.fromEntries(Object.entries(params).filter(([k, v]) => typeof v !== 'number' && !api.wired(id, k)));
+    for (const [k, v] of nums) api.set(id, k, v);
+    if (Object.keys(words).length) api.kind(id, words);
+    api.work?.({ settle: true }); // (the real light at once: the work light shows no material)
     api.done(id); say(`${nameOf(p)} · ${word.toLowerCase()}`); draw();
   }
   function fill(id, c) { api.set(id, 'colour', c.map((v) => Math.round(v * 1000) / 1000)); api.done(id); }
   // A press in Paint: the dropper, a part to pick (its colours; again: its material), a fill, or a stroke of the brush.
+  // The place on the part the paint is: on a twin of auto mirror the place on the part it follows; and where a Volume
+  // Deform of the Model mirrors (x keeps the right half, y the upper one, z the near one: the other half shows it
+  // mirrored), on the other half the place whose paint is seen there (B on bbops.live, 29 Dec: from a side the spot came
+  // on the other side of the jar). Q is in the frame of the deform: x right, y down, z near.
+  const mirrorOfModel = () => { const n = Object.values(api.editor()?.graph?.nodes || {}).find((q) => q.type === 'volumedeform' && !q.bypass); return String(n?.params?.mirror ?? 'off'); };
+  const paintPlace = (got) => {
+    const m = mirrorOfModel(), on = (k) => m !== 'off' && m.includes(k);
+    let Q = got.twin ? [-got.Q[0], got.Q[1], got.Q[2]] : got.Q;
+    if (on('x') && Q[0] < 0) Q = [-Q[0], Q[1], Q[2]];
+    if (on('y') && Q[1] > 0) Q = [Q[0], -Q[1], Q[2]];
+    if (on('z') && Q[2] < 0) Q = [Q[0], Q[1], -Q[2]];
+    return Q;
+  };
   function pressPaint(e, got) {
     if (!got || got.part.model) { if (!got && api.editor().selected) api.editor().deselect(); paint.mats = false; return false; }
-    const p = got.part, ed = api.editor(), Q = got.twin ? [-got.Q[0], got.Q[1], got.Q[2]] : got.Q; // (on a twin: the place on the part it follows)
+    const p = got.part, ed = api.editor(), Q = paintPlace(got);
     if (paint.picking) { paint.colour = colourAt(p, Q); paint.picking = false; say(`The brush takes ${hex(paint.colour)}`, e); return false; }
     if (ed.selected !== p.id) { ed.select(p.id); paint.mats = false; if (!paint.brush) return false; }
     else if (!paint.brush) { paint.mats = !paint.mats; return false; }
@@ -849,7 +924,7 @@ export function createModelSpace(api) {
   function movePaint(e) {
     const got = under(e);
     cursor = got ? aimAt(got) : null;
-    if (got && got.part.id === drag.id) dab(got.twin ? [-got.Q[0], got.Q[1], got.Q[2]] : got.Q);
+    if (got && got.part.id === drag.id) dab(paintPlace(got));
     say(paintWords(drag.p, e), e); draw();
   }
   function drawPaint(ps, eye, f, sel, add) {
@@ -857,7 +932,7 @@ export function createModelSpace(api) {
     swatches.replaceChildren(...list.map((c) => { const b = el('button', { type: 'button', className: `swatch${hex(c) === hex(paint.colour) ? ' on' : ''}`, title: `${hex(c)}: the brush takes it${chosen && !paint.brush ? `, and ${nameOf(chosen)} is filled with it` : ''}` }); b.style.background = hex(c); b.onclick = () => { paint.colour = c.slice(); if (chosen && (!paint.brush || paint.brush === 'fill')) fill(chosen.id, c); draw(); }; return b; }));
     dropper.classList.toggle('on', paint.picking);
     for (const b of paintKinds) b.classList.toggle('on', b.dataset.brush === paint.brush);
-    matRow.hidden = !(chosen && (paint.mats || chosen.cuts));
+    matRow.hidden = !chosen; // (the materials beside the colours as soon as a part is chosen: one click from the colour row)
     const cutter = !!chosen && chosen.cuts;
     for (const b of mats) b.hidden = cutter;
     wallBtn.hidden = !cutter; wallBtn.classList.toggle('on', cutter && String(chosen.param('holewall') ?? 'off') === 'on');
@@ -953,7 +1028,7 @@ export function createModelSpace(api) {
       } else if (d.moved) { write(d.id, placeParams(d.P0, WH(F()))); api.done(d.id); }
       draw(); return;
     }
-    if (cancel && d.moved) { if (d.kind === 'blend') write(d.id, { [d.k]: unitsToPx(d.u0, HPX(F())) }); else if (d.kind === 'corner') write(d.id, cornerSizes(d.p, d.h0, 1)); else if (d.kind === 'turn') write(d.id, { turn: d.t0.turn, tilt: d.t0.tilt }); else write(d.id, placeParams(d.P0, WH(F()))); }
+    if (cancel && d.moved) { if (d.kind === 'blend') write(d.id, { [d.k]: unitsToPx(d.u0, HPX(F())) }); else if (d.kind === 'corner') write(d.id, cornerSizes(d.p, d.h0, 1)); else if (d.kind === 'face') write(d.id, { ...faceSizes(d, 1, true), ...placeParams(d.P0, WH(F())) }); else if (d.kind === 'turn') write(d.id, { turn: d.t0.turn, tilt: d.t0.tilt }); else write(d.id, placeParams(d.P0, WH(F()))); }
     if (d.moved) api.done(d.id);
     say(''); draw();
   }
@@ -1036,7 +1111,7 @@ export function createModelSpace(api) {
     if (startSlide(e, got)) { drag.kind = 'copy'; try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ } }
     say(`a copy of ${nameOf(p)}`, e); draw();
   }, true);
-  const moveAny = (e) => { if (!drag || pair) return; e.stopImmediatePropagation(); if (drag.kind === 'blend') moveBlend(e); else if (drag.kind === 'draw') moveDraw(e); else if (drag.kind === 'outline') moveOutline(e); else if (drag.kind === 'anchor') moveAnchor(e); else if (drag.kind === 'clay') moveClay(e); else if (drag.kind === 'corner') moveCorner(e); else if (drag.kind === 'paint') movePaint(e); else if (drag.kind === 'pin') movePin(e); else moveSlide(e); };
+  const moveAny = (e) => { if (!drag || pair) return; e.stopImmediatePropagation(); if (drag.kind === 'blend') moveBlend(e); else if (drag.kind === 'draw') moveDraw(e); else if (drag.kind === 'outline') moveOutline(e); else if (drag.kind === 'anchor') moveAnchor(e); else if (drag.kind === 'clay') moveClay(e); else if (drag.kind === 'corner') moveCorner(e); else if (drag.kind === 'face') moveFace(e); else if (drag.kind === 'paint') movePaint(e); else if (drag.kind === 'pin') movePin(e); else moveSlide(e); };
   const upAny = (e) => { if (!drag) return; e.stopImmediatePropagation(); end(false, e); };
   for (const t of [api.graph, svg]) { t.addEventListener('pointermove', moveAny, true); t.addEventListener('pointerup', upAny, true); t.addEventListener('pointercancel', () => end(true), true); }
   api.graph.addEventListener('dblclick', (e) => {
@@ -1127,8 +1202,9 @@ export function createModelSpace(api) {
     else if (mode === 'clay' && KINDS[key] && !e.shiftKey) { brush.kind = KINDS[key]; say(clayWords(brush.kind)); }
     else if (mode === 'clay' && (e.key === '[' || e.key === ']')) { brush.radius = Math.min(60, Math.max(0.3, Math.round(brush.radius * (e.key === ']' ? 1.25 : 0.8) * 100) / 100)); say(clayWords(brush.kind)); }
     else if (key === 'l') { light.lock = !light.lock; api.workLock?.(light.lock); say(light.lock ? 'Work light held: L again for the real light' : 'The real light when you stop'); }
-    else if (key === 'w' || key === 'g') { arrows = !arrows; turning = false; api.redraw(); }
-    else if (key === 'r') { turning = !turning; arrows = false; api.redraw(); say(turning ? 'Turn: drag a part (Ctrl: steps of 15°), R again to slide' : ''); }
+    else if (key === 'w' || key === 'g') { arrows = !arrows; turning = false; rings = false; api.redraw(); }
+    else if (key === 'j' && mode === 'shape') { rings = !rings; arrows = false; turning = false; api.redraw(); say(rings ? 'Rings: drag one to turn the part around that axis (Ctrl: steps of 15°, Escape: back), J again to hide them' : ''); }
+    else if (key === 'r') { turning = !turning; arrows = false; rings = false; api.redraw(); say(turning ? 'Turn: drag a part (Ctrl: steps of 15°), R again to slide' : ''); }
     else if (key === 's' && !e.shiftKey) { sizes = !sizes; api.redraw(); }
     else return;
     e.preventDefault(); e.stopImmediatePropagation(); draw();
@@ -1140,6 +1216,7 @@ export function createModelSpace(api) {
     // what gizmo.js shows of the selected part in the workspace: the arrows only on demand (W, G), its size handles
     // unless S hid them, and no ring at every other shape (the hover does that here)
     arrows: () => api.active() && mode === 'shape' && arrows,
+    rings: () => api.active() && mode === 'shape' && rings,
     sizes: () => !api.active() || (mode === 'shape' && sizes),
     partIds: () => parts().map((p) => p.id), // (one per part; a Model in it once per shape)
     get marks() { return marks; }, // (where the faint dots are, in the frame of the picture)

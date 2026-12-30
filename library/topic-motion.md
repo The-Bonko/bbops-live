@@ -22,6 +22,11 @@
 - "A key that lights it up": As long as the space bar is down the glow comes up.
 - "Steer with the keys": Controls steers a ball with the arrows or W A S D, and jumps with up or space; on a phone a drag steers.
 - "A trigger area": A Button with a "place" feels where the ball is instead of the mouse: its "click" fires when the ball comes into the ring, and a Counter counts the …
+- "A game round": The Director has three states: space goes from start to play, 20 seconds later it is the end, and space at the end starts everything again (Restart: …
+- "Two players on one keyboard": Two Controls: "player 1 (wasd)" and "player 2 (arrows)", each jumping with its own up key.
+- "Roll it by tilting": Tilt gives how far a phone leans; into the "steer" of Controls it rolls the ball.
+- "The camera follows and shakes": The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math keeps the view inside the room …
+- "A sound on a click": Play Sound plays a short sound at every click: a pop made in the browser, a little higher or lower each time ("vary").
 
 ## Nodes (inputs -> outputs)
 - time: Time (nothing -> out value, day value, left value). Seconds since the start.
@@ -52,6 +57,7 @@
 - director: Director (a, b, c, d, e, f, g, h -> state value, age value, on0 value, on1 value, on2 value, on3 value, on4 value, on5 value, on6 value, on7 value). Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke …
 - blendspace: Blend Space (pos -> state value, w0 value, w1 value, w2 value, w3 value, w4 value, w5 value, w6 value, w7 value, n0 value, n1 value, n2 value, n3 value). States as points on a plane, and where "pos" is, a weight for each: together always 1.
 - comp: Comp (nothing -> out color, mask mono). Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.
+- restart: Restart (source -> out value). Starts the whole work again from its first step when "source" fires (a click on a Button, a cue of a Director, an Event).
 - event: Event (a, b, c, d, open, reset -> age value, count value). The logic of events: up to four clicks come in (the "click" of a Button, a Pointer or a Point Buttons, a cue of a Director, a message of a Page In), …
 - letterwalk: Letter Walk (points, target, walls, time -> out points). Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.
 - hair: Hair (points, volume, camera, push, around -> out color, points points, depth mono). Grows hair out of points, lets it swing and lights it.
@@ -76,4 +82,5 @@
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
 - "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score": controls, shape, button, counter, eventout, pagein, math, director, value
+- "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays": pointer, director, brush, shape, fieldmeasure, math, event, restart, pagein
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math

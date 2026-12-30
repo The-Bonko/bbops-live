@@ -18,6 +18,7 @@
 import { connectOsc, oscName } from './core/osc.js';
 import { createScreens } from './core/screens.js';
 import { createStill } from './core/still.js';
+import { createSteady } from './core/steady.js';
 import { linesAgain, noteLines } from './graph/textoncurve.js';
 import { pane, viewOf } from './core/pane.js';
 import { keysToCanvas as cmToCanvas } from './graph/modelcm.js';
@@ -33,6 +34,7 @@ import { TABLE_W, tableRows, valueAt } from './graph/tracks.js';
 import { createDelays } from './graph/delay.js';
 import { mixAt, springStep } from './graph/states.js';
 import { createScenes, restAtStart } from './graph/scenes.js';
+import { workRest } from './graph/worklight.js';
 import { createSpaces } from './graph/spacelog.js';
 import { numbersOf, piecesOf, pointsOf, reachOf as farOf, readNumbers } from './graph/blendspace.js';
 import { createAreas, screen as looked, spreadRepeats } from './graph/layout.js';
@@ -54,7 +56,11 @@ import { flow } from './features/flow.js';
 import { smoke } from './features/smoke.js';
 import { spread } from './features/spread.js';
 import { upscaleOf, insideOf, drawsLines, GOVERNOR_UPSCALE } from './core/upscale.js';
+import { createPics } from './core/pics.js';
 import { smoothPlace, STILL_SAMPLES } from './core/smooth.js';
+import { createSfx } from './core/sfx.js';
+import { PER_LAYER, layerName, layerOf } from './core/letterlayers.js';
+import { tiltOf } from './graph/tilt.js';
 
 export const CONTRACT = '0.1'; // version of the roles contract in ROLES.md
 export const features = { flow, smoke, spread };
@@ -246,7 +252,9 @@ function settings(feature, options) {
 // A backend with the kernels of a feature, on a canvas that is not on the page yet. None when nothing can run it:
 // tried then says why, and wrong which kernels did not build, by the node they came from (graphs).
 const mark = (name) => { try { if (!performance.getEntriesByName(name).length) performance.mark(name); } catch { /* no marks here */ } };
-async function raise(feature, options, { qs, qName, tone, opt }) {
+// stale: a function that says when a newer graph has come; the backend then stops waiting for its kernels and this gives
+// { stale: true } (a large Model under WebGL2: the studio's next graph waited some 15 s behind one it no longer wanted).
+async function raise(feature, options, { qs, qName, tone, opt }, stale = null) {
   const prog = compile(feature, opt), tried = [], wrong = [];
   const want = qs.get('backend') || options.backend || 'auto';
   for (const name of want === 'auto' ? ['webgpu', 'webgl2'] : [want]) {
@@ -255,10 +263,11 @@ async function raise(feature, options, { qs, qName, tone, opt }) {
     try {
       const { create } = await backends[name]();
       mark('bbops:compiled');
-      const backend = await create(canvas, prog, opt, false, !!options.later, !!options.gently, options.later || options.offline ? null : restAtStart(feature, opt));
+      const backend = await create(canvas, prog, opt, false, !!options.later, !!options.gently, options.offline ? null : options.later ? workRest(feature, opt) : restAtStart(feature, opt), stale);
       mark('bbops:built');
       return { prog, backend, canvas, create, tried, wrong };
     } catch (e) {
+      if (e.stale) return { prog, backend: null, canvas: null, create: null, tried, wrong, stale: true };
       tried.push(`${name}: ${e.message}`);
       // The first backend that says which functions are wrong counts: the second mostly says the same again.
       if (!wrong.length) for (const w of e.wrong || []) {
@@ -362,7 +371,7 @@ async function mountNow(options) {
     root.classList.remove('live-on'); // (how light the page is by itself)
     const set = settings(feature, options);
     root.classList.toggle('live-on', lit);
-    ready = { ...set, ...await raise(feature, options, set) };
+    ready = { ...set, ...await raise(feature, options, set, options.stale) };
     if (current !== replaced || options.stale?.()) { ready.backend?.destroy(); return current; }
   }
   // What the running graph remembers, read back before it goes.
@@ -439,7 +448,7 @@ async function mountNow(options) {
     timing() {}, times: () => null, problems: () => [], models: () => [], cooks: () => [], sculpting: () => [],
     // (every other name of the API that runs, empty: tools/apiempty.mjs keeps the two lists the same)
     stateless: false, cache: { steps: [], bytes: 0, why: null }, inView: () => null, async recordTake() { return null; }, setStops() {}, stopsAsked: [], stops: [], passes: 0,
-    shutter() {}, jitter() {}, setSmooth() {}, async smoothAt() { return false; }, async refine() {}, banded: () => 0, sounds: () => null, heardLately: () => null, async meshFile() { return null; },
+    shutter() {}, jitter() {}, setSmooth() {}, async smoothAt() { return false; }, async refine() {}, banded: () => 0, sounds: () => null, sfxPlayed: () => [], heardLately: () => null, async meshFile() { return null; },
     track: () => Promise.reject(new Error('Nothing runs here.')), take: () => Promise.reject(new Error('Nothing runs here.')), layouts: () => ({}), layoutMoment: () => ({}),
     saved: () => Promise.resolve(), probes: null, inspect: () => null, async readWatch() { return null; }, async readProbe() { return null; }, async meshLook() { return null; }, async readTogether() { return []; },
     sculptClay: () => null, scenesShown: () => null,
@@ -557,6 +566,8 @@ async function mountNow(options) {
   // the page's own options do not have them.
   const given = {};
   const still = !instances && options.reuse !== false && qs.get('reuse') !== '0' ? createStill(backend, prog) : null;
+  const steady = still && feature.steady?.length ? createSteady(backend, still, feature.steady) : null;
+  let grabbing = false, stepGrab = false; // (api.picture, step(n, grab): the picture is drawn for whoever takes it)
   st.activeN = st.targetN = backend.N;
 
   const off = [];
@@ -570,7 +581,7 @@ async function mountNow(options) {
   if (!offline) on(reduce, 'change', () => api.setStill(reduce.matches, 'reduced motion'));
 
   const mask = createMask();
-  const fineText = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
+  const fineText = Object.values(prog.passes).some((p) => p.reads.some((r) => layerOf(r, 'fine') >= 0));
   const input = heldInput || earlyInput; earlyInput?.waitOne();
   // The values of the project (graph/vars.js): their start, or what the visitor had last when one is kept.
   const vars = createVars(options.graph, { input, where: options.varsKey ?? location.pathname, storage: options.offline ? null : (() => { try { return window.localStorage; } catch { return null; } })() });
@@ -578,6 +589,7 @@ async function mountNow(options) {
   if (keepVars) addEventListener('pagehide', keepVars);
   if (!input.recording) input.play(takeNow);
   if (!options.offline && feature.inputs?.some((e) => e.midi)) input.enableMidi();
+  if (!options.offline && feature.tilts) input.wantTilt(); // (graph/tilt.js)
   // OSC In and OSC Out (graph/osc.js): one connection to each bridge they name, never in a render (core/osc.js).
   const oscLinks = new Map();
   if (!options.offline) {
@@ -611,12 +623,14 @@ async function mountNow(options) {
   function sendText() {
     const cell = opt.cell, gw = Math.ceil(pane.w / cell), gh = Math.ceil(pane.h / cell);
     const shaped = design?.items.filter((t) => t.channel !== null) || []; // (a Text that only gives points has no place in the mask)
-    if (shaped.length) {
-      mask.buildText(shaped, cell, backend.allocW, backend.allocH);
-      backend.uploadMask(mask.textCanvas, gw, gh, 'text');
+    // (three Texts a picture: the 4th and on are in "text1", "fine1" and so on, letterlayers.js)
+    const layers = shaped.length ? Math.floor(Math.max(...shaped.map((t) => t.channel)) / PER_LAYER) + 1 : 0;
+    for (let L = 0; L < layers; L++) {
+      mask.buildText(shaped, cell, backend.allocW, backend.allocH, false, null, 0, L);
+      backend.uploadMask(mask.canvasOf(false, L), gw, gh, layerName('text', L));
       if (fineText) { // the same letters per CSS pixel, for the kernels that draw the picture
-        mask.buildText(shaped, 1 / fineK, backend.allocW * cell * fineK, backend.allocH * cell * fineK, true, null, feature.textDistance || 0);
-        backend.uploadMask(mask.fineCanvas, gw, gh, 'fine');
+        mask.buildText(shaped, 1 / fineK, backend.allocW * cell * fineK, backend.allocH * cell * fineK, true, null, feature.textDistance || 0, L);
+        backend.uploadMask(mask.canvasOf(true, L), gw, gh, layerName('fine', L));
       }
     }
   }
@@ -651,10 +665,15 @@ async function mountNow(options) {
     }
   }
 
+  // The other Image nodes (core/pics.js): a texture each, loaded beside the simulation as the first one is.
+  const pics = feature.pics?.length ? createPics(feature.pics, { backend, opt, max: PICTURE_MAX, gone: () => dead, changed: () => { depths?.touch(); redraw = true; if (!options.paused && !qs.has('paused')) schedule(); } }) : null;
   // Films and cameras (graphs): each fills a texture of its own before a frame is drawn.
   let turn = 0; // of the comps that hold a film: which of them ask in the same step
   // The models of the Mesh In nodes: read beside the picture, which is drawn again once one is there.
-  const meshes = meshKit?.createMeshes(feature.meshes, { backend, opt, picks: feature.picks, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
+  // (a model whose rays meet its triangles and whose file has a metal or a normal map: built once more, now with them;
+  // core/meshlooks.js. What it holds and its clock go along, and the picture stays until the new graph is there.)
+  let relooked = false;
+  const meshes = meshKit?.createMeshes(feature.meshes, { backend, opt, picks: feature.picks, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } }, relook: () => { if (!relooked) { relooked = true; api.relooking = true; rebuildHere({ keep: true }); } } }) || null;
   // The simulations of the Cache In nodes (core/caches.js): the pictures a step looks at are put in their grids before it.
   const caches = cacheKit?.createCaches(feature.caches, { backend, opt, DT, value: (k, step) => (tracks.has(k) ? valueAt(tracks.get(k), step, bounds(k)) : opt[k]), changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
   // The strokes of the Sculpt nodes (core/sculpts.js): their dabs go into the grid of each before the steps of a frame.
@@ -853,7 +872,15 @@ async function mountNow(options) {
   // (an Event is worked out by the same clock: graph/event.js)
   // (an Event Out that a Page In of the project listens to is an Event of its own: what it lets through is given to the
   // page at the next step, event.js)
-  const hear = (d, count, step) => input.giveAt(d.heard, count, (step + 1) * DT);
+  // (a Restart and a Play Sound are heard by the runtime itself, graph/restart.js: a Restart starts again after the
+  // picture of that step, a Play Sound plays at a step that was not heard before; neither while the studio catches up)
+  let restartDue = false, sfxHigh = -1;
+  const sfx = feature.heard?.some((d) => d.does === 'sound') ? createSfx({ opt, silent: () => offline || manual || st.paused }) : null;
+  const hear = (d, count, step) => {
+    if (d.does === 'restart') { if (!offline && !input.recording && st.catching === null) restartDue = true; return; }
+    if (d.does === 'sound') { if (st.catching === null && step > sfxHigh) { sfxHigh = step; sfx?.fire(d, count, step); } return; }
+    input.giveAt(d.heard, count, (step + 1) * DT);
+  };
   const directors = feature.directors || feature.eventNodes || feature.heard || feature.watched ? createDirectors([...(feature.eventNodes || []), ...(feature.heard || []), ...(feature.watched || []), ...(feature.directors || [])], { backend, opt, inputsAt, lengthOf, told: hear }) : null;
   directors?.take(kept.directors);
   // The Menus (graph/menu.js): what is open and chosen, worked out at every step. In a still image a click counts at once.
@@ -939,6 +966,14 @@ async function mountNow(options) {
     evLast.clear(); sigView = ''; // the mask went with the grids
     curves?.forget(); tableSent = ''; lettersSent = ''; orders?.forget(); meshes?.forget(); caches?.forget(); sculpts?.forget(true); outlines?.forget(); paints?.forget();
     scenes?.reset(); directors?.reset(); input.unsay(); menus?.reset(); modes?.reset(); sayLogs?.reset(); mixers?.reset(); depths?.again(); instances?.reset();
+    restartDue = false; sfxHigh = -1;
+  }
+  // A Restart was heard (graph/restart.js): from step 0 again, as a new visit. A value of the project with "keep" keeps
+  // what it is now, as after a reload; the others go back to their start.
+  function restart() {
+    if (vars?.kept.length) { const now = vars.at(st.frame * DT); vars.keep(st.frame * DT); for (const name of vars.kept) input.start(name, now[name]); }
+    cache?.clear(); rewind();
+    st.restarts = (st.restarts || 0) + 1; redraw = true;
   }
 
   // ----------------------------------------------------------- the sim cache
@@ -1106,6 +1141,7 @@ async function mountNow(options) {
         viewW: pane.w, viewH: pane.h, rw, rh, debugMask: false, lamp: scene.lamp, sources: scene.sources, pointer: input.pointer, scrollVel: input.scrollVel,
         audio: levels, pulses, marks, scrollX: pane.scrollX, scrollY: pane.scrollY, ink: tone === 'light' ? 1 : 0, still: st.paused || st.still, offline, playing: !manual && !st.paused && !st.still && !offline, turn: ++turn, word: (name) => input.wordAt(name, st.frame * DT) } });
     }
+    for (const id of feature.tilts || []) [opt[id + '_tx'], opt[id + '_ty']] = tiltOf(input.tilt, input.pointer, pane.w, pane.h, +opt[id + '_range'] || 30, +opt[id + '_rest'] || 0); // (graph/tilt.js)
     const params = [], grew = dt > 0 && steps > 0 ? grown() : [0, 0];
     for (let s = 0; s < (asks?.length || Math.max(steps, 1)); s++) {
       // (while nobody is there an Idle Pointer moves the pointer and presses: for this step, from the time alone)
@@ -1160,9 +1196,21 @@ async function mountNow(options) {
     // HTML letters on points: the picture waits for their numbers. With every picture still on its way this one is left out.
     let hold = null;
     if (present === true && type?.wants(inView)) { hold = type.take(); if (!hold) present = false; }
-    const keeps = still && present === true && !feed && !tilesAcross ? { same: (id, items) => still.same(id, items, (k) => params[Math.min(k, params.length - 1)], `${rw}x${rh},${st.gridW}x${st.gridH},${n},${opt.iters},${opt.scale}`, (p) => backend.waits(p)), wrote: (items, by) => still.wrote(items, by), outside: (items, own, slot) => still.outside(items, own, (k) => params[Math.min(k, params.length - 1)], `${rw}x${rh},${st.gridW}x${st.gridH},${n},${opt.iters},${opt.scale}`) } : still ? { same: () => false, wrote: (items, by) => still.wrote(items, by) } : null;
+    const sizes = `${rw}x${rh},${st.gridW}x${st.gridH},${n},${opt.iters},${opt.scale}`, U = (k) => params[Math.min(k, params.length - 1)];
+    // The picture itself may be left as the canvas shows it (compile.js): not while anything takes it from the canvas
+    // (a grab, a clip, a render), nor while pictures are mixed (a picture that rests, temporal anti-alias) or held.
+    const pictureKept = !(manual && stepGrab) && !offline && !tapped && !hold && !smoothNow && !taaNow && !grabbing;
+    const keeps = still && present === true && !feed && !tilesAcross ? {
+      same: (id, items) => still.same(id, items, U, id === '#image' ? `${sizes},${outW}x${outH},${up ? up.by + up.sharp : ''}` : sizes, (p) => backend.waits(p)),
+      wrote: (items, by) => still.wrote(items, by),
+      outside: (items, own, slot) => still.outside(items, own, (k) => params[Math.min(k, params.length - 1)], sizes),
+      steady: steady ? (id, item, slot, frame) => steady.at(id, item, slot, frame, U, sizes) : null,
+      image: pictureKept,
+    } : still ? { same: () => false, wrote: (items, by) => still.wrote(items, by) } : null;
+    if (steady && steps > 0 && !keeps?.steady) steady.forget(); // (steps that were not asked about)
     backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps, size: [st.gridW, st.gridH], at: dt > 0 ? at : null }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh , ...(up ? { up } : null), ...(smoothNow && present === true ? { smooth: smoothNow.q } : taaNow ? { smooth: taaNow } : null) });
     if (hold) type.sent(hold, inView, manual); else if (present) fitCanvas();
+    if (keeps?.steady && dt > 0 && steps > 0) steady.read(at + steps - 1); // (has a Follow come to rest?)
     // The watch grids hold numbers once they were written for a picture of this graph; before that they hold zeros
     // (a pass that is still being built is left out of the run as well).
     if (present && feature.watch && !feature.watch.grids.some((g) => backend.waits(g.grid))) st.watched = true;
@@ -1171,6 +1219,7 @@ async function mountNow(options) {
     if (dt > 0) st.frame += steps;
     if (dt > 0 && steps > 0) { if (scenes) scenes.read(); else fresh.clear(); directors?.read(); sayLogs?.read(st.frame - 1); mixers?.read(st.frame - 1); buildNear(); carried = []; cache?.passed(st.frame - steps, st.frame, cpuNow()); }
     st.renderW = rw; st.renderH = rh; st.upscale = up ? { by: up.by, scale: up.scale, inside: [rw, rh], outside: [outW, outH] } : null;
+    if (restartDue) { restartDue = false; restart(); } // (a Restart was heard at a step of this picture)
     if (present && canvas.style.opacity !== '1') { // (the canvas fades in over 0.15 s, above the poster)
       canvas.style.opacity = '1'; posterGone();
       // Two marks of the start (tools/firstpicture.mjs): "picture" when something stands where the graph goes (a poster
@@ -1241,7 +1290,8 @@ async function mountNow(options) {
     const was = pageOptions, scale = opt.scale;
     setTimeout(() => {
       if (current !== api) return;
-      mount({ ...was, params: { ...was.params, ...given }, _scale: scale, _most: gov.most, ...(gov.up ? { _upscale: gov.up === 'kept' ? GOVERNOR_UPSCALE : false } : null), stale: () => current !== api, ...extra })
+      // (the numbers among them: the words of a Text, a file or a name are no parameter of the build, and come after it)
+      mount({ ...was, params: { ...was.params, ...Object.fromEntries(Object.entries(given).filter(([k]) => k in opt)) }, _scale: scale, _most: gov.most, ...(gov.up ? { _upscale: gov.up === 'kept' ? GOVERNOR_UPSCALE : false } : null), stale: () => current !== api, ...extra })
         .then((next) => { if (next && next !== api && next.st) { if (extra.keep) next.st.frame = Math.max(next.st.frame, st.frame); if (Object.keys(given).length) next.set({ ...given }, true); } })
         .catch(() => {});
     }, 0);
@@ -1347,17 +1397,22 @@ async function mountNow(options) {
   // something and WORK_LIGHT ms after, the quick light with the real one asleep, and for WORK_HALF ms the picture at half
   // its size inside (core/upscale.js); then the real light, at the full size, settling as it always did. lock: the quick
   // light always (key L in the studio).
-  const work = feature.work && !offline ? { key: feature.work.key, at: -1e9, lock: false, small: false, light: false, half: false, wake: 0, base: upscale } : null;
+  const work = feature.work && !offline ? { key: feature.work.key, at: -1e9, lock: false, small: false, light: false, half: false, wake: 0, base: upscale, waiting: false } : null;
   if (work) { backend.upReady?.('fsr'); gate.work = true; }
+  // (from the first picture on: the real light that is still being built is not asked for, which would wait for it)
+  if (work && backend.resting?.()) { work.waiting = work.light = true; opt[work.key] = 1; }
   function workNow(now = performance.now()) {
     if (!work) return;
-    const since = now - work.at, light = work.lock || since < WORK_LIGHT, half = work.small || since < WORK_HALF;
+    // (waiting: the passes of the real light are still being built behind the pictures, worklight.js workRest: the work
+    // light meanwhile, at the full size)
+    work.waiting = !!backend.resting?.();
+    const since = now - work.at, light = work.lock || work.waiting || since < WORK_LIGHT, half = work.small || since < WORK_HALF;
     if (light !== work.light || half !== work.half) {
-      work.light = light; work.half = half; hand.light = light && !work.lock; opt[work.key] = light ? 1 : 0; redraw = true;
+      work.light = light; work.half = half; hand.light = light && !work.lock && !work.waiting; opt[work.key] = light ? 1 : 0; redraw = true;
       upscale = half ? upscaleOf({ scale: 0.5, by: backend.upReady?.('fsr') ? 'fsr' : 'bilinear' }) : work.base;
     }
     // (wake up at the next change of the two)
-    const next = [WORK_HALF - since, WORK_LIGHT - since].filter((x) => x > 0);
+    const next = [WORK_HALF - since, WORK_LIGHT - since, work.waiting ? 250 : 0].filter((x) => x > 0); // (and while the real light is built: now and then, whether it is there)
     clearTimeout(work.wake);
     if (next.length) work.wake = setTimeout(() => { if (!dead) { workNow(); schedule(); } }, Math.min(...next) + 2);
   }
@@ -1525,7 +1580,8 @@ async function mountNow(options) {
   // again, at most twice in a row; if that fails too, the page carries on without the layer. A picture that
   // ran for a minute counts as a new row, so a screen that is on all day comes back after every reset.
   // A page that must never give up (the Player) passes onLost and starts again itself.
-  backend.onReady = () => { if (st.inspect >= 0 && !dead) { redraw = true; schedule(); } }; // the kernel of the wire that is asked for has come
+  backend.onReady = () => { if (dead) return; if (st.inspect >= 0) { redraw = true; schedule(); } if (work?.waiting && !backend.resting?.()) { workNow(); schedule(); } }; // the kernel of the wire that is asked for has come, or the real light (work)
+  if (work?.waiting) backend.onReady(); // (the real light may have come before anyone listened)
   const born = performance.now();
   // A context that went within a minute of the start while the page was in view all that time went, most likely, because
   // the work of a picture took the video card too long and the system reset it: the same work again would take it again,
@@ -1592,6 +1648,7 @@ async function mountNow(options) {
       if (['particles', 'cell', 'scale', 'maxDpr'].includes(k)) console.warn(`bbops live: "${k}" needs a new mount()`);
       else if (design?.has(k)) design.set(k, v);
       else if (feature.image && k === feature.image.id + '_src') pictureLoad = loadPicture(feature.image.id, String(v));
+      else if (pics?.has(k)) pics.load(k, String(v));
       else if (feature.inputs?.some((e) => e.key === k && !e.midi)) { const e = feature.inputs.find((q) => q.key === k && !q.midi); e.name = e.osc ? oscName(String(v), e.arg) : String(v); }
       else if (feature.inputs?.some((e) => e.midi && Object.values(e.keys).includes(k))) { const e = feature.inputs.find((q) => q.midi && Object.values(q.keys).includes(k)); e.cfg[k.slice(e.id.length + 1)] = v; }
       else if (feature.events?.some((e) => e.key === k)) feature.events.find((e) => e.key === k).name = String(v);
@@ -1624,6 +1681,8 @@ async function mountNow(options) {
     input(name, value) { input.give(name, value); schedule(); },
     // The values of the project (graph/vars.js) as they are now, { name: number or words }; {} when it has none.
     vars() { return vars ? vars.at(st.frame * DT) : {}; },
+    // The short sounds a Play Sound played lately (core/sfx.js): { node, step, count, what, semitones }, also where nothing may sound.
+    sfxPlayed: () => sfx?.played.slice() || [],
     // Change numbers and colours of the feature while it runs. quiet: say nothing about a name it does not know.
     set(params, quiet = false) {
       depths?.touch();
@@ -1681,8 +1740,9 @@ async function mountNow(options) {
       if (m.lock !== undefined) work.lock = !!m.lock;
       if (m.small !== undefined) work.small = !!m.small; // (the small picture held as well: for a measure, tools/modelspeed.mjs)
       if (m.touch) { work.at = performance.now(); redraw = true; }
+      if (m.settle) { work.at = -1e9; redraw = true; } // (the real light now: a material was chosen, which the work light does not show)
       workNow(); schedule();
-      return { light: work.light, half: work.half, lock: work.lock, busy: gate.busy, scale: upscale?.scale ?? 1 };
+      return { light: work.light, half: work.half, lock: work.lock, busy: gate.busy, scale: upscale?.scale ?? 1, waiting: work.waiting };
     },
     setStill(still, why = 'requested') {
       st.still = still; st.stillWhy = still ? why : '';
@@ -1763,7 +1823,7 @@ async function mountNow(options) {
     // picture only until the browser has shown it).
     // remember: keep what the graph held before that last step, for between().
     async step(n = 1, grab = null, remember = false) {
-      manual = true; manualGoverned = false;
+      manual = true; manualGoverned = false; stepGrab = !!grab;
       if (feature.probe && st.inspect >= 0) await backend.prepare(feature.probe.passOf(st.inspect));
       for (let i = 0; i < n && !dead; i++) {
         await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (instances) await instances.settleHeard(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (instances?.pending().length) await instances.settle(); if (dead) break;
@@ -1775,7 +1835,7 @@ async function mountNow(options) {
         if (grab && i === n - 1) grab(canvas);
         await backend.done();
       }
-      manual = false;
+      manual = false; stepGrab = false;
       if (st.paused) schedule();
     },
     // For a render with motion blur: the picture at a moment within the last step, handed to
@@ -1833,7 +1893,7 @@ async function mountNow(options) {
     picture(grab) {
       if (dead || backend.lost || !st.settled) return false;
       // (a picture that grew while it stood still is not thrown away for a grab: this one counts as one more time)
-      if (!type?.again()) { keepStill = st.paused && grownStill; simFrame(0, 0, true); keepStill = false; }
+      if (!type?.again()) { keepStill = st.paused && grownStill; grabbing = true; try { simFrame(0, 0, true); } finally { grabbing = false; keepStill = false; } }
       grab(canvas);
       return true;
     },
@@ -1879,11 +1939,11 @@ async function mountNow(options) {
     timing: (on) => backend.timing?.(!!on),
     times: () => backend.times?.() || null,
     // What is wrong now in a node while the rest runs on (a file that is not there): [{ node, message }].
-    problems: () => [...(modes?.problems() || []), ...(instances?.problems || []), ...(areas?.problems || []), ...(feature.halves || []), ...(feature.directors || []).flatMap((d) => d.wrong.map((m) => [d.id, `A cue is not understood: ${m}.`])), ...(feature.spaces || []).flatMap((d) => d.wrong.map((m) => [d.id, `A point is not understood: ${m}.`])), ...(design?.problems() || []), ...(htmls?.problems || []), ...(clocks?.problems || []), ...(pictureWrong ? [[feature.image.id, pictureWrong]] : []), ...(films?.problems || []), ...(meshes?.problems || []), ...(caches?.problems || []), ...(audio?.problems || []), ...(curves?.problems || []), ...walkWrong, ...(orders?.wrong || []), ...(depths?.problems || []),
+    problems: () => [...(modes?.problems() || []), ...(instances?.problems || []), ...(areas?.problems || []), ...(feature.halves || []), ...(feature.directors || []).flatMap((d) => d.wrong.map((m) => [d.id, `A cue is not understood: ${m}.`])), ...(feature.spaces || []).flatMap((d) => d.wrong.map((m) => [d.id, `A point is not understood: ${m}.`])), ...(design?.problems() || []), ...(htmls?.problems || []), ...(clocks?.problems || []), ...(pictureWrong ? [[feature.image.id, pictureWrong]] : []), ...(pics?.problems() || []), ...(films?.problems || []), ...(meshes?.problems || []), ...(caches?.problems || []), ...(audio?.problems || []), ...(curves?.problems || []), ...walkWrong, ...(orders?.wrong || []), ...(depths?.problems || []),
       // (WebGPU dropped a picture and said so only in the console: core/webgpu.js)
       ...(backend?.refused ? [[null, `The video card refused to draw this (WebGPU), so the picture may be empty or stand still: ${backend.refused.message}`]] : [])].map(([node, message]) => ({ node, message })),
     // Resolves when the picture of an Image node is there (or could not be loaded).
-    loaded: () => Promise.all([design?.loaded(), pictureLoad, films?.loaded(), meshes?.loaded(), caches?.loaded(), audio?.loaded(), curves?.loaded(), instances?.loaded(), depths?.loaded()]),
+    loaded: () => Promise.all([design?.loaded(), pictureLoad, pics?.loaded(), films?.loaded(), meshes?.loaded(), caches?.loaded(), audio?.loaded(), curves?.loaded(), instances?.loaded(), depths?.loaded()]),
     // The sound of every Audio In and the numbers of every Band, for the Audio view of the studio. version goes up when they change.
     sounds: () => (audio ? { version: audio.version, tables: audio.tables(), columns: audio.columns(), marks: audio.marks(), live: audio.live() } : null),
     // What the live Audio In nodes heard lately (core/audio.js), or null.
@@ -2080,6 +2140,7 @@ async function mountNow(options) {
     _counts: () => (backend.counts ? { ...backend.counts, waited: backend.waited || 0 } : null), // for tools/phone/homes.html: passes, targets, programs, ms asked
     _memory: () => (backend.memory?.() ?? 0) + (instances?.memory() || 0), // for the tests: bytes of the textures on the card
     _built: () => (backend.built?.() ?? 0) + (instances?.built() || 0), // … and the kernels that were built into programs or pipelines
+    _steady: (all) => steady?.stats(all) || null, // which Follows are at rest (core/steady.js, tools/settle.mjs)
     _still: () => still?.stats || null, // how many held results were kept and how many worked out (core/still.js, tools/still.mjs)
     _fresh: () => (backend.fresh?.() ?? 0), // … and how many of those were not kept from a graph before (tools/rebuild.mjs)
     _buildMs: () => ({ ...backend.buildMs }), // … and how long the driver took over each (WebGL2; tools/buildtime.mjs)

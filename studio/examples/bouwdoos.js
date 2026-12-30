@@ -220,6 +220,38 @@ export const EXAMPLES = {
       { at: 'hint', text: 'Move the mouse over the button in the picture: it grows and turns lime. Click it: it opens, and springs back after a second and a half.' },
     ],
   },
+  tick: {
+    title: 'Cumulative Drives: three shapes that turn on round after round, eased, in jumps and drifting',
+    short: 'Tick', added: '2026-12-29',
+    ledger: { technique: 'cumulative drive', ground: 'ink', composition: 'three shapes in a row', motion: 'tick', input: 'none' },
+    wall: { at: 3.3 },
+    // Three Shapes, each with a Drive on its "turn" that is cumulative: a round starts where the last one ended, so the
+    // turn goes on instead of back. The square is a Ping-pong of 0 to 90 in one beat: a quarter turn per beat, eased in
+    // and out. The gear is Steps with 2 places: it jumps one tooth (30 degrees) per beat. The star is a Wander: it drifts
+    // on at a speed that wanders. All three wrap at 360, so the numbers stay within one turn. Open the ~ beside "turn".
+    graph: (() => {
+      const beat = { source: 'time', tempo: 'beats', beats: 1, cumulative: 'on', ends: 'wrap', at: 360 };
+      const nodes = {
+        tg: { type: 'colour', x: 560, y: 40, params: { colour: INK } },
+        ts0: { type: 'shape', x: 40, y: 220, name: 'a quarter turn a beat, eased', params: { shape: 'box', x: 22, y: 50, width: 22, height: 22, round: 0.18 }, drives: { turn: { ...beat, shape: 'pingpong', from: 0, to: 90 } } },
+        ts1: { type: 'shape', x: 40, y: 520, name: 'one tooth a beat', params: { shape: 'gear', x: 50, y: 50, width: 26, height: 26, points: 12, depth: 0.28, hole: 0.35 }, drives: { turn: { ...beat, shape: 'steps', steps: 2, from: 0, to: 30 } } },
+        ts2: { type: 'shape', x: 40, y: 820, name: 'drifting on', params: { shape: 'star', x: 78, y: 50, width: 26, height: 26, points: 5, depth: 0.45 }, drives: { turn: { ...beat, beats: 4, shape: 'wander', from: 0, to: -120, detail: 0.2 } } },
+        tc0: { type: 'colour', x: 300, y: 220, params: { colour: LIME } },
+        tc1: { type: 'colour', x: 300, y: 520, params: { colour: ORANGE } },
+        tc2: { type: 'colour', x: 300, y: 820, params: { colour: LAV } },
+        tm0: { type: 'mix', x: 820, y: 220 }, tm1: { type: 'mix', x: 1080, y: 520 }, tm2: { type: 'mix', x: 1340, y: 820 },
+        o: { type: 'output', x: 1600, y: 820 },
+      };
+      const wires = [w('tg', 'out', 'tm0', 'a'), w('tm0', 'out', 'tm1', 'a'), w('tm1', 'out', 'tm2', 'a'), w('tm2', 'out', 'o', 'source')];
+      for (const i of [0, 1, 2]) wires.push(w('tc' + i, 'out', 'tm' + i, 'b'), w('ts' + i, 'out', 'tm' + i, 'by'));
+      return { format: 2, detail: 'fine', duration: 8, ground: '#08090b', nodes, wires };
+    })(),
+    tips: [
+      { at: 'ts0', text: 'Open the ~ beside "turn": a Ping-pong with Cumulative on. Each beat it goes on from where it stopped, a quarter turn, eased. The picture of the Drive is a staircase.' },
+      { at: 'ts1', text: 'Steps with 2 places, cumulative: one jump of 30 degrees per beat, one tooth of the gear.' },
+      { at: 'ts2', text: 'A Wander that is cumulative drifts on instead of swinging around one place: on average 120 degrees in four beats. Wrap at 360 keeps the number within one turn.' },
+    ],
+  },
   hop: {
     title: 'A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score',
     short: 'Hop', added: '2026-12-29',
@@ -288,6 +320,185 @@ export const EXAMPLES = {
       { at: 'goal', text: 'The ring pops when it is caught: its states go on a spring ("stateglide"), which can turn round halfway.' },
     ],
   },
+  paintwall: {
+    title: 'A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays',
+    short: 'Paint the wall', added: '2026-12-29',
+    ledger: { technique: 'a game round, the effect as the goal, restart', ground: 'ink', composition: 'one wall in the middle', motion: 'paint by hand', input: 'mouse or finger' },
+    // The game round (29 Dec 2026, plan/game-round-29-dec-2026.md) in one small game:
+    //   the Director   start, play, won, over: a click starts, 80% covered wins, 20 seconds is over
+    //   Measure        how much of the wall the Brush covered, the goal the Director wins on and the Text writes
+    //   Restart        a click at the end starts everything again (the Event lets it through only then)
+    //   the value "best" (keep)   the highest % of a round, set at the end of every round and kept in the browser:
+    //                  a Restart and a reload leave it as it is
+    graph: {
+      format: 2, detail: 'fine', ground: '#08090b',
+      vars: [{ name: 'best', v: 0, keep: true }],
+      nodes: {
+        pt: { type: 'pointer', x: 40, y: 860, name: 'a click' },
+        dr: { type: 'director', x: 300, y: 60, name: 'the round', params: { states: 'start, play, won, over', cues: '# a click starts\nstart > play on a\n# 80% of the wall wins\nplay > won when b > 0.8\nplay > over after 20' } },
+        br: { type: 'brush', x: 40, y: 300, name: 'the paint', params: { size: 110, colour: LIME, hairs: 0.3 } },
+        wall: { type: 'shape', x: 40, y: 540, name: 'the wall', params: { shape: 'box', width: 64, height: 56, round: 0.04 } },
+        ms: { type: 'fieldmeasure', x: 300, y: 300, name: 'how much is painted', params: { of: 'coverage', above: 0.3, left: 18, top: 22, right: 82, bottom: 78 } },
+        endm: { type: 'math', x: 560, y: 60, name: 'won or over', params: { op: 'max' } },
+        ev: { type: 'event', x: 820, y: 60, name: 'only at the end', params: { mode: 'gate' } },
+        rs: { type: 'restart', x: 1080, y: 60, name: 'play again' },
+        pb: { type: 'pagein', x: 560, y: 540, name: 'reads the best', params: { name: 'best' } },
+        hi: { type: 'math', x: 820, y: 540, name: 'the best of this round', params: { op: 'expression', expr: 'max(a, b * 100)' } },
+        done: { type: 'math', x: 820, y: 300, name: 'the round is over', params: { op: 'expression', expr: 'step(1.5, a)' } },
+        eb: { type: 'eventout', x: 1080, y: 300, name: 'sets the best', params: { name: 'best', mode: 'level' } },
+        left: { type: 'math', x: 560, y: 780, name: 'seconds left', params: { op: 'expression', expr: 'max(0, 20 - a)' } },
+        gr: { type: 'colour', x: 1340, y: 40, params: { colour: INK } },
+        cw: { type: 'colour', x: 1340, y: 200, params: { colour: NIGHT } },
+        m1: { type: 'blend', x: 1600, y: 100, params: { mode: 'mix' } },
+        b0: { type: 'blend', x: 1860, y: 100 },
+        tab: { type: 'table', x: 1600, y: 460, name: 'what to say in each state', params: { rows: 'line\nCLICK THEN PAINT 80% OF THE WALL IN 20 SECONDS\nPAINT\nWALL DONE. CLICK TO PLAY AGAIN\nTIME. CLICK TO PLAY AGAIN' } },
+        msg: { type: 'text', x: 1860, y: 620, name: 'what to do', params: { text: '{line}', rows: 'one', font: HOUSE_FONT, size: 3, weight: 800, y: 90, width: 90, colour: LAV } },
+        info: { type: 'text', x: 1860, y: 460, name: 'time and best', params: { text: '{a:0} S LEFT · BEST {best:0}%', font: HOUSE_FONT, size: 2.6, weight: 700, y: 20, width: 60, colour: LAV } },
+        pc: { type: 'text', x: 1860, y: 300, name: 'how much', params: { text: '{a:0}%', font: HOUSE_FONT, size: 9, weight: 800, y: 11, width: 40, colour: LIME } },
+        b1: { type: 'blend', x: 2120, y: 100 }, b2: { type: 'blend', x: 2380, y: 100 }, b3: { type: 'blend', x: 2640, y: 100 },
+        ou: { type: 'output', x: 2900, y: 100, params: { denoise: 'on' } },
+      },
+      wires: [w('pt', 'click', 'dr', 'a'), w('ms', 'covered', 'dr', 'b'), w('dr', 'on0', 'br', 'p:clear'),
+        w('br', 'out', 'ms', 'source'), w('wall', 'out', 'ms', 'mask'),
+        w('dr', 'on2', 'endm', 'a'), w('dr', 'on3', 'endm', 'b'), w('pt', 'click', 'ev', 'a'), w('endm', 'out', 'ev', 'open'), w('ev', 'age', 'rs', 'source'),
+        w('dr', 'state', 'done', 'a'), w('done', 'out', 'eb', 'source'), w('pb', 'out', 'hi', 'a'), w('ms', 'covered', 'hi', 'b'), w('hi', 'out', 'eb', 'value'),
+        w('dr', 'age', 'left', 'a'),
+        w('gr', 'out', 'm1', 'a'), w('cw', 'out', 'm1', 'b'), w('wall', 'out', 'm1', 'mask'),
+        w('m1', 'out', 'b0', 'a'), w('br', 'out', 'b0', 'b'), w('wall', 'out', 'b0', 'mask'),
+        { ...w('ms', 'covered', 'pc', 'a'), range: [0, 100] }, 
+        w('tab', 'points', 'msg', 'data'), w('dr', 'state', 'msg', 'p:row'), w('left', 'out', 'info', 'a'),
+        w('b0', 'out', 'b1', 'a'), w('pc', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('info', 'out', 'b2', 'b'), w('b2', 'out', 'b3', 'a'), w('msg', 'out', 'b3', 'b'), w('b3', 'out', 'ou', 'source')],
+    },
+    tips: [
+      { at: 'dr', text: 'The round as states: a click starts it, 80% painted wins ("when b > 0.8"), 20 seconds in play is over. Open the context panel on States to see it as boxes and arrows.' },
+      { at: 'ms', text: 'Measure gives how much of the wall the Brush covered, 0 to 1: the goal the Director wins on, and the number the Text writes. The wall is its mask, so only paint on the wall counts.' },
+      { at: 'rs', text: 'Restart starts everything again: the paint, the Director, the timer. The Event lets a click through only once the round is won or over.' },
+      { at: 'eb', text: 'At the end of every round this sets the value "best" to the higher of the best so far and this round. "best" has keep on (the Values view): a Restart and a reload leave it as it is.' },
+    ],
+  },
+  sparks: {
+    title: 'A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops',
+    short: 'Catch the sparks', added: '2026-12-29',
+    ledger: { technique: 'points that hit, a game round, a sound on an event', ground: 'ink', composition: 'sparks falling over the whole canvas', motion: 'falling points', input: 'mouse or finger' },
+    // The game round (29 Dec 2026, plan/game-round-29-dec-2026.md) with points:
+    //   Points Begin    sparks born at the top, three a second, falling
+    //   Point Hits      the ones the catcher touches die there; its "count" is the score, its "hit" a pop (Play Sound)
+    //   the Director    play and over: 20 seconds; a click at the end restarts (Restart), "best" with keep stays
+    graph: {
+      format: 2, detail: 'fine', ground: '#08090b',
+      vars: [{ name: 'best', v: 0, keep: true }],
+      nodes: {
+        top: { type: 'shape', x: 40, y: 60, name: 'where sparks are born', params: { shape: 'box', y: 2, width: 96, height: 3 } },
+        sc: { type: 'scatter', x: 300, y: 60, params: { count: 400, size: 9, colour: LIME } },
+        pb: { type: 'pointsbegin', x: 560, y: 60, block: 'pe', name: 'the sparks', params: { number: 'of its own', count: 64, birth: 'rate', rate: 3, life: 6, speed: 150, direction: 90, cone: 30 } },
+        pt: { type: 'pointer', x: 40, y: 1260, name: 'the hand' },
+        cat: { type: 'shape', x: 300, y: 300, name: 'the catcher', params: { shape: 'circle', width: 9, height: 9 } },
+        hits: { type: 'pointhits', x: 820, y: 60, name: 'caught', params: { then: 'die' } },
+        pe: { type: 'pointsend', x: 1080, y: 60, params: { fade: 0 } },
+        rp: { type: 'renderpoints', x: 1340, y: 60, params: { shape: 'glow', blend: 'add' } },
+        pop: { type: 'playsound', x: 1080, y: 300, name: 'a pop per catch', params: { sound: 'pop', vary: 4 } },
+        dr: { type: 'director', x: 40, y: 540, name: 'the round', params: { states: 'play, over', cues: 'play > over after 20' } },
+        ck: { type: 'pointer', x: 40, y: 780, name: 'a click' },
+        ev: { type: 'event', x: 300, y: 780, name: 'only at the end', params: { mode: 'gate' } },
+        rs: { type: 'restart', x: 560, y: 780, name: 'play again' },
+        pg: { type: 'pagein', x: 300, y: 1020, name: 'reads the best', params: { name: 'best' } },
+        hi: { type: 'math', x: 560, y: 1020, name: 'the best of this round', params: { op: 'max' } },
+        eb: { type: 'eventout', x: 820, y: 1020, name: 'sets the best at the end', params: { name: 'best', mode: 'level' } },
+        left: { type: 'math', x: 300, y: 540, name: 'seconds left', params: { op: 'expression', expr: 'max(0, 20 - a * (1 - b))' } },
+        tab: { type: 'table', x: 1340, y: 540, name: 'what to say in each state', params: { rows: 'line\nCATCH THE SPARKS\nTIME. CLICK TO PLAY AGAIN' } },
+        cc: { type: 'colour', x: 1340, y: 300, params: { colour: LAV } },
+        m1: { type: 'blend', x: 1600, y: 100, params: { mode: 'mix' } },
+        b0: { type: 'blend', x: 1860, y: 100, params: { mode: 'add' } },
+        score: { type: 'text', x: 1860, y: 300, name: 'the score', params: { text: '{a}', font: HOUSE_FONT, size: 9, weight: 800, y: 12, width: 40, colour: LIME } },
+        info: { type: 'text', x: 1860, y: 460, name: 'time and best', params: { text: '{a:0} S · BEST {best}', font: HOUSE_FONT, size: 2.6, weight: 700, y: 21, width: 60, colour: LAV } },
+        msg: { type: 'text', x: 1860, y: 620, name: 'what to do', params: { text: '{line}', rows: 'one', font: HOUSE_FONT, size: 3, weight: 800, y: 92, width: 90, colour: LAV } },
+        gr: { type: 'colour', x: 1340, y: 780, params: { colour: INK } },
+        b1: { type: 'blend', x: 2120, y: 100 }, b2: { type: 'blend', x: 2380, y: 100 }, b3: { type: 'blend', x: 2640, y: 100 },
+        ou: { type: 'output', x: 2900, y: 100, params: { denoise: 'on' } },
+      },
+      wires: [w('top', 'out', 'sc', 'mask'), w('sc', 'out', 'pb', 'source'), w('pb', 'out', 'hits', 'points'), w('pt', 'pos', 'cat', 'pos'), w('cat', 'distance', 'hits', 'distance'),
+        w('hits', 'out', 'pe', 'points'), w('pe', 'out', 'rp', 'points'), w('hits', 'hit', 'pop', 'source'),
+        w('ck', 'click', 'ev', 'a'), w('dr', 'on1', 'ev', 'open'), w('ev', 'age', 'rs', 'source'),
+        w('dr', 'state', 'eb', 'source'), w('pg', 'out', 'hi', 'a'), w('hits', 'count', 'hi', 'b'), w('hi', 'out', 'eb', 'value'),
+        w('dr', 'age', 'left', 'a'), w('dr', 'on1', 'left', 'b'),
+        w('gr', 'out', 'm1', 'a'), w('cc', 'out', 'm1', 'b'), w('cat', 'out', 'm1', 'mask'), w('m1', 'out', 'b0', 'a'), w('rp', 'out', 'b0', 'b'),
+        w('hits', 'count', 'score', 'a'), w('left', 'out', 'info', 'a'), w('tab', 'points', 'msg', 'data'), w('dr', 'state', 'msg', 'p:row'),
+        w('b0', 'out', 'b1', 'a'), w('score', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('info', 'out', 'b2', 'b'), w('b2', 'out', 'b3', 'a'), w('msg', 'out', 'b3', 'b'), w('b3', 'out', 'ou', 'source')],
+    },
+    tips: [
+      { at: 'hits', text: 'Point Hits feels which sparks the catcher touches: those die there ("then"), "count" is the score and "hit" fires at every catch, into the pop.' },
+      { at: 'pop', text: 'Play Sound: a pop made in the browser, a little higher or lower at every catch ("vary"). A browser lets a page sound only after a click in it.' },
+      { at: 'rs', text: 'Restart: a click once the time is over starts everything again, sparks, score and clock; the value "best" (keep) stays.' },
+      { at: 'dr', text: 'The round as two states: 20 seconds of play, then over. The Math counts the seconds down while it plays.' },
+    ],
+  },
+  dodge: {
+    title: 'A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit',
+    short: 'Dodge', added: '2026-12-29',
+    ledger: { technique: 'points that hit, lives, a shaking camera, restart', ground: 'lavender', composition: 'a runner on a floor under falling blocks', motion: 'falling points and a spring', input: 'keys, a game pad or touch' },
+    // The game round (29 Dec 2026, plan/game-round-29-dec-2026.md) as a dodge game:
+    //   Controls        the runner, from the side (keys, a game pad, a drag on a phone)
+    //   Point Hits      the blocks that hit the runner die there; every hit takes a life (a Counter from 3 down)
+    //   the Director    play > over when the lives are gone; the seconds of play are the score, "best" (keep) stays
+    //   the camera      an Envelope on the hit shakes the whole picture (a Transform), a thud sounds (Play Sound)
+    graph: {
+      format: 2, detail: 'fine', ground: '#ece2eb',
+      vars: [{ name: 'best', v: 0, keep: true }],
+      nodes: {
+        ct: { type: 'controls', x: 40, y: 60, name: 'the runner', params: { as: 'side', startx: 50, starty: 86, floor: 86, speed: 55, jump: 120 } },
+        me: { type: 'shape', x: 300, y: 60, ports: ['x', 'y'], name: 'the runner', params: { shape: 'box', width: 4, height: 7, round: 0.3, fieldat: 'each' } },
+        top: { type: 'shape', x: 40, y: 300, name: 'where blocks are born', params: { shape: 'box', y: 2, width: 96, height: 3 } },
+        sc: { type: 'scatter', x: 300, y: 300, params: { count: 400, size: 14, colour: ORANGE } },
+        pb: { type: 'pointsbegin', x: 560, y: 300, block: 'pe', name: 'the blocks', params: { number: 'of its own', count: 48, birth: 'rate', rate: 2.5, life: 4, speed: 230, direction: 90, cone: 4 } },
+        hits: { type: 'pointhits', x: 820, y: 300, name: 'hit', params: { then: 'die' } },
+        pe: { type: 'pointsend', x: 1080, y: 300, params: { fade: 0 } },
+        rp: { type: 'renderpoints', x: 1340, y: 300, params: { shape: 'square' } },
+        lives: { type: 'counter', x: 1080, y: 540, name: 'lives', params: { start: 3, add: -1, min: 0, max: 3, end: 'stop' } },
+        dr: { type: 'director', x: 1340, y: 540, name: 'the round', params: { states: 'play, over', cues: 'play > over when b < 0.5' } },
+        sec: { type: 'math', x: 820, y: 780, name: 'a tick a second while it plays', params: { op: 'expression', expr: 'step(0.5, fract(t)) * (1 - a)' } },
+        secs: { type: 'counter', x: 1080, y: 780, name: 'seconds', params: { mode: 'level', end: 'free', max: 9999 } },
+        thud: { type: 'playsound', x: 1080, y: 1020, name: 'a thud per hit', params: { sound: 'thud', vary: 2 } },
+        ck: { type: 'pointer', x: 40, y: 1020, name: 'a click' },
+        en: { type: 'key', x: 40, y: 1500, params: { key: 'enter' } },
+        ev: { type: 'event', x: 300, y: 1020, name: 'only at the end', params: { mode: 'gate' } },
+        rs: { type: 'restart', x: 560, y: 1020, name: 'play again' },
+        pg: { type: 'pagein', x: 300, y: 1260, name: 'reads the best', params: { name: 'best' } },
+        hi: { type: 'math', x: 560, y: 1260, name: 'the best of this round', params: { op: 'max' } },
+        eb: { type: 'eventout', x: 820, y: 1260, name: 'sets the best at the end', params: { name: 'best', mode: 'level' } },
+        kick: { type: 'envelope', x: 1340, y: 780, name: 'how hard it shakes', params: { attack: 0, release: 0.35 } },
+        sx: { type: 'math', x: 1600, y: 780, name: 'shake', params: { op: 'expression', expr: 'a * 2.5 * sin(t * 71)' } },
+        sy: { type: 'math', x: 1600, y: 940, name: 'shake', params: { op: 'expression', expr: 'a * 2.5 * sin(t * 53 + 1)' } },
+        tab: { type: 'table', x: 1600, y: 1100, name: 'what to say in each state', params: { rows: 'line\nDODGE: ARROWS OR A AND D · SPACE JUMPS\nHIT. CLICK OR ENTER TO PLAY AGAIN' } },
+        fl: { type: 'shape', x: 560, y: 60, name: 'the floor', params: { shape: 'box', y: 95, width: 220, height: 12 } },
+        cg: { type: 'colour', x: 1600, y: 40, params: { colour: LAV } }, cf: { type: 'colour', x: 1600, y: 200, params: { colour: NIGHT } }, cm: { type: 'colour', x: 1600, y: 360, params: { colour: INK } },
+        m1: { type: 'blend', x: 1860, y: 100, params: { mode: 'mix' } }, m2: { type: 'blend', x: 2120, y: 100, params: { mode: 'mix' } },
+        b0: { type: 'blend', x: 2380, y: 100 },
+        cam: { type: 'transform', x: 2640, y: 100, name: 'the shaking camera', params: { scale: 1.04 } },
+        score: { type: 'text', x: 2640, y: 300, name: 'the score', params: { text: '{a} S', font: HOUSE_FONT, size: 8, weight: 800, y: 12, width: 40, colour: NIGHT } },
+        info: { type: 'text', x: 2640, y: 460, name: 'lives and best', params: { text: 'LIVES {a} · BEST {best} S', font: HOUSE_FONT, size: 2.6, weight: 700, y: 21, width: 60, colour: NIGHT } },
+        msg: { type: 'text', x: 2640, y: 620, name: 'what to do', params: { text: '{line}', rows: 'one', font: HOUSE_FONT, size: 2.8, weight: 800, y: 33, width: 90, colour: NIGHT } },
+        b1: { type: 'blend', x: 2900, y: 100 }, b2: { type: 'blend', x: 3160, y: 100 }, b3: { type: 'blend', x: 3420, y: 100 },
+        ou: { type: 'output', x: 3680, y: 100, params: { denoise: 'on' } },
+      },
+      wires: [w('ct', 'x', 'me', 'p:x'), w('ct', 'y', 'me', 'p:y'),
+        w('top', 'out', 'sc', 'mask'), w('sc', 'out', 'pb', 'source'), w('pb', 'out', 'hits', 'points'), w('me', 'distance', 'hits', 'distance'), w('hits', 'out', 'pe', 'points'), w('pe', 'out', 'rp', 'points'),
+        w('hits', 'hit', 'lives', 'event'), w('lives', 'out', 'dr', 'b'), w('hits', 'hit', 'thud', 'source'), w('hits', 'hit', 'kick', 'age'),
+        w('dr', 'on1', 'sec', 'a'), w('sec', 'out', 'secs', 'event'),
+        w('ck', 'click', 'ev', 'a'), w('en', 'age', 'ev', 'b'), w('dr', 'on1', 'ev', 'open'), w('ev', 'age', 'rs', 'source'),
+        w('dr', 'state', 'eb', 'source'), w('pg', 'out', 'hi', 'a'), w('secs', 'out', 'hi', 'b'), w('hi', 'out', 'eb', 'value'),
+        w('kick', 'out', 'sx', 'a'), w('kick', 'out', 'sy', 'a'), w('sx', 'out', 'cam', 'p:x'), w('sy', 'out', 'cam', 'p:y'),
+        w('cg', 'out', 'm1', 'a'), w('cf', 'out', 'm1', 'b'), w('fl', 'out', 'm1', 'mask'), w('m1', 'out', 'm2', 'a'), w('cm', 'out', 'm2', 'b'), w('me', 'out', 'm2', 'mask'),
+        w('m2', 'out', 'b0', 'a'), w('rp', 'out', 'b0', 'b'), w('b0', 'out', 'cam', 'source'),
+        w('secs', 'out', 'score', 'a'), w('lives', 'out', 'info', 'a'), w('tab', 'points', 'msg', 'data'), w('dr', 'state', 'msg', 'p:row'),
+        w('cam', 'out', 'b1', 'a'), w('score', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('info', 'out', 'b2', 'b'), w('b2', 'out', 'b3', 'a'), w('msg', 'out', 'b3', 'b'), w('b3', 'out', 'ou', 'source')],
+    },
+    tips: [
+      { at: 'ct', text: 'Controls steers the runner: the arrows or A and D run, space jumps; a game pad steers too, and a drag on a phone. Switch on Play (M) and click the canvas, so the keys reach it.' },
+      { at: 'hits', text: 'Point Hits: a block that touches the runner dies there, and "hit" fires. The Counter of lives takes one off at every hit; with none left the Director says over.' },
+      { at: 'kick', text: 'The shaking camera: the Envelope is how hard, the two sines how fast; the Transform moves the whole picture by it, a little zoomed in so its edges stay out of view.' },
+      { at: 'rs', text: 'Restart: a click or Enter once it is over starts everything again; the value "best" (keep) stays.' },
+    ],
+  },
   floorshadow: {
     title: 'Points: a soft shadow on the floor under them',
     short: 'Floor shadow', added: '2026-12-25',
@@ -346,7 +557,8 @@ export const EXAMPLES = {
     // Director decides (idle, hover, on), a Follow springs and the Shape and the Colour have a look per state. Its label is
     // a text it puts outside, and its Event Out "picked" is an output of every Comp node that shows it. The main comp shows
     // it three times: each Comp node has its own label, and its slider "state" puts one of them in "on" from the start.
-    // The title follows the Director of the main comp, linked by name, on a spring.
+    // The title follows the Director of the main comp, linked by name, on a spring. The labels are real HTML text over
+    // each instance (instances.js), and they follow the Director of their own Chip on a spring as well.
     graph: {
       format: 2, ground: '#08090b',
       nodes: {
@@ -365,7 +577,7 @@ export const EXAMPLES = {
         w('bg', 'out', 'b1', 'a'), w('k1', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('k2', 'out', 'b2', 'b'), w('b2', 'out', 'b3', 'a'), w('k3', 'out', 'b3', 'b'),
         w('b3', 'out', 'b4', 'a'), w('ti', 'out', 'b4', 'b'), w('b4', 'out', 'ou', 'source')],
     },
-    comps: [{ id: 'ch', name: 'Chip', graph: { format: 2, nodes: {
+    comps: [{ id: 'ch', name: 'Chip', graph: { format: 2, detail: 'fine', nodes: {
       in: { type: 'subin', x: 40, y: 40, ports: [], knobs: [], refs: [{ name: 'label', node: 'tx', param: 'text' }] },
       hit: { type: 'shape', x: 40, y: 200, name: 'where it feels', params: { shape: 'box', width: 150, height: 72, round: 0.5 } },
       bt: { type: 'button', x: 300, y: 200, params: { mode: 'plain' } },
@@ -377,9 +589,10 @@ export const EXAMPLES = {
       co: { type: 'colour', x: 1080, y: 440, ports: ['state'], params: { state: 0 },
         states: [{ name: 'idle', params: { colour: LAV } }, { name: 'hover', params: { colour: LIME } }, { name: 'on', params: { colour: LIME } }] },
       gr: { type: 'colour', x: 1080, y: 620, params: { colour: INK } },
-      tx: { type: 'text', x: 1340, y: 440, name: 'label', params: { text: 'CHIP', fit: 'box', width: 56, height: 26, x: 50, y: 50, align: 'center', font: HOUSE_FONT, weight: 800, stretch: 'expanded', colour: INK } },
+      tx: { type: 'text', x: 1340, y: 440, name: 'label', ports: ['state'], params: { text: 'CHIP', fit: 'box', width: 56, height: 26, x: 50, y: 50, align: 'center', font: HOUSE_FONT, weight: 800, stretch: 'expanded', colour: INK, state: 0, stateglide: 'spring' },
+        states: [{ name: 'idle', params: { width: 56, height: 26 } }, { name: 'hover', params: { width: 62, height: 30 } }, { name: 'on', params: { width: 62, height: 30 } }] },
       mx: { type: 'mix', x: 1340, y: 200 }, m2: { type: 'mix', x: 1600, y: 200 }, o: { type: 'output', x: 1860, y: 200 } },
-    wires: [w('hit', 'out', 'bt', 'area'), w('bt', 'click', 'd', 'a'), w('bt', 'hover', 'd', 'b'), w('bt', 'click', 'eo', 'source'), w('d', 'state', 'sp', 'source'),
+    wires: [w('hit', 'out', 'bt', 'area'), w('bt', 'click', 'd', 'a'), w('bt', 'hover', 'd', 'b'), w('bt', 'click', 'eo', 'source'), w('d', 'state', 'sp', 'source'), w('d', 'state', 'tx', 'p:state'),
       w('sp', 'out', 'sh', 'p:state'), w('sp', 'out', 'co', 'p:state'), w('gr', 'out', 'mx', 'a'), w('co', 'out', 'mx', 'b'), w('sh', 'out', 'mx', 'by'),
       w('mx', 'out', 'm2', 'a'), w('gr', 'out', 'm2', 'b'), w('tx', 'out', 'm2', 'by'), w('m2', 'out', 'o', 'source')] } }],
     tips: [

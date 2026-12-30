@@ -21,6 +21,8 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 - tilt = 0 (-180 to 180): forwards or backwards, in degrees
 - roll = 0 (-180 to 180): in the plane of the canvas, in degrees
 - grow = 0 (-200 to 200): makes the whole model thicker (above 0) or thinner, in pixels. A model of thin sheets without an inside (leaves, paper) gets a thickness this way
+- rays = "volume" (one of volume | triangles): what a ray of a Shade meets of the model in a mirror, through glass and in light that bounces: "volume" walks its volume, as sharp as its cells; "triangles" meets the triangles themselves, as sharp as the model is (and the look of its Render Mesh with "rays see" on surface). The picture itself and the shadows keep the volume. "triangles" reads the model a second time, as triangles, and a "grow" is not in them
+- facets = "as made" (one of as made | flat | smooth) [only when rays is triangles]: which way the triangles face where a ray meets them, as on a Render Mesh: "as made" as the file says (its corners; a file without them is flat), "flat" every triangle one face, "smooth" corners that lie on each other share one way they face, so it is round
 - resolution = "target" (one of target | 64 | 128 | 192 | 256 | 384): how many cells the box of the model has each way. "target" follows the target of the project: Web 128, Desktop 256, Render 384. Twice as many is eight times the memory, and a longer wait when it is read
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
 - gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
@@ -28,6 +30,8 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 - metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): for "mesh": how many triangles of the model are kept at most. "target" follows the target of the project: Web 65536, Desktop 262144, Render 1048576. A model with more says so
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"rays":"triangles"}
 
 ## Used in
 - example "Mesh In: a model of your own in the light"

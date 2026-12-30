@@ -317,21 +317,61 @@ function brickRead(c) {
   const ix = c.helper('ix', 'b: vec3i, base: i32', 'vec4f', `  return n_${id}_tab((b.z * ${B} + b.y) * ${B} + b.x, base);`, ['tab']);
   const tx = c.helper('tx', 's: i32, l: vec3i', 'vec2i', `  return vec2i(s % ${L.cols}, s / ${L.cols}) * ${TILE} + vec2i((l.z % 3) * ${SPAN} + l.x, (l.z / 3) * ${SPAN} + l.y);`);
   const sl = lerpOf(c, c.grid, 'sl', tx);
+  const sn = c.helper('sn', 's: i32, l: vec3i', 'f32', () => { c.read(c.grid); return `  return ${c.grid}Raw(${tx}(s, l)).x;`; }, ['tx']);
   return `${boxOf(c)}  let gq: vec3f = (p - lo) / size * ${n}.0;
   let halfCell: f32 = 0.5 * ${highest('size')} / ${n}.0;
   let din: f32 = ${inp}(p);
   if (${lowest('gq')} < 0.0 || ${highest('gq')} > ${n}.0) {
     if (${c.u('cookAny')} < 0.5) { return vec4f(din); }
-    return vec4f(min(din, length(p - clamp(p, lo, lo + size)) + halfCell));
+    // (outside the box: as far as the box, and as far again as the brick at its edge is from the stored bricks)
+    let bo: vec3i = clamp(vec3i(floor(clamp(gq, vec3f(0.0), vec3f(${n}.0)) / ${BRICK}.0)), vec3i(0), vec3i(${B - 1}));
+    let eo: vec4f = ${ix}(bo, ${L.shown});
+    // (where the brick at the edge is stored: the clay there at the edge, and the way to it, as a box worked out whole
+    // does; the way alone was a hair above 0 just outside the box, and a Pose after it, which takes the distance down
+    // where it bends, showed those places as chains of dark dots around the figure: B on bbops.live, 29 Dec)
+    if (eo.x > 0.5) {
+      let gc: vec3f = clamp(gq, vec3f(0.0), vec3f(${n}.0));
+      return vec4f(min(din, ${sl}(i32(eo.x + 0.5), gc - vec3f(bo * ${BRICK})) + length(p - clamp(p, lo, lo + size))));
+    }
+    return vec4f(min(din, length(p - clamp(p, lo, lo + size)) + eo.w * ${lowest('(size / ' + B + '.0)')} + halfCell));
   }
   let b: vec3i = clamp(vec3i(floor(gq / ${BRICK}.0)), vec3i(0), vec3i(${B - 1}));
   let e: vec4f = ${ix}(b, ${L.shown});
   if (e.x > 0.5) { return vec4f(${sl}(i32(e.x + 0.5), gq - vec3f(b * ${BRICK}))); }
   if (e.y > ${FAR - 0.5}) { return vec4f(din); }
-  let k: f32 = max(e.y - 1.0, 0.0);
   let bs: vec3f = size / ${B}.0;
+  let k: f32 = max(e.y - 1.0, 0.0);
   let e0: vec3f = lo + (vec3f(b) - vec3f(k)) * bs;
   let e1: vec3f = lo + (vec3f(b) + vec3f(k + 1.0)) * bs;
   let gap: f32 = min(${lowest('(p - e0)')}, ${lowest('(e1 - p)')});
-  return vec4f(min(din, max(gap, 0.0) + halfCell));`;
+  var bound: f32 = max(gap, 0.0) + halfCell;
+  // (and as far as the stored bricks are as the crow flies, worked out for each brick with the bricks: sculptbricks.js)
+  bound = max(bound, e.w * ${lowest('bs')} + halfCell);
+  // Beside a stored brick: what a stroke made lies in the stored bricks, so it is no nearer than the nearest of those
+  // around, and no nearer than the distance such a brick holds at its point nearest to here less the way there. (Held to
+  // the faces of its own brick only, the distance was a hair above 0 on every face of every brick beside the clay: Volume
+  // to Splats laid splats on all of them, B on bbops.live 29 Dec, dark slabs behind a figure at 2 pictures a second.)
+  // The 26 around, one texel each, in a count the compiler cannot see through, so the D3D compiler under WebGL2 does not
+  // write the loop out.
+  if (e.y < 1.5) {
+    var near: f32 = 1000000.0;
+    for (var j: i32 = 0; j < min(27, i32(U.view.x) + 27); j++) {
+      let nb: vec3i = b + vec3i(j % 3 - 1, (j / 3) % 3 - 1, j / 9 - 1);
+      if (j == 13 || min(nb.x, min(nb.y, nb.z)) < 0 || max(nb.x, max(nb.y, nb.z)) > ${B - 1}) { continue; }
+      let o: vec4f = ${ix}(nb, ${L.shown});
+      if (o.x < 0.5) { continue; }
+      let n0: vec3f = lo + vec3f(nb) * bs;
+      let away: f32 = length(p - clamp(p, n0, n0 + bs));
+      let l: vec3i = clamp(vec3i(round((p - n0) / bs * ${BRICK}.0)), vec3i(0), vec3i(${BRICK}));
+      near = min(near, max(away, abs(${sn}(i32(o.x + 0.5), l)) - length(p - (n0 + vec3f(l) * bs / ${BRICK}.0))));
+    }
+    // (held by the clay around, not by the faces of its own brick: those gave a dip a hair above 0 at every face of a brick
+    // beside the clay, and a Pose after it, which takes the distance down where it bends, showed them as chains of dark dots
+    // around the figure, B on bbops.live 29 Dec. Clay further out is at least as far as the outside of the 27 bricks.)
+    let f0: vec3f = lo + (vec3f(b) - vec3f(1.0)) * bs;
+    let f1: vec3f = lo + (vec3f(b) + vec3f(2.0)) * bs;
+    let beyond: f32 = max(min(${lowest('(p - f0)')}, ${lowest('(f1 - p)')}), 0.0);
+    if (near < 100000.0) { bound = max(min(near, beyond), e.w * ${lowest('bs')}) + halfCell; }
+  }
+  return vec4f(min(din, bound));`;
 }

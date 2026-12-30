@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The camera follows and shakes · bbops live library</title>
+<meta name="description" content="The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math keeps the view inside the room (30% each…">
+<link rel="canonical" href="https://bbops.live/library/recipe-the-camera-follows-and-shakes.html">
+<link rel="alternate" type="text/markdown" href="recipe-the-camera-follows-and-shakes.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The camera follows and shakes">
+<meta property="og:description" content="The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math keeps the view inside the room (30% each…">
+<meta property="og:url" content="https://bbops.live/library/recipe-the-camera-follows-and-shakes.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-the-camera-follows-and-shakes.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"The camera follows and shakes","item":"https://bbops.live/library/recipe-the-camera-follows-and-shakes.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-motion.html">Motion</a>, <a href="topic-charts-and-icons.html">Charts and icons</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>The camera follows and shakes</h1>
+<p class="lead">The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math keeps the view inside the room (30% each way at 1.6). Space shakes it: the Envelope is how hard, the sine how fast. For a Camera of points, wire the same into its sliders.</p>
+<figure class="live" data-graph="graphs/recipe-the-camera-follows-and-shakes.json">
+  <img src="pics/recipe-the-camera-follows-and-shakes.webp" alt="The camera follows and shakes" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=recipe%2FThe%20camera%20follows%20and%20shakes">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1180 633" style="width:max(100%, 732px)" role="img" aria-label="The graph: 12 nodes"><g class="wires"><path data-a="c" data-b="s" d="M212 305C252 305 242 323 282 323" stroke="#8FE08A"/><path data-a="c" data-b="s" d="M212 305C252 305 242 323 282 323" stroke="#8FE08A"/><path data-a="s" data-b="u" d="M454 323C494 323 484 242 524 242" stroke="#B8BEC9"/><path data-a="g" data-b="u" d="M212 160C368 160 368 242 524 242" stroke="#B8BEC9"/><path data-a="c" data-b="fx" d="M212 305C252 305 242 468 282 468" stroke="#8FE08A"/><path data-a="c" data-b="fy" d="M212 305C252 305 242 613 282 613" stroke="#8FE08A"/><path data-a="fx" data-b="mx" d="M454 468C494 468 484 387 524 387" stroke="#9a929c"/><path data-a="fy" data-b="my" d="M454 613C494 613 484 532 524 532" stroke="#9a929c"/><path data-a="k" data-b="v" d="M212 60C252 60 242 61 282 61" stroke="#8FE08A"/><path data-a="v" data-b="mx" d="M454 61C494 61 484 387 524 387" stroke="#8FE08A"/><path data-a="v" data-b="my" d="M454 61C494 61 484 532 524 532" stroke="#8FE08A"/><path data-a="mx" data-b="x" d="M696 387C736 387 726 387 766 387" stroke="#9a929c"/><path data-a="my" data-b="x" d="M696 532C736 532 726 387 766 387" stroke="#9a929c"/><path data-a="u" data-b="x" d="M696 242C736 242 726 387 766 387" stroke="#9a929c"/><path data-a="x" data-b="o" d="M938 387C978 387 968 420 1008 420" stroke="#9a929c"/></g><a href="controls.html"><g class="gn" data-id="c" transform="translate(40 285)"><title>Controls: Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Controls</text></g></a><a href="shape.html"><g class="gn" data-id="s" transform="translate(282 303)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="shape.html"><g class="gn" data-id="g" transform="translate(40 140)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="math.html"><g class="gn" data-id="u" transform="translate(524 222)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="timefilter.html"><g class="gn" data-id="fx" transform="translate(282 448)"><title>Time Filter: Smooths a picture or a number over time: every place follows what comes in with a delay.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Time Filter</text></g></a><a href="timefilter.html"><g class="gn" data-id="fy" transform="translate(282 593)"><title>Time Filter: Smooths a picture or a number over time: every place follows what comes in with a delay.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Time Filter</text></g></a><a href="key.html"><g class="gn" data-id="k" transform="translate(40 40)"><title>Key: One key of the keyboard.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Key</text></g></a><a href="envelope.html"><g class="gn" data-id="v" transform="translate(282 41)"><title>Envelope: Shapes the seconds since something happened into a pulse: it rises in &quot;attack&quot; seconds, stays for &quot;hold&quot;, and dies…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Envelope</text></g></a><a href="math.html"><g class="gn" data-id="mx" transform="translate(524 367)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="math.html"><g class="gn" data-id="my" transform="translate(524 512)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="transform.html"><g class="gn" data-id="x" transform="translate(766 367)"><title>Transform: Moves, turns and scales the input around the middle of the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Transform</text></g></a><g class="gn" data-id="o" transform="translate(1008 400)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="controls.html">Controls</a><span>Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side,…</span></li><li><a href="shape.html">Shape</a> <small>× 2</small><span>A circle, box, ring, line, polygon, star, cross or gear on the canvas.</span></li><li><a href="math.html">Math</a> <small>× 3</small><span>Combines two fields.</span></li><li><a href="timefilter.html">Time Filter</a> <small>× 2</small><span>Smooths a picture or a number over time: every place follows what comes in with a delay.</span></li><li><a href="key.html">Key</a><span>One key of the keyboard.</span></li><li><a href="envelope.html">Envelope</a><span>Shapes the seconds since something happened into a pulse: it rises in &quot;attack&quot; seconds, stays for &quot;hold&quot;, and dies away in &quot;release&quot;.</span></li><li><a href="transform.html">Transform</a><span>Moves, turns and scales the input around the middle of the canvas.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-the-camera-follows-and-shakes.json">graphs/recipe-the-camera-follows-and-shakes.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-the-camera-follows-and-shakes.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

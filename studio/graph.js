@@ -166,7 +166,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // Why a wire did not stay: a short word beside the mouse, for a few seconds.
   const refusal = el('div', { className: 'wiretip refuse', hidden: true });
   let refusalTimer = 0;
-  root.append(world, band, map, tip, refusal);
+  // A short card over the head of a node, after a moment: one sentence, a picture, the ports, "More" (nodeCard further down).
+  const card = el('div', { className: 'nodecard', hidden: true });
+  card.addEventListener('pointerdown', (e) => e.stopPropagation()); // (not a pan or a pick of the graph under it)
+  root.append(world, band, map, tip, refusal, card);
   document.body.append(menu); // the palette lies above everything
 
   const def = (id) => defOf(graph.nodes[id], library);
@@ -671,7 +674,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
           `${drag?.wire?.open === id ? ' offering' : ''}${idle.has(id) ? ' idle' : ''}${moving.has(id) && !idle.has(id) ? ' moving' : ''}${tall(d, n) ? ' pictured' : ''}${pictured.has(id) ? '' : ' blank'}${n.fold ? ' folded' : ''}${wrongClass(id)}${load && load.share[id] > 0 ? ' heated' : ''}`,
         style: `left:${n.x}px;top:${n.y}px;width:${W}px;height:${height(d, n)}px;--name:${far ? nameSize(d.title, height(d, n) * (net ? 0.66 : 1)) : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1)}px` + (load && load.share[id] > 0 ? `;--heat:${(load.share[id] / load.max).toFixed(3)}` : ''),
       }, head, inner);
-      head.title = d.help + (holdsView(id) ? '\nThe display flag is on a node inside.' : '');
+      if (holdsView(id)) head.title = 'The display flag is on a node inside.'; // (what the node does: the card, nodeCard)
       if (typeof n.why === 'string' && n.why && !far) node.append(el('p', { className: 'why' + (n.whyBy === 'person' ? ' asked' : ''), textContent: n.why, title: n.whyBy === 'person' ? 'Your sentence for this node: an agent reads it as what this node should do' : 'What this node does and why' })); // (text, never HTML)
       if (beyondNode(n)) {
         node.classList.add('beyond');
@@ -1966,8 +1969,52 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (key !== carriedKey) { carriedKey = key; carriedAt = import('../runtime/src/graph/compile.js').then((m) => m.compileGraph(structuredClone(g)).carried).catch(() => null); }
     return carriedAt;
   }
+  // Over the head of a node, after 0.6 s: what it does in one sentence, its picture of the library, its inputs and
+  // outputs with their types, and "More" (or F1) for its page in the library, where the whole text is. The card can be
+  // reached with the mouse; a press anywhere else, a drag or a wire takes it away.
+  let cardId = null, cardWait = 0, cardGone = 0;
+  const CARD_WAIT = 600;
+  function hideCard() { clearTimeout(cardWait); clearTimeout(cardGone); cardWait = cardGone = 0; cardId = null; card.hidden = true; }
+  function nodeCard(e) {
+    if (e.target.closest?.('.nodecard')) { clearTimeout(cardGone); cardGone = 0; return; }
+    const head = e.target.closest?.('.node > header'), id = head && !e.target.closest('.flag, button') ? head.parentElement.dataset.id : null;
+    if (id && id === cardId) { clearTimeout(cardGone); cardGone = 0; return; }
+    if (!id) { clearTimeout(cardWait); cardWait = 0; if (!card.hidden && !cardGone) cardGone = setTimeout(hideCard, 250); if (card.hidden) cardId = null; return; }
+    hideCard(); cardId = id;
+    cardWait = setTimeout(() => showCard(id, head), CARD_WAIT);
+  }
+  function showCard(id, head) {
+    const n = graph.nodes[id], d = def(id);
+    if (!n || !d || drag || !head.isConnected) { hideCard(); return; }
+    const first = (d.help || '').split(/(?<=[.!?])\s/)[0], line = first.length > 180 ? first.slice(0, 177).replace(/\s\S*$/, '') + '…' : first;
+    const type = (p) => (!types ? p.type || '' : p.type && p.type !== 'any' && !(p.takes && takesIt(p.takes, types.into(id, p.name)?.type)) ? p.type : types.into(id, p.name)?.type || p.type || '');
+    const port = (name, t) => el('span', { className: 'cport' + (t ? ' t-' + t : '') }, el('i'), name, t ? el('small', { textContent: ' ' + t }) : '');
+    const inputs = ins(d, n, true).filter((p) => !p.plus).map((p) => port((p.param && d.params[p.param]?.label) || p.param || p.name, type(p)));
+    const outputs = outs(d, n).filter((o) => o !== PLUS).map((o) => port(outName(n, o), types?.out(id, o)?.type || ''));
+    const src = tools.picture?.(n.type) || '';
+    const more = tools.help ? el('button', { type: 'button', className: 'cmore', textContent: 'More', title: 'The page of this node in the library: the whole text, its inputs and parameters (F1)', onclick: () => { hideCard(); tools.help(id); } }) : '';
+    card.replaceChildren(
+      el('div', { className: 'chead' }, el('b', { textContent: n.title && n.title !== d.title ? n.title : d.title }), el('small', { textContent: (n.title && n.title !== d.title ? d.title + ' · ' : '') + d.group })),
+      el('div', { className: 'cbody' }, ...(src ? [el('img', { src, alt: '' })] : []), el('p', { textContent: line })),
+      ...[['in', inputs], ['out', outputs]].filter(([, l]) => l.length).map(([side, l]) => el('div', { className: 'cports' }, el('span', { className: 'cside', textContent: side }), ...l)),
+      el('div', { className: 'cfoot' }, d.key ? el('kbd', { textContent: d.key }) : '', el('span', { className: 'grow' }), more));
+    card.hidden = false;
+    const r = root.getBoundingClientRect(), h = head.getBoundingClientRect(), w = card.offsetWidth, ch = card.offsetHeight;
+    const below = h.bottom - r.top + 4, x = Math.max(4, Math.min(h.left - r.left, r.width - w - 4));
+    card.style.left = x + 'px';
+    card.style.top = (below + ch > r.height - 4 ? Math.max(4, h.top - r.top - ch - 4) : below) + 'px';
+  }
+  root.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.nodecard')) hideCard(); }, true);
+  root.addEventListener('wheel', hideCard, { passive: true });
+  root.addEventListener('pointerleave', () => { clearTimeout(cardWait); cardWait = 0; if (!card.hidden) { clearTimeout(cardGone); cardGone = setTimeout(hideCard, 250); } else cardId = null; });
+  document.addEventListener('keydown', (e) => {
+    if (card.hidden || !cardId) return;
+    if (e.key === 'F1' && tools.help) { e.preventDefault(); e.stopPropagation(); const id = cardId; hideCard(); tools.help(id); } else if (e.key === 'Escape') hideCard();
+  }, true);
+
   // Over a wire: what flows through it, with the picture of where it comes from.
   function hover(e) {
+    nodeCard(e);
     const hit = e.target.closest?.('.hit'), w = hit && graph.wires[+hit.dataset.wire], on = e.target.closest?.('.node')?.dataset.id;
     light(w ? { wire: w } : on ? { id: on } : null);
     const port = e.target.closest?.('.port.out:not(.plus)');
@@ -2262,7 +2309,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     addPose() { if (here.locked || here.owner?.kind !== 'model') return null; const had = Object.keys(graph.nodes).length, id = edit.addPose(here); if (id && Object.keys(graph.nodes).length !== had) changed(true); return id; },
     addClay() { const done = edit.addClay(here); if (done) changed(true); return done; },
     // A behaviour of a pin of a Model (behave.js: addBehaviour, pullKeys, removeBehaviour), as one step back undoes it.
-    behave(name, ...args) { if (here.locked || here.owner?.kind !== 'model' || !['addBehaviour', 'pullKeys', 'removeBehaviour'].includes(name)) return null; const done = behave[name](here, ...args); if (done) changed(true); return done; },
+    behave(name, ...args) { if (here.locked || here.owner?.kind !== 'model' || !['addBehaviour', 'pullKeys', 'removeBehaviour', 'removePin'].includes(name)) return null; const done = behave[name](here, ...args); if (done) changed(true); return done; },
     // Every node of the whole graph that takes a field at the middle where it could per pixel: read it per pixel (one step back undoes it).
     fieldsPerPixel() { const ids = edit.fieldsPerPixel(edit.levelOf(whole, [], library)); if (ids.length) changed(true); return ids; },
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).

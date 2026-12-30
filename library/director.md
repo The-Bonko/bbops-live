@@ -35,6 +35,10 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - ahead = "next" (one of next | asked): "next" builds the comps of the states one cue away before the first picture, so a cue never waits for them. "asked" builds only the state it starts in, and the others when a cue goes there (the first picture comes sooner; a cue to a heavy comp then waits for it). For a page with many heavy states
 
 ## Used in
+- recipe "A game round"
 - example "Director: hover and click the button, it opens and springs back (a small state machine)"
 - example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
+- example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"
+- example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
+- example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
 - example "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them"

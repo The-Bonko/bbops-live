@@ -66,7 +66,7 @@ ${PLACE}  let soft: vec3f = ${sky()} * ${c.u('ambient')};
   var got: vec3f = vec3f(0.0);
   var far: f32 = 0.0;
   for (var j: i32 = 0; j < turns; j++) {
-    var t: f32 = 0.0;
+${rays.kit.triFirst().replace(/^(?=.)/gm, '  ')}    var t: f32 = 0.0;
     var hit: bool = false;
     for (var s: i32 = 0; s < many; s++) {
       let gap: f32 = ${sdf('o + d * t')};
@@ -74,17 +74,17 @@ ${PLACE}  let soft: vec3f = ${sky()} * ${c.u('ambient')};
       t = t + gap;
       if (t > ${reach}) { break; }
     }
-    if (!hit) {
+${rays.kit.triAfter().replace(/^(?=.)/gm, '  ')}    if (!hit) {
       if (j > 0) { got = got + left * ${softWay('d')}; }
       break;
     }
     let place: vec3f = o + d * t;
-    let face: vec3f = ${skin()}(p, place);
+    let face: vec3f = ${rays.kit.triFace('place')};
     let at: vec3f = ${toView()}(p, vec4f(place, 1.0));
     let n: vec3f = ${toView()}(p, vec4f(face, 0.0));
     var see: vec3f = n;
     var rough: f32 = 1.0;
-    if (j == 0 && sharp) { see = ${toView()}(p, vec4f(-d, 0.0)); rough = ${c.u('rough')}; }
+    if (j == 0 && sharp) { see = ${toView()}(p, vec4f(-d, 0.0)); rough = ${rays.kit.triRough('place') ?? c.u('rough')}; }
     let lamps: Lit = ${lit}(p, at, n, see, rough);
     let alb: vec3f = ${hue('place')};
     if (j > 0) {
@@ -343,7 +343,7 @@ ${PLACE}  var sum: vec4f = vec4f(0.0);
   return ${hue('place')} * sum / f32(paths);` : `${MANY}${PLACE}  let much: f32 = ${c.has('bounce') ? `max(${c.u('bounce')}, 0.0)` : '0.0'};
   if (much <= 0.0) { return vec3f(0.0); }
   let soft: vec3f = ${sky()} * ${c.u('ambient')};
-  var t: f32 = 0.0;
+${rays.kit.triFirst()}  var t: f32 = 0.0;
   var hit: bool = false;
   for (var s: i32 = 0; s < many; s++) {
     let gap: f32 = ${sdf('o + d * t')};
@@ -351,9 +351,9 @@ ${PLACE}  var sum: vec4f = vec4f(0.0);
     t = t + gap;
     if (t > ${reach}) { break; }
   }
-  if (!hit) { return vec3f(0.0); }
+${rays.kit.triAfter()}  if (!hit) { return vec3f(0.0); }
   let place: vec3f = o + d * t;
-  let face: vec3f = ${skin()}(p, place);
+  let face: vec3f = ${rays.kit.triFace('place')};
   let begin: vec3f = place + face * 1.5;
   var sum: vec3f = vec3f(0.0);
   for (var k: i32 = 0; k < paths; k++) {

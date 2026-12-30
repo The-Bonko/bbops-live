@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restart, a utility node · bbops live library</title>
+<meta name="description" content="Starts the whole work again from its first step when &quot;source&quot; fires (a click on a Button, a cue of a Director, an Event).">
+<link rel="canonical" href="https://bbops.live/library/restart.html">
+<link rel="alternate" type="text/markdown" href="restart.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Restart, a utility node">
+<meta property="og:description" content="Starts the whole work again from its first step when &quot;source&quot; fires (a click on a Button, a cue of a Director, an Event).">
+<meta property="og:url" content="https://bbops.live/library/restart.html">
+<meta property="og:image" content="https://bbops.live/library/share/restart.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Restart, a utility node","item":"https://bbops.live/library/restart.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Utility node · <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Restart</h1>
+<p class="lead">Starts the whole work again from its first step when <code>source</code> fires (a click on a Button, a cue of a Director, an Event). Everything with memory goes back to step 0: points, blocks, simulations, Counters, Follows, Directors and Events, and every value of the project goes back to its start value. A value of the project with <code>keep</code> keeps what it is now, as after a reload: a highscore stays. The step is fixed, so for the same input the round after a restart is the same round. It acts only while the work plays live: not in a render, not while a take is recorded. In scene logic it is a <code>decide</code> that ends everything; wire the age of an Idle Pointer or a Director into it for a screen that starts again by itself.</p>
+<figure class="live" data-graph="graphs/restart.json">
+  <img src="pics/restart.webp" alt="A game round: a recipe with Restart" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=recipe%2FA%20game%20round">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-game-round.html">A game round</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>event</b> <small>any</small><span>the event that starts everything again: an age that falls back to 0 (a click), or a level with mode <code>level</code></span></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>event</code></td><td><code>event</code> <code>level</code></td><td><code>event</code>: every click on <code>source</code> starts again. <code>level</code>: when the number on <code>source</code> rises past 0.5</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A game round"><a href="recipe-a-game-round.html" title="A game round"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M7 15h10"/></svg></i><img src="pics/recipe-a-game-round.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>A game round</b><small>The Director has three states: space goes from start to play, 20 seconds later it is the…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/paintwall"><a href="example-paintwall.html" title="A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/example-paintwall.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Paint the wall</b><small>Paint 80% of the wall in 20 seconds, then click to play again; the best stays</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sparks"><a href="example-sparks.html" title="A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-sparks.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Catch the sparks</b><small>Catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops</small></a></li><li class="tile" style="--c:#08090B" data-id="example/dodge"><a href="example-dodge.html" title="A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/example-dodge.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Dodge</b><small>Run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a> <a href="gridroute.html">Grid Route</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="restart.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

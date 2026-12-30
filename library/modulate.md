@@ -32,6 +32,9 @@ A number that moves by a rule, between "from" and "to": choose what it listens t
 - release = 0.8 (0 to 10): seconds to come back
 - smooth = 0.3 (0.05 to 5): about how many seconds it takes to get there
 - bounce = 0 (0 to 1): 0 arrives without swinging, 1 swings for a long time
+- cumulative = "off" (one of off | on): on: each round starts where the last one ended, so it goes on: from "from" to "to", then on by as much again, and again. Ping-pong goes on forward instead of back, eased in every round. Loop goes straight on. Steps: the last place of a round is the first of the next. Wander and Random drift forward, on average by "to" minus "from" in a round. Count hits goes on counting instead of starting again
+- ends = "never" (one of never | stop | wrap): for "cumulative": never: on and on. stop: it stays at "at". wrap: after "at" it goes back by that much, so an angle stays within one turn
+- at = 360 (-100000 to 100000): stop: the number where it stops. wrap: how far it goes from "from" before it begins again at "from" (360 for a whole turn)
 - window = "off" (one of off | on): on: it only listens between "opens" and "closes", in seconds on the clock. What began in there finishes
 - opens = 0 (0 to 3600): the second from which it listens
 - closes = 4 (0 to 3600): the second at which it stops listening

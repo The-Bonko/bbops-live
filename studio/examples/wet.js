@@ -168,6 +168,7 @@ export const EXAMPLES = {
         n2: { type: 'fluid3d', x: 300, y: 80, params: { cohesion: 0.3, resolution: '64', width: 130, height: 90, depth: 130, calm: 1.3, viscosity: 1 } },
         c1: { type: 'cameraview', x: 300, y: 620, params: { turn: 16, tilt: -22, distance: 380, fog: 0, zoom: 0.88 } },
         l1: { type: 'lightsrc', x: 560, y: 720, params: { x: 22, y: 5, height: 80, radius: 240, colour: [1.0, 0.97, 0.9], intensity: 2.2 } },
+        c1: { type: 'cameraview', x: 40, y: 560, why: 'From a little above, so the puddle and its veins show', params: { turn: 15, tilt: -24, distance: 340, fog: 0 } },
         n3: { type: 'fluidsurface', x: 560, y: 80, params: { smooth: 28, size: 1.9, join: 50, close: 40, reach: 1100, clear: 0.97, refraction: 40, haze: 0, gloss: 0.6, fresnel: 1.5 } },
         n4: { type: 'volumesurface', x: 560, y: 400 },
         gr: { type: 'shape3d', x: 40, y: 560, params: { shape: 'box', y: 93, width: 4000, height: 4, depth: 4000, colour: [0.231, 0.357, 1] } },
@@ -209,9 +210,10 @@ export const EXAMPLES = {
           wires: [w('cup', 'out', 'cupview', 'volume'), w('in', 'camera', 'cupview', 'camera'),
             w('cupview', 'surface', 'glass', 'surface'), w('cup', 'out', 'out', 'world'), w('glass', 'surface', 'out', 'glass'), ...GLASS_GRAB.wires],
         } },
-        n2: { type: 'fluid3d', x: 560, y: 80, params: { cohesion: 0.4, resolution: '64', width: 68, height: 120, depth: 68 } },
+        n2: { type: 'fluid3d', x: 560, y: 80, params: { cohesion: 0.6, resolution: '64', width: 90, height: 70, depth: 60 } },
         c1: { type: 'cameraview', x: 40, y: 620, params: { turn: 15, tilt: -18, distance: 340, fog: 0 } },
         b1: { type: 'colour', x: 820, y: 460, params: { colour: [0.925, 0.886, 0.922] } },
+        c1: { type: 'cameraview', x: 40, y: 560, why: 'From a little above, so the puddle and its veins show', params: { turn: 15, tilt: -24, distance: 340, fog: 0 } },
         n3: { type: 'fluidsurface', x: 820, y: 80, params: { smooth: 26, reach: 200, clear: 0.2, close: 0 } },
         n4: { type: 'shade', x: 1080, y: 240, params: { environment: [0.95, 0.92, 0.97], ambient: 0.5, edges: 'smooth' } },
         thick: { type: 'kernel', x: 1080, y: 520, params: { code: LENS_HEAT([0.8, 0.76, 0.8], [1, 0.36, 0.2], [0.03, 0.035, 0.045]), k1: 0.5 } },
@@ -256,6 +258,7 @@ export const EXAMPLES = {
         n2: { type: 'fluid3d', x: 1080, y: 80, params: { cohesion: 0.4, resolution: '64', width: 68, height: 120, depth: 68, colors: 'mix', mix: 0.1, rest: 0, number: 'material' } },
         c1: { type: 'cameraview', x: 40, y: 620, params: { turn: 15, tilt: -18, distance: 340, fog: 0 } },
         b1: { type: 'colour', x: 1340, y: 620, params: { colour: [0.925, 0.886, 0.922] } },
+        c1: { type: 'cameraview', x: 40, y: 560, why: 'From a little above, so the puddle and its veins show', params: { turn: 15, tilt: -24, distance: 340, fog: 0 } },
         n3: { type: 'fluidsurface', x: 1340, y: 80, params: { smooth: 26, close: 0, gloss: 0.15, fresnel: 0.1, material: 'material' } },
         su: { type: 'surface', x: 1600, y: 80, title: 'pearl', params: { film: 0.55, rough: 0.08, gloss: 3, fresnel: 1.6 } },
         n4: { type: 'shade', x: 1860, y: 240, params: { environment: [0.95, 0.92, 0.97], ambient: 0.5, edges: 'smooth' } },
@@ -271,6 +274,65 @@ export const EXAMPLES = {
       { at: 'n2', text: '"colors: mix" lets points that meet share their colour, and the number in "number" with it. "mix" is how fast; "rest" 0 keeps the streaks once it lies still.' },
       { at: 'n3', text: 'Its output "material" is that number over the skin: black is paint, white is pearl. Display it to see where the two have mixed.' },
       { at: 'su', text: 'The look of the pearl: a thin film that turns through the rainbow, and a hard shine. Its "look mask" says where it counts; elsewhere the fluid keeps the look of the Fluid Surface. Try "metal" or "clear" here.' },
+    ],
+  },
+  marbledpour: {
+    title: 'Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender',
+    short: 'Marbled pour', added: '2026-12-29',
+    ledger: { technique: 'a texture that flows with the fluid', ground: 'lavender', composition: 'a word that falls into a puddle', motion: 'pour', input: 'none' },
+    // A texture on a fluid that goes where the fluid goes: every point of the word reads a Noise once, at its home, and is
+    // ink or lime by it (Point Style). The Fluid 3D keeps the colour of every point ("colors: keep"), so as the word
+    // falls, spreads and folds, the veins are stretched and folded with it. A Map would hold the pattern still in the
+    // world while the fluid ran through it.
+    graph: {
+      format: 2, detail: 'fine', duration: 10, ground: '#ece2eb',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, why: 'The word the fluid is made of', params: { text: 'FLOW', font: 'Anybody, system-ui, sans-serif', size: 15, weight: 800, y: 12, letters: 'never' } },
+        n1: { type: 'scatter', x: 300, y: 80, why: 'Points in the letters, a thick slab of them', params: { count: 48000, depth: 44, size: 7, colour: [0.075, 0.08, 0.09] } },
+        veins: { type: 'noise', version: 2, x: 300, y: 300, why: 'The pattern: read once by every point, where it was made', params: { seed: 3, scale: 34 } },
+        ps: { type: 'pointstyle', x: 560, y: 80, why: 'Lime where the Noise is high, ink elsewhere, with no colours between', params: { readat: 'home', low: 0.5, high: 0.56, tint: 1, colour: [0.867, 1, 0.459], colourway: 'switch' } },
+        n2: { type: 'fluid3d', x: 820, y: 80, why: 'The fluid; every point keeps its colour as it flows', params: { cohesion: 0.6, resolution: '64', width: 90, height: 70, depth: 60 } },
+        c1: { type: 'cameraview', x: 40, y: 560, why: 'From a little above, so the puddle and its veins show', params: { turn: 15, tilt: -24, distance: 340, fog: 0 } },
+        n3: { type: 'fluidsurface', x: 1080, y: 80, why: 'One skin over the points, in their colours', params: { smooth: 22, close: 0, gloss: 0.6, fresnel: 0.2 } },
+        n4: { type: 'shade', x: 1340, y: 240, why: 'Soft light from the lavender room', params: { environment: [0.95, 0.92, 0.97], ambient: 0.55, edges: 'smooth' } },
+        n5: { type: 'output', x: 1600, y: 240 },
+      },
+      wires: [w('t1', 'out', 'n1', 'mask'), w('n1', 'out', 'ps', 'points'), w('veins', 'out', 'ps', 'drive'), w('ps', 'out', 'n2', 'source'),
+        w('n2', 'out', 'n3', 'points'), w('c1', 'out', 'n3', 'camera'), w('n3', 'surface', 'n4', 'surface'), w('n4', 'out', 'n5', 'source')],
+      style: { colours: { ground: '#ece2eb', text: '#08090b', accent: '#ddff75' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'normal' } } },
+    },
+    tips: [
+      { at: 'ps', text: 'Every point reads the Noise once, at its home ("read at: home"), and turns lime above 0.5. Any picture can go into "mask" instead: Stripes, a Checkerboard, a photo through a Levels.' },
+      { at: 'n2', text: '"colors: keep": a point never changes its colour, so the pattern is carried, stretched and folded with the fluid. "mix" would blur the veins as it stirs.' },
+      { at: 'veins', text: 'Larger "scale" gives fewer, wider veins. Since the points read it only once, a moving Noise changes nothing after the start.' },
+    ],
+  },
+  pouredphoto: {
+    title: 'Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender',
+    short: 'Poured photo', added: '2026-12-29',
+    ledger: { technique: 'a picture that flows with the fluid', ground: 'lavender', composition: 'a sheet that sags on the floor', motion: 'pour', input: 'none' },
+    // A real picture on a fluid: the Fluid Surface takes the photo into "picture". Every point shows it where the point
+    // was made (its home); the Fluid 3D keeps that home as it flows, and the skin carries it from pixel to pixel, so the
+    // photo stays sharp where the liquid is not stretched and folds where it is.
+    graph: {
+      format: 2, detail: 'fine', duration: 10, ground: '#ece2eb',
+      nodes: {
+        sl: { type: 'shape', version: 2, x: 40, y: 80, why: 'The sheet the fluid starts as', params: { shape: 'box', x: 50, y: 75, width: 62, height: 46 } },
+        n1: { type: 'scatter', x: 300, y: 80, why: 'Points in the sheet, a thin layer of them', params: { count: 60000, depth: 8, size: 7, colour: [0.9, 0.9, 0.9] } },
+        ph: { type: 'image', x: 300, y: 300, why: 'The photo, laid over the sheet where it starts', params: { src: 'photos/heron.webp', fit: 'contain', y: 75, scale: 0.46 } },
+        n2: { type: 'fluid3d', x: 560, y: 80, why: 'The fluid; every point keeps the place where it was made', params: { cohesion: 0.6, viscosity: 80, substeps: 6, gravity: 400, resolution: '64', width: 100, height: 100, depth: 14 } },
+        n3: { type: 'fluidsurface', x: 820, y: 80, why: 'One skin over the points, with the photo read at their homes', params: { smooth: 22, close: 0, gloss: 0.6, fresnel: 0.2 } },
+        n4: { type: 'shade', x: 1080, y: 240, why: 'Soft light from the lavender room', params: { environment: [0.95, 0.92, 0.97], ambient: 0.55, edges: 'smooth' } },
+        n5: { type: 'output', x: 1340, y: 240 },
+      },
+      wires: [w('sl', 'out', 'n1', 'mask'), w('n1', 'out', 'n2', 'source'), w('n2', 'out', 'n3', 'points'), w('ph', 'out', 'n3', 'picture'),
+        w('n3', 'surface', 'n4', 'surface'), w('n4', 'out', 'n5', 'source')],
+      style: { colours: { ground: '#ece2eb', text: '#08090b', accent: '#ddff75' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'normal' } } },
+    },
+    tips: [
+      { at: 'n3', text: 'A picture in "picture" is read where each point was made: lay the Image over the place the fluid starts (here the sheet), and it pours with it.' },
+      { at: 'ph', text: 'Any picture will do: a photo, a logo, a Noise. Transparent parts of it come out dark: put it over a colour with a Blend first.' },
+      { at: 'n2', text: 'A thick fluid ("viscosity" 80, honey is 100) sags slowly, so the photo stays readable as it runs; water (0) splashes it apart at once.' },
     ],
   },
   paintbox: {

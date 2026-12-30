@@ -20,6 +20,9 @@ const KEYSETS = {
   'arrows and wasd': { l: ['left', 'a'], r: ['right', 'd'], u: ['up', 'w'], d: ['down', 's'], j: ['up', 'w', 'space'] },
   arrows: { l: ['left'], r: ['right'], u: ['up'], d: ['down'], j: ['up', 'space'] },
   wasd: { l: ['a'], r: ['d'], u: ['w'], d: ['s'], j: ['w', 'space'] },
+  // Two players on one keyboard (and two game pads, core/input.js): each jumps with its own up key, not with space.
+  'player 1 (wasd)': { l: ['a'], r: ['d'], u: ['w'], d: ['s'], j: ['w'] },
+  'player 2 (arrows)': { l: ['left'], r: ['right'], u: ['up'], d: ['down'], j: ['up'] },
 };
 const any = (list) => list.map(bit).reduce((a, b) => `max(${a}, ${b})`);
 
@@ -82,6 +85,7 @@ export const controlsNode = {
   help: 'Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side, jumps. ' +
     '"x" and "y" are where it is, in % of the canvas, as the x and y of a Shape: wire them there, into a Camera, a Transform or the "place" of a Button (a trigger area). "pos" is the same from 0 to 1, as the "pos" of a Pointer. ' +
     '"as: side" is a platform game: left and right steer, gravity pulls it down to "floor", and up, W, space, a drag up or an event into "jump" makes it jump, only from the floor. "as: top" is seen from above: four ways, no gravity. ' +
+    'A game pad steers as the keys do (its stick or cross, the A button jumps), and two Controls with "player 1" and "player 2" are two players on one keyboard or two pads. A Tilt in "steer" rolls it by tilting a phone. ' +
     'It remembers where it is, so it plays from the start. The canvas must have the focus for keys: in the studio switch on Play (M) and click the canvas.',
   uses: ['a mini game on a campaign page: steer a ball over the floor and jump onto a goal', 'walk a camera or a light through a scene with the arrow keys in a museum screen'],
   in: [
@@ -91,7 +95,7 @@ export const controlsNode = {
   types: { x: 'value', y: 'value', pos: 'vector', speed: 'value', ground: 'value', jumped: { type: 'value', label: 'event' } },
   params: {
     as: { v: 'side', choice: ['side', 'top'], help: '"side": a platform game, with gravity and a jump. "top": seen from above, four ways and no gravity' },
-    keys: { v: 'arrows and wasd', choice: Object.keys(KEYSETS), help: 'which keys steer. The jump is up, W or space' },
+    keys: { v: 'arrows and wasd', choice: Object.keys(KEYSETS), help: 'which keys steer. The jump is up, W or space. "player 1 (wasd)" and "player 2 (arrows)" are two players on one keyboard, each jumping with its own up key. A game pad steers too: the first as W A S D (its A button is space), the second as the arrows' },
     touch: { v: 'stick', choice: ['stick', 'off'], help: '"stick": a press anywhere and a drag from there steers, as a stick on a game pad; a drag up jumps. Also with the mouse' },
     speed: { v: 40, min: 0, max: 400, soft: [5, 120], help: 'the top speed, in % of the canvas a second' },
     grip: { v: 0.15, min: 0.01, max: 3, help: 'about how many seconds it takes to get to the top speed' },

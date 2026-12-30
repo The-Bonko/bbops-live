@@ -99,7 +99,7 @@ export const GENERATE = {
     fresh: { font: HOUSE.font, colour: HOUSE.ink }, // ink: a new project has the light ground of the house (ground.js)
     help: 'Real text on the canvas: drawn by the browser, so sharp at every size. "out" is the shape of its letters, to build effects on; "ink" is the same letters in the colour of the text, clear around them. ' +
       'The real letters lie on top of the picture as long as their shape reaches it in place. When every way to the picture goes through a node that moves or smears it (a Blur, a Warp, a Trail), ' +
-      'the letters are left to the picture, so the effect is what you see. "letters" overrules that. A graph can hold three Text nodes for now, and more that only give points. ' +
+      'the letters are left to the picture, so the effect is what you see. "letters" overrules that. A graph can hold twelve Text nodes whose letters are drawn, and more that only give points. ' +
       '"points" gives one point in the middle of every letter (or word, or line: see "per"), in reading order, with half the font size as its size and the colour of the text. Every node for points works on them. ' +
       'Beside each point stand "word" and "line" (which one it is in, the first is 0), "place" (0 for the first letter of its line, 1 for the last, counted in letters) and "advance" (its width in pixels): a Point Style or an Adjust node reads them by name. In a block, set "number" of the Points Begin to "as source". ' +
       'A part in a colour of its own: [#ddff75]●[/] (a hex colour, closed by [/]), as the dot behind a name; the words stay the same, only that part has the other colour (on the real letters on the page). ' +
@@ -163,13 +163,13 @@ export const GENERATE = {
       return `  if (i >= u32(max(${c.u('n')}, 0.0) + 0.5)) { return vec4f(0.0); }
   return ${g}Raw(vec2i(i32(i % 256u), i32(i / 256u) * 3 + 2));`;
     }, place: (c) => `  return ${c.letters()}Raw(vec2i(i32(i % 256u), i32(i / 256u) * 3));` },
-    out: { out: (c) => { c.read('text'); return `  return vec4f(textAt(p).${c.channel()});`; },
+    out: { out: (c) => `  return vec4f(${c.textAt()});`,
       // The letters in the colour of the text, clear around them: to lay over a picture with a Blend, or to put under a Water Surface.
       // (The colour lives on the page, and in the kernels too while this output is read: compile.js inKernel.)
       // (A small picture of a node that nothing reads has the colour written in.)
-      ink: (c) => { c.read('text'); const k = c.choice('colour');
+      ink: (c) => { const k = c.choice('colour');
         const col = c.asked('ink') ? c.u('colour') : `vec3f(${(Array.isArray(k) ? k : [1, 1, 1]).map((v) => (+v).toFixed(4)).join(', ')})`;
-        return `  let m: f32 = textAt(p).${c.channel()};
+        return `  let m: f32 = ${c.textAt()};
   return vec4f(${col} * m, m);`; },
       points: (c) => {
       const g = c.letters();
@@ -183,7 +183,7 @@ export const GENERATE = {
   image: {
     group: 'Generate', title: 'Image', gizmo: { kind: 'image' },
     help: 'A picture as input: a file you choose, or an address. It keeps its own sharpness, whatever the quality. ' +
-      '"cover" fills the canvas, "contain" shows all of it, "stretch" ignores its proportions. "mask" is where the picture is. A graph can hold one Image node for now.',
+      '"cover" fills the canvas, "contain" shows all of it, "stretch" ignores its proportions. "mask" is where the picture is. "repeat" lays it again and again past its edges, for a texture: wired into a Map, the picture then covers a surface of any size. A graph can hold more than one Image (a colour, a normal map and a roughness of one material), each a picture of its own.',
     types: { out: 'color', mask: { type: 'mono', label: 'mask' } },
     params: {
       src: { v: '', text: true, file: 'image/*', asset: true, help: 'the address of a picture, or choose a file' },
@@ -191,6 +191,7 @@ export const GENERATE = {
       x: { v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
       y: { v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
       scale: { v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
+      repeat: { v: 'off', choice: ['off', 'tile', 'mirror'], help: 'past the edges of the picture: nothing ("off"), the picture again ("tile", for a picture made to tile), or the picture again with every other one turned over ("mirror": any picture then runs on without a seam). Not in a block of a Layout' },
       ...inBlock({ tab: undefined }),
       iw: { v: 1, hidden: true }, ih: { v: 1, hidden: true }, // the size of the picture, filled in when it has loaded
     },

@@ -34,13 +34,16 @@ export function bakePaint(text) {
 export const paintColour = (g, base) => `  let base: vec3f = ${base};
   var col: vec3f = base;
   let un: vec3f = q / max(h, vec3f(0.0001));
+  // (a dab is round on the part itself: its distance is measured in the part's own size, and its radius in the mean of it)
+  let hh: vec3f = max(h, vec3f(0.0001));
+  let mh: f32 = (hh.x + hh.y + hh.z) / 3.0;
   for (var i: i32 = 0; i < ${PAINT_N}; i++) {
     let a: vec4f = ${g}Raw(vec2i(i, 0));
     if (a.w <= 0.0) { break; }
     let b: vec4f = ${g}Raw(vec2i(i, 1));
     let rub: bool = b.w >= 2.0;
     let soft: f32 = max(select(b.w, b.w - 2.0, rub), 0.02);
-    let k: f32 = 1.0 - smoothstep(1.0 - soft, 1.0, length(un - a.xyz) / a.w);
+    let k: f32 = 1.0 - smoothstep(1.0 - soft, 1.0, length((un - a.xyz) * hh) / (a.w * mh));
     col = mix(col, select(b.xyz, base, rub), k);
   }
   return vec4f(col, 1.0);`;

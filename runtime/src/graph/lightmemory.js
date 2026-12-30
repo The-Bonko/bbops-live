@@ -934,8 +934,12 @@ export function resolveLampSum(graph, level = 'high') {
   if (!first) return graph;
   // The mean is taken of the picture as it leaves the graph, so everything after a Shade is in it, and a node in between
   // reads the Shade as it did.
-  for (const id of Object.keys(nodes)) {
-    const source = nodes[id].type === 'output' && !nodes[id].bypass && into(id, 'source');
+  // In the workspace of a Model (a Work Light, only in the copy the studio draws) the mean is taken in front of the Work
+  // Light: of the real light alone, so it sleeps with it and the backend can build it behind the first pictures (the
+  // mean that also held the Model Focus after it held the whole Shade in one kernel: 26 s under WebGL2 for the jar).
+  const work = Object.keys(nodes).find((id) => nodes[id].type === 'worklight' && !nodes[id].bypass && into(id, 'source'));
+  for (const id of work ? [work] : Object.keys(nodes)) {
+    const source = (work || (nodes[id].type === 'output' && !nodes[id].bypass)) && into(id, 'source');
     if (!source) continue;
     const whole = `${id}_whole`;
     out.nodes[whole] = { type: 'lightwhole', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };

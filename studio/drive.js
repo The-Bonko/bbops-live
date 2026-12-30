@@ -7,7 +7,7 @@
 
 import { token } from './tokens.js';
 import { aheadOf, exampleOf } from '../runtime/src/graph/ahead.js';
-import { MODULATE, SHAPES, SHAPE_NAMES, SOURCE_NAMES, clockOf, counts, driveAt, driveId, driveOf, everyOf, inSeconds, isMuted, paramOfDrive, setDrive, shapeOf, shifted, startExpression } from '../runtime/src/graph/modulate.js';
+import { MODULATE, SHAPES, SHAPE_NAMES, SOURCE_NAMES, clockOf, counts, driveAt, isCumulative, driveId, driveOf, everyOf, inSeconds, isMuted, paramOfDrive, setDrive, shapeOf, shifted, startExpression } from '../runtime/src/graph/modulate.js';
 import { channelName, channelsOf } from '../runtime/src/graph/conductor.js';
 import { EXPR_HELP, driveProblem } from '../runtime/src/graph/expr.js';
 import { trackOf } from '../runtime/src/graph/tracks.js';
@@ -124,6 +124,13 @@ export function createDrives(io) {
       set({ ...shifted(d, by), add: add.checked || undefined });
     };
     box.append(el('label', { className: 'dadd', title: 'On: it is added to the slider and its keys. Off: it takes their place' }, add, 'Add to the slider and its keys'));
+    // round after round, each starting where the last one ended
+    if (counts(d, 'cumulative')) {
+      const cum = el('input', { type: 'checkbox', checked: isCumulative(d) });
+      cum.onchange = () => set({ cumulative: cum.checked ? 'on' : undefined, ...(cum.checked && d.at === undefined && !ANGLE.test(k) ? { at: tidy(+paramOfDrive(d, 'to') + 3 * (+paramOfDrive(d, 'to') - +paramOfDrive(d, 'from'))) } : {}) });
+      box.append(el('label', { className: 'dadd dcumulative', title: MODULATE.cumulative.help }, cum, 'Cumulative'));
+      if (isCumulative(d)) box.append(row(seg({ never: 'On and on', stop: 'Stop', wrap: 'Wrap' }, paramOfDrive(d, 'ends'), (ends) => set({ ends: ends === 'never' ? undefined : ends }), MODULATE.ends.help)), ...numbers(['at']));
+    }
     // how fast, with a small picture of it
     const bpm = io.tempo(t.node);
     const tempo = clock && shape !== 'expression' ? seg({ every: 'Seconds', beats: 'Beats', fit: 'Fit in timeline' }, paramOfDrive(d, 'tempo'), (tempo) => {

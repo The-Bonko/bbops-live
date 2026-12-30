@@ -40,3 +40,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - recipe "Paint with the mouse"
+- recipe "How much is painted"
+- example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"

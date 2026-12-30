@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender · bbops live library</title>
+<meta name="description" content="Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender: an example made in bbops live, with Text, Scatter, Noise, Point Style.">
+<link rel="canonical" href="https://bbops.live/library/example-marbledpour.html">
+<link rel="alternate" type="text/markdown" href="example-marbledpour.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender">
+<meta property="og:description" content="Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender: an example made in bbops live, with Text, Scatter, Noise, Point Style.">
+<meta property="og:url" content="https://bbops.live/library/example-marbledpour.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-marbledpour.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender","item":"https://bbops.live/library/example-marbledpour.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender</h1>
+<p class="lead">A word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-marbledpour.json">
+  <img src="pics/example-marbledpour.webp" alt="Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=example%2Fmarbledpour">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Point Style</b> Every point reads the Noise once, at its home (&quot;read at: home&quot;), and turns lime above 0.5. Any picture can go into &quot;mask&quot; instead: Stripes, a Checkerboard, a photo through a Levels.</li><li><b>Fluid 3D</b> &quot;colors: keep&quot;: a point never changes its colour, so the pattern is carried, stretched and folded with the fluid. &quot;mix&quot; would blur the veins as it stirs.</li><li><b>Noise</b> Larger &quot;scale&quot; gives fewer, wider veins. Since the points read it only once, a moving Noise changes nothing after the start.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -89 1772 709" style="width:max(100%, 1099px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="t1" data-b="n1" d="M212 100C256 100 256 100 300 100" stroke="#B8BEC9"/><path data-a="n1" data-b="ps" d="M472 100C516 100 516 100 560 100" stroke="#F0D24F"/><path data-a="veins" data-b="ps" d="M472 320C516 320 516 100 560 100" stroke="#B8BEC9"/><path data-a="ps" data-b="n2" d="M732 100C776 100 776 100 820 100" stroke="#F0D24F"/><path data-a="n2" data-b="n3" d="M992 100C1036 100 1036 100 1080 100" stroke="#F0D24F"/><path data-a="c1" data-b="n3" d="M212 580C646 580 646 100 1080 100" stroke="#B9A3FF"/><path data-a="n3" data-b="n4" d="M1252 100C1296 100 1296 260 1340 260" stroke="#E8C9A0"/><path data-a="n4" data-b="n5" d="M1512 260C1556 260 1556 260 1600 260" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="t1" transform="translate(40 80)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="scatter.html"><g class="gn" data-id="n1" transform="translate(300 80)"><title>Scatter: Spreads points at random where the mask is: many where it is 1, none where it is 0.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Scatter</text></g></a><a href="noise.html"><g class="gn" data-id="veins" transform="translate(300 300)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="pointstyle.html"><g class="gn" data-id="ps" transform="translate(560 80)"><title>Point Style: Reads one number of every point and makes a look of it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Style</text></g></a><a href="fluid3d.html"><g class="gn" data-id="n2" transform="translate(820 80)"><title>Fluid 3D: Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Fluid 3D</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(40 560)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="fluidsurface.html"><g class="gn" data-id="n3" transform="translate(1080 80)"><title>Fluid Surface: Makes one liquid skin out of points: water, paint, goo.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Fluid Surface</text></g></a><a href="shade.html"><g class="gn" data-id="n4" transform="translate(1340 240)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="n5" transform="translate(1600 240)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(546 -69)"><path class="stem" d="M28 135 L28 149"/><rect width="200" height="135" rx="3"/><text x="10" y="22">Every point reads the Noise</text><text x="10" y="39">once, at its home (&quot;read at:</text><text x="10" y="56">home&quot;), and turns lime above</text><text x="10" y="73">0.5. Any picture can go into</text><text x="10" y="90">&quot;mask&quot; instead: Stripes, a</text><text x="10" y="107">Checkerboard, a photo through</text><text x="10" y="124">a Levels.</text></g><g class="note" transform="translate(806 -52)"><path class="stem" d="M28 118 L28 132"/><rect width="200" height="118" rx="3"/><text x="10" y="22">&quot;colors: keep&quot;: a point never</text><text x="10" y="39">changes its colour, so the</text><text x="10" y="56">pattern is carried, stretched</text><text x="10" y="73">and folded with the fluid.</text><text x="10" y="90">&quot;mix&quot; would blur the veins as</text><text x="10" y="107">it stirs.</text></g><g class="note" transform="translate(286 185)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">Larger &quot;scale&quot; gives fewer,</text><text x="10" y="39">wider veins. Since the points</text><text x="10" y="56">read it only once, a moving</text><text x="10" y="73">Noise changes nothing after</text><text x="10" y="90">the start.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="scatter.html">Scatter</a><span>Spreads points at random where the mask is: many where it is 1, none where it is 0.</span></li><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="pointstyle.html">Point Style</a><span>Reads one number of every point and makes a look of it.</span></li><li><a href="fluid3d.html">Fluid 3D</a><span>Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="fluidsurface.html">Fluid Surface</a><span>Makes one liquid skin out of points: water, paint, goo.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-marbledpour.json">graphs/example-marbledpour.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-marbledpour.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

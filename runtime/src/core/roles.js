@@ -8,6 +8,7 @@
 
 import { pane } from './pane.js';
 import { stretchWord } from '../graph/textfit.js';
+import { PER_LAYER } from './letterlayers.js';
 
 const LETTER_MIN_CELLS = 8; // text smaller than this many cells becomes a box
 const PAD = 3;              // CSS px of margin around obstacles
@@ -179,8 +180,17 @@ export function createMask() {
   const textCanvas = document.createElement('canvas'), fineCanvas = document.createElement('canvas');
   // part: [w, h] of the corner that is used, when that is not all of it: only that is wiped (and sent, by the caller).
   // reach: the letters as distances (compile.js FINE_TEXT_DISTANCE), that many texels each way.
-  function buildText(texts, cell, w, h, fine = false, part = null, reach = 0) {
-    const to = fine ? fineCanvas : textCanvas;
+  // The 4th Text and on are in pictures of their own, three a picture (letterlayers.js): canvasOf(fine, layer).
+  const more = [];
+  const canvasOf = (fine, layer = 0) => {
+    if (!layer) return fine ? fineCanvas : textCanvas;
+    more[layer] ||= { text: document.createElement('canvas'), fine: document.createElement('canvas') };
+    return fine ? more[layer].fine : more[layer].text;
+  };
+  // layer: which three Texts are drawn (0: channels 0 to 2, 1: 3 to 5, ...), each in the colour of its channel in there.
+  function buildText(all, cell, w, h, fine = false, part = null, reach = 0, layer = 0) {
+    const to = canvasOf(fine, layer);
+    const texts = layer || all.some((t) => t.channel >= PER_LAYER) ? all.filter((t) => Math.floor(t.channel / PER_LAYER) === layer).map((t) => ({ ...t, channel: t.channel % PER_LAYER })) : all;
     if (part) { if (to.width < part[0] || to.height < part[1]) { to.width = Math.max(to.width, part[0]); to.height = Math.max(to.height, part[1]); } }
     else if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
     const ctx = to.getContext('2d', { willReadFrequently: true });
@@ -218,7 +228,7 @@ export function createMask() {
     ctx.restore();
   }
 
-  return { canvas, build, textCanvas, fineCanvas, buildText, drawTexts, stats };
+  return { canvas, build, textCanvas, fineCanvas, canvasOf, buildText, drawTexts, stats };
 }
 
 // Is the page light or dark? Decides whether a feature draws as light or ink.

@@ -212,10 +212,13 @@ const WORKED = {
   cone: (c) => `hitCone(q, w, h.x, h.x * clamp(${c.u('top')}, 0.0, 1.0), h.y)`,
 };
 export const worked = (shape) => !!WORKED[shape];
+// The kind of a shape as the worked-out ones know it: a sphere with "oval" on is not a ball (it is walked), nor is a shape
+// whose kind is a number in the workspace of a Model ("any", volume.js liveKindOf).
+const kindOf = (c) => { const k = c.choice('shape'); if (k !== 'sphere') return k; try { return c.choice('oval') === 'on' ? 'oval' : k; } catch { return k; } };
 
 // The function "hit" of a Shape 3D.
 export const shapeHit = (c) => {
-  const made = WORKED[c.choice('shape')], own = c.solid();
+  const made = WORKED[kindOf(c)], own = c.solid();
   c.lib('exacthits');
   return `${rayTo(c)}  let start: f32 = ${own}(o).x;
 ${made ? `  if (start > 0.0) {
@@ -260,7 +263,7 @@ ${BACK}    return vec4f(got.x, m);
 export const lampable = (shape) => shape === 'sphere' || shape === 'box';
 // The function "lamp" of a Shape 3D that glows.
 export const shapeLamp = (c) => {
-  if (!c.has('glow') || !lampable(c.choice('shape'))) return '  return vec4f(0.0);';
+  if (!c.has('glow') || !lampable(kindOf(c))) return '  return vec4f(0.0);';
   const head = `${rayTo(c).replace('  var q: vec3f = o - mid;\n', '  var q: vec3f = vec3f(0.0);\n').replace('  var w: vec3f = d;\n', '  var w: vec3f = vec3f(0.0);\n')}`;
   if (c.choice('shape') === 'sphere') return `${head}  let up: f32 = 1.0 - 2.0 * r.x;
   let wide: f32 = sqrt(max(1.0 - up * up, 0.0));
@@ -299,7 +302,7 @@ const LOOPED = 3;
 // (distance). Shapes of one kind share one distance function, their numbers passed in (pa, pb, pc …), when those are
 // plain numbers of the shape: the same text with the same numbers is the same distance. Else each has its own.
 const tableOf = (c, shapes) => {
-  const kinds = Object.keys(WORKED), kindOf = (s) => kinds.indexOf(s.choice('shape'));
+  const kinds = Object.keys(WORKED), kindIn = (s) => kinds.indexOf(kindOf(s));
   const groups = [], groupOf = [], slots = [];
   const packs = shapes.map((s) => {
     const keys = [], u = (k) => { if (!keys.includes(k)) keys.push(k); const i = keys.indexOf(k); return `p${'abcdefgh'[i >> 2]}.${'xyzw'[i & 3]}`; };
@@ -320,7 +323,7 @@ const tableOf = (c, shapes) => {
   const own = shared ? groups.map((text, g) => c.fnWith(`hitd${g}`, ['p: vec3f', ...vecs(slots[g]).map((a) => `${a}: vec4f`)].join(', '), 'vec4f', () => text)) : shapes.map((s) => s.solid());
   const many = groups.length > 1;
   return {
-    kinds, kindOf,
+    kinds, kindOf: kindIn,
     // declared before the loop over k, and read in it
     head: shared ? `${args.map((a) => `  var ${a}: vec4f = vec4f(0.0);\n`).join('')}${many ? '  var group: i32 = 0;\n' : ''}` : '',
     // in the loop over k: the numbers of shape k, and whatever more is asked of it

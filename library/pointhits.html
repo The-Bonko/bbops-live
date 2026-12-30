@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Hits, a points node · bbops live library</title>
+<meta name="description" content="Says when points touch a shape, between Points Begin and Points End: the coins a player picks up, the bullets that reach an enemy, the sparks that land on a…">
+<link rel="canonical" href="https://bbops.live/library/pointhits.html">
+<link rel="alternate" type="text/markdown" href="pointhits.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Hits, a points node">
+<meta property="og:description" content="Says when points touch a shape, between Points Begin and Points End: the coins a player picks up, the bullets that reach an enemy, the sparks that land on a…">
+<meta property="og:url" content="https://bbops.live/library/pointhits.html">
+<meta property="og:image" content="https://bbops.live/library/share/pointhits.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Point Hits, a points node","item":"https://bbops.live/library/pointhits.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Point Hits</h1>
+<p class="lead">Says when points touch a shape, between Points Begin and Points End: the coins a player picks up, the bullets that reach an enemy, the sparks that land on a logo. It keeps nothing out, as a Point Collide does; it only feels the touch. Wire the <code>distance</code> of a Shape into <code>distance</code> (a point touches when its edge reaches inside) or a picture into <code>mask</code> (when its middle lies where the mask is above a half). A visit counts once: a point that stays inside is not counted again until it has left. <code>then</code> says what happens to the point: nothing, it dies, or it gets a push away from the shape. Unless it dies it carries a number of its own (<code>name</code>): 1 while it touches, fading after it has left, for a Point Style, a Ramp or a Point Value. For the game: <code>hits</code> is how many points came in at this step, <code>count</code> how many since the start (wire it into the <code>a</code> of a Text that says <code>{a}</code>), and <code>hit</code> is an event, the seconds since the last one: into a Counter, an Event, a Director or the <code>time</code> of a Keys.</p>
+<figure class="live" data-graph="graphs/pointhits.json">
+  <img src="pics/pointhits.webp" alt="Collect with a hit: a recipe with Point Hits" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=recipe%2FCollect%20with%20a%20hit">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-collect-with-a-hit.html">Collect with a hit</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that can hit: coins, bullets, sparks</span></li><li><i class="w w-mono" title="mono wire"></i><b>distance</b> <small>mono</small><span>what they hit, as a distance: how far each place is from the edge, in pixels, negative inside (the <code>distance</code> of a Shape that a Controls steers, say). A point touches when its edge, by its size, reaches inside</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>what they hit, as a picture: a point touches where the mask is above a half at its middle. With a distance as well: either of the two</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li><li><i class="w w-value" title="value wire"></i><b>hits</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>count</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>event</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-then"><td><code>then</code></td><td><code>nothing</code></td><td><code>nothing</code> <code>die</code> <code>push</code></td><td>what happens to a point that comes in. <code>nothing</code>: it goes on, and only carries its number. <code>die</code>: its life ends there, as with a Point Kill (a coin that is taken, a bullet that has hit). <code>push</code>: it gets a kick away from the shape</td></tr>
+<tr id="p-margin"><td><code>margin</code></td><td>0</td><td>-200 to 400</td><td>for a distance: a point touches from this far outside the edge, in pixels (the reach of a hand that picks up). Negative: only when it is that deep inside</td></tr>
+<tr id="p-push"><td><code>push</code></td><td>400</td><td>-8000 to 8000</td><td>for <code>push</code>: the speed a point gets at the hit, in pixels per second, away from the shape (along its distance). Negative pulls it in. A mask has no direction: the point is then sent back the way it came <small>(only when {&quot;then&quot;:[&quot;push&quot;]})</small></td></tr>
+<tr id="p-shrink"><td><code>shrink</code></td><td>0.15</td><td>0 to 10</td><td>for <code>die</code>: seconds in which the point shrinks away before it is dead <small>(only when {&quot;then&quot;:[&quot;die&quot;]})</small></td></tr>
+<tr id="p-after"><td><code>after</code></td><td><code>gone</code></td><td><code>gone</code> <code>born again</code></td><td>for <code>die</code>, what comes then: the point is gone for good (a coin), or it is born again at the source (a bullet, an enemy that comes back) <small>(only when {&quot;then&quot;:[&quot;die&quot;]})</small></td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>hit</code></td><td></td><td>the name of the number each point carries: 1 while it touches, fading to 0 after it has left. Point Style, Ramp, Point Kill (<code>its number</code>) and Point Value read it</td></tr>
+<tr id="p-fades"><td><code>fades</code></td><td>0.5</td><td>0 to 10</td><td>how many seconds that number takes to fade to about a third, once the point has left <small>(only when {&quot;then&quot;:[&quot;nothing&quot;,&quot;push&quot;]})</small></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Collect with a hit"><a href="recipe-collect-with-a-hit.html" title="Collect with a hit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/recipe-collect-with-a-hit.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Collect with a hit</b><small>The coins are points in a block, and a Point Hits feels which of them the ball touches:…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sparks"><a href="example-sparks.html" title="A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-sparks.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Catch the sparks</b><small>Catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops</small></a></li><li class="tile" style="--c:#08090B" data-id="example/dodge"><a href="example-dodge.html" title="A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/example-dodge.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Dodge</b><small>Run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="pointhits.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

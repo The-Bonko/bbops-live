@@ -950,7 +950,7 @@ q.pos.y = q.pos.y - floor(q.pos.y / U.grid.y) * U.grid.y;` } },
         l: { type: 'lfo', params: { speed: 0.12 } }, m: { type: 'pointer' },
         d: { type: 'pattern', params: { pattern: 'sphere', count: 12000, width: 24, height: 42, depth: 42, y: 38, colour: [0.72, 0.36, 0.16] }, ports: ['x'] },
         b: { type: 'shape3d', params: { shape: 'sphere', width: 42, height: 42, depth: 42, y: 38, colour: [0.1, 0.05, 0.03] }, ports: ['x'] },
-        h: { type: 'hair', params: { length: 300, stiff: 0.08, messy: 0.15, hairs: '8', points: '32', gravity: 1.1, wind: 0.15 } },
+        h: { type: 'hair', params: { length: 300, stiff: 0.08, messy: 0.15, hairs: '8', points: '32', gravity: 1.1, wind: 0.15, shadowAt: 'every lock' } },
         // under the lens: how deep the hair is, as lines of equal depth, and the comb of the mouse in lime
         deep: { type: 'kernel', params: { code: DEPTH, k1: 0.5 } }, lens: { type: 'lens' }, o: { type: 'output' },
       },

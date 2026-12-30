@@ -1445,6 +1445,10 @@ ${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) :
     // (x: where it is, y: how fast it moves, z: 1 once it has started).
     state: {
       blends: true, prec: 'f32', scale: 32,
+      // It comes to rest (core/steady.js). "smooth" moves each number towards its goal by a step that only grows with the
+      // distance, in every rounding too, so a state that comes back after some steps never left: it is at rest
+      // ('monotone'). A spring may swing, so only two steps one after the other that give the same count.
+      steady: (p) => (p('mode') === 'spring' ? 'once' : 'monotone'),
       // (of a Vector the even columns follow x and the odd ones y)
       step: (c) => (c.outType('out') === 'vector' ? `  let s: vec4f = ${c.grid}Raw(vec2i(c.x & 1, 0));
   let both: vec2f = ${c.in('source', 'U.grid * 0.5')}.xy;

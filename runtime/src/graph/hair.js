@@ -22,6 +22,7 @@ export const HAIR = {
     { name: 'camera', type: 'camera', help: 'a Camera to look through; without one you look straight from the front' },
     { name: 'push', type: 'vector', help: 'a direction (x, y) per place that pushes the hair, in pixels per second, such as the "flow" of a Pointer; "comb" says how hard' },
     { name: 'around', type: 'color', help: 'what is all around, for the body to mirror: a Studio Light, or a photo of a room all the way round' }],
+  fresh: { shadowAt: 'every lock' }, // a new Hair is lit faster; an older graph keeps its picture
   types: { out: 'color', points: 'points', depth: { type: 'mono', label: 'depth' } },
   params: {
     length: { v: 220, min: 1, max: 4000, soft: [10, 600], help: 'how long the hair is, in pixels' },
@@ -48,13 +49,14 @@ export const HAIR = {
     shadow: { hidden: true, tab: 'Light', v: 1, min: 0, max: 1, help: 'how dark it gets deep in the hair' },
     colour: { hidden: true, tab: 'Light', v: [1, 0.95, 0.88], port: false, help: 'the colour of the light' },
     bodyShadow: { label: 'body shadow', tab: 'Light', v: 0.6, min: 0, max: 1, help: 'how dark the shadow is that the shape in "volume" throws on the hair, and on itself: the hair behind it is out of the light. 0 is none, as it was before' },
+    shadowAt: { hidden: true, label: 'shadow at', tab: 'Light', v: 'every hair', choice: ['every hair', 'every lock'], fixed: true, help: 'where the shadow of the shape in "volume" on the hair is worked out: at every hair, or once for each lock its hairs are drawn round (far cheaper on a large head of hair, as many times as "hairs"; that shadow is about as wide as a lock, so it hardly shows)' },
   },
   out: { out: out.out, points: out.out, depth: out.out },
   inside: 'made',
 };
 export function hair(params) {
   const w = (k) => word(HAIR, params, k), swings = w('move') === 'swings';
-  return keep('hair', ['move', 'hairs', 'points', 'colour'].map((k) => JSON.stringify(w(k))), () => {
+  return keep('hair', ['move', 'hairs', 'points', 'colour', 'shadowAt'].map((k) => JSON.stringify(w(k))), () => {
     const g = sketch();
     g.put('in', 0, 1, 'subin', { ports: portsOf(HAIR), knobs: knobs(HAIR) });
     // (a phone carries about this much of it at 60 pictures a second: measured, plan/hair-and-strands-21-dec-2026.md)
@@ -73,7 +75,7 @@ export function hair(params) {
       g.wire(['in', 'push'], 'grow', 'direction'); g.knob('comb', 'grow', 'strength', [0, 0.002]); g.knob('gravity', 'grow', 'droop'); g.knob('stiff', 'grow');
       g.put('gust', 1, 2.4, 'math', { params: { op: 'expression', expr: 'a + 0.6 * b' } }); g.wire(['in', 'messy'], 'gust', 'a'); g.wire(['in', 'wind'], 'gust', 'b'); g.nodes.grow.ports.push('push'); g.wire('gust', 'grow', PORT + 'push');
     }
-    g.put('draw', 6, 0.6, 'renderlines', { params: { strands: w('hairs'), end: 0.15 } }); g.wire(from, 'draw', 'points'); g.wire(['in', 'camera'], 'draw', 'camera'); g.knob('thick', 'draw', 'width'); g.knob('spread', 'draw'); g.knob('clump', 'draw');
+    g.put('draw', 6, 0.6, 'renderlines', { params: { strands: w('hairs'), end: 0.15, ...(w('shadowAt') === 'every lock' ? { shadowAt: 'every strand' } : null) } }); g.wire(from, 'draw', 'points'); g.wire(['in', 'camera'], 'draw', 'camera'); g.knob('thick', 'draw', 'width'); g.knob('spread', 'draw'); g.knob('clump', 'draw');
     g.put('body', 6, 2.4, 'volumesurface', { only: 'volume' }); g.wire(['in', 'volume'], 'body', 'volume'); g.wire(['in', 'camera'], 'body', 'camera');
     g.put('skin', 7, 2.4, 'surface', { params: { gloss: 0, rough: 1, fresnel: 0 }, only: 'volume' }); g.wire(['body', 'surface'], 'skin', 'surface'); // (the shine is that of the hair)
     g.put('sun', 6, 4, 'lightsrc', { params: { kind: 'sun', colour: w('colour') } }); g.knob('light', 'sun', 'angle'); g.knob('low', 'sun', 'elevation'); g.knob('strength', 'sun', 'intensity');

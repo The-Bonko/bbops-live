@@ -16,6 +16,7 @@
 - "Trails of light": Every point of a Points block draws the way it has come.
 - "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
 - "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
+- "Collect with a hit": The coins are points in a block, and a Point Hits feels which of them the ball touches: that one dies, and "count" is the score the Text writes.
 
 ## Nodes (inputs -> outputs)
 - pointsbegin: Points Begin (source, mask, colour -> out points). The start of a block for points: points that remember where they are.

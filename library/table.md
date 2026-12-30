@@ -42,5 +42,8 @@ Rows of numbers as points: one row is one point, and its columns are numbers wit
 - recipe "Cards you can grab and throw"
 - recipe "Lines on their time"
 - recipe "The next text at every click"
+- example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"
+- example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
+- example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
 - example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

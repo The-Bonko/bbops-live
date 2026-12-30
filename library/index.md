@@ -55,20 +55,20 @@ The way to work:
 
 ## Topics
 - Text: 24 nodes, 24 recipes, 23 examples
-- Layout: 19 nodes, 0 recipes, 5 examples
+- Layout: 20 nodes, 0 recipes, 5 examples
 - Noise: 7 nodes, 29 recipes, 18 examples
 - Patterns: 20 nodes, 22 recipes, 9 examples
-- Motion: 35 nodes, 21 recipes, 16 examples
-- Particles: 54 nodes, 33 recipes, 37 examples
+- Motion: 36 nodes, 26 recipes, 17 examples
+- Particles: 55 nodes, 34 recipes, 41 examples
 - Water and smoke: 19 nodes, 4 recipes, 8 examples
-- Dynamics: 24 nodes, 15 recipes, 18 examples
+- Dynamics: 24 nodes, 16 recipes, 18 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 14 nodes, 0 recipes, 1 examples
-- 3D: 84 nodes, 21 recipes, 69 examples
+- 3D: 84 nodes, 21 recipes, 71 examples
 - Light: 19 nodes, 13 recipes, 27 examples
 - Film and camera: 21 nodes, 11 recipes, 14 examples
-- Charts and icons: 19 nodes, 9 recipes, 16 examples
+- Charts and icons: 19 nodes, 11 recipes, 19 examples
 - Stylize: 22 nodes, 13 recipes, 11 examples
 - Recipes: 28 nodes, 0 recipes, 0 examples
-- Interaction: 52 nodes, 32 recipes, 39 examples
-- Everything: 324 nodes by shelf
+- Interaction: 56 nodes, 35 recipes, 42 examples
+- Everything: 329 nodes by shelf

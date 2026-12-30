@@ -232,6 +232,11 @@ import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
 import { poseNode } from './pose.js';
 import { controlsNode } from './controls.js';
+import { restartNode } from './restart.js';
+import { playSoundNode } from './playsound.js';
+import { fieldMeasureNode } from './fieldmeasure.js';
+import { tiltNode } from './tilt.js';
+import { pointHitsNode } from './pointhits.js';
 import { floodFillNode } from './floodfill.js';
 import { fluid2dNode } from './fluid2d.js';
 import { meshMirror } from './meshmirror.js';
@@ -309,7 +314,7 @@ import { EDGE, SMOOTH_EDGE, smoothAt } from './smoothedge.js';
 import { VOLUME_LIBS, VOLUME_NODES, collideVolume, volumeRenderNode } from './volume.js';
 import { volumeTransform } from './voltransform.js';
 import { pointTransform } from './pointtransform.js';
-import { meshIn } from './meshin.js';
+import { meshIn, MESH_RAY_LIBS } from './meshin.js';
 import { renderMesh, meshShadow, TRI_LIBS } from './mesh.js';
 import { meshShadows, CUBE_TEXT } from './meshlamps.js';
 import { glowLamps } from './meshglow.js';
@@ -1380,6 +1385,7 @@ NODES.meshtopoints = meshToPoints;
 NODES.volumetopoints = volumeToPoints;
 NODES.volumesplats = volumeToSplats;
 Object.assign(LIBS, TRI_LIBS); // (the struct of a triangle, only in a kernel that reads a mesh)
+Object.assign(LIBS, MESH_RAY_LIBS); // (rays that meet the triangles of a Mesh In, meshin.js)
 Object.assign(LIBS, SOP_LIBS);
 Object.assign(LIBS, MESH_TO_POINTS_LIBS); // (after the struct of a triangle: WebGL2 reads in order)
 Object.assign(NODES, { meshtransform: meshTransform, meshmerge: meshMerge, subdivide, polyextrude: polyExtrude, meshdeform: meshDeform, meshgroup: meshGroup, meshcolor: meshColor });
@@ -1792,6 +1798,11 @@ NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the n
 NODES.pointcells = pointCellsNode; // (cells from your own points: pointcells.js)
 NODES.pose = poseNode; // (a solid bent by pins: pose.js, the mode Move of a Model)
 NODES.controls = controlsNode; // (keys and a touch stick steer one thing: controls.js)
+NODES.restart = restartNode; // (an event starts the whole work again: restart.js)
+NODES.playsound = playSoundNode; // (a short sound on an event: playsound.js, core/sfx.js)
+NODES.fieldmeasure = fieldMeasureNode; // (how much of a field is in a box: fieldmeasure.js)
+NODES.tilt = tiltNode; // (how far a phone leans: tilt.js)
+NODES.pointhits = pointHitsNode; // (points that touch a shape, as an event and a count: pointhits.js)
 NODES.floodfill = floodFillNode; // (the islands of any mask: floodfill.js)
 NODES.fluid2d = fluid2dNode; // (a liquid in the plane, one bit per cell: fluid2d.js)
 NODES.meshmirror = meshMirror; // (a mesh mirrored over X, Y and Z or a plane: meshmirror.js)

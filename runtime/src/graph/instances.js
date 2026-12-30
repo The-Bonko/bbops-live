@@ -33,12 +33,16 @@ import { createAreas, pictureIn } from './layout.js';
 import { valueAt } from './tracks.js';
 import { createScenes } from './scenes.js';
 import { createMask } from '../core/roles.js';
+import { PER_LAYER, layerName, layerOf } from '../core/letterlayers.js';
 import { WRAP, compDirector, compFor, knobsOf, ownName, refsOf } from './project.js';
 import { compParams, SEP } from './subnet.js';
 import { NODES } from './nodes.js';
 import { createOrders } from './orderplan.js';
 import { createClocks } from './clocks.js';
 import { createDirectors } from './director.js';
+import { mixAt, springStep } from './states.js';
+import { pane } from '../core/pane.js';
+import { createPics } from '../core/pics.js';
 
 export { WRAP, compFor, knobsOf };
 const INNER = WRAP + SEP; // (what is inside a comp is in the Subnet node WRAP)
@@ -115,7 +119,8 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     //   dom    it lives on the page (a Text): set on the letters of the instance
     //   table  the rows of a Table: worked out in plain code, so set on the curves of the instance
     //   live   a number or a colour the kernels read: in the numbers of the instance
-    //   photo, film, mesh  the file of an Image, a Film In or a Mesh In: every instance shows its own (photos.js, ../core/films.js, ../core/meshes.js)
+    //   photo, pic, film, mesh  the file of an Image (the first one; pic: every other one), a Film In or a Mesh In: every
+    //                           instance shows its own (photos.js, ../core/pics.js, ../core/films.js, ../core/meshes.js)
     //   fixed  built into the kernels (a choice): a definition of its own for every value that is used
     let base = bases.get(comp.id);
     if (!base) {
@@ -124,7 +129,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       try {
         base.f = compileGraph(definitionOf(comp), { level: quality, listen });
         base.outs = Object.entries(compParams({ type: 'comp', params: { comp: comp.id } }, NODES)).filter(([, p]) => p.outside).map(([param, p]) => ({ param, name: param.slice(2), key: p.key, v: p.v,
-          kind: p.file && p.key === base.f.image?.id + '_src' ? 'photo' : p.file && base.f.films?.some((x) => p.key === x.id + '_src') ? 'film' : p.file && base.f.meshes?.some((x) => p.key === x.id + '_src') ? 'mesh' : p.dom ? 'dom' : p.table ? 'table' : !p.choice && !p.code && !p.text && !p.file && typeof p.v !== 'string' && (p.key in base.f.look || base.f.curves?.has(p.key)) ? 'live' : 'fixed' }));
+          kind: p.file && p.key === base.f.image?.id + '_src' ? 'photo' : p.file && base.f.pics?.some((x) => p.key === x.id + '_src') ? 'pic' : p.file && base.f.films?.some((x) => p.key === x.id + '_src') ? 'film' : p.file && base.f.meshes?.some((x) => p.key === x.id + '_src') ? 'mesh' : p.dom ? 'dom' : p.table ? 'table' : !p.choice && !p.code && !p.text && !p.file && typeof p.v !== 'string' && (p.key in base.f.look || base.f.curves?.has(p.key)) ? 'live' : 'fixed' }));
       } catch (e) { base.bad = e.message; }
       parts.graph += performance.now() - t;
       bases.set(comp.id, base);
@@ -180,8 +185,8 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         if (size) b.exact = true; // a format of its own: grids of exactly that size
         if (design) b.ownText = true; // the letters are of the instance (enter in the backends)
         Object.assign(d, { feature: f, opt, prog, backend: b, size, knobs: knobsOf(d.comp), tracks: Object.entries(f.tracks || {}), delays: f.delays ? createDelays(f.delays, { tracks: {}, set() {}, put() {} }) : null,
-          live: [...knobsOf(d.comp), ...base.outs.filter((o) => o.kind === 'live'), ...stateKnob(d.comp)], dom: base.outs.filter((o) => o.kind === 'dom'), tables: base.outs.filter((o) => o.kind === 'table'), files: base.outs.filter((o) => o.kind === 'photo' || o.kind === 'film' || o.kind === 'mesh'),
-          spare: design, mask: design ? createMask() : null, fine: Object.values(prog.passes).some((p) => p.reads.includes('fine')) });
+          live: [...knobsOf(d.comp), ...base.outs.filter((o) => o.kind === 'live'), ...stateKnob(d.comp)], dom: base.outs.filter((o) => o.kind === 'dom'), tables: base.outs.filter((o) => o.kind === 'table'), files: base.outs.filter((o) => o.kind === 'photo' || o.kind === 'pic' || o.kind === 'film' || o.kind === 'mesh'),
+          spare: design, mask: design ? createMask() : null, fine: Object.values(prog.passes).some((p) => p.reads.some((r) => layerOf(r, 'fine') >= 0)) });
         if (f.image) d.photos = createPhotos(b, { count: () => coming(d).size, changed: (src) => { for (const i of list) if (i.def === d && i.photo === src) { i.dirty = true; redraw(); } } });
         stats.definitions++;
       }
@@ -197,7 +202,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     if (d.plan) await raise(d, base, gently);
     if (d.bad) { problems.push([c.id, `"${comp.name}" is not shown: ${d.bad}.`]); return; }
     const opt = { ...d.opt };
-    list.push({ id: c.id, own: given_, says: c.node?.says || null, stateLink: c.stateLink || null, texture: c.texture, def: d, mode: c.memory, place: c.place, fills, opt, key: 'i:' + c.id,
+    list.push({ id: c.id, inPlace: !!c.inPlace, own: given_, says: c.node?.says || null, stateLink: c.stateLink || null, texture: c.texture, def: d, mode: c.memory, place: c.place, fills, opt, key: 'i:' + c.id,
       fresh: new Set(d.feature.blocks || []), emitted: new Map(), U: new Float32Array(P_COUNT * 4),
       age: 0, seen: 0, live: false, shown: false, size: [0, 0, 0, 0], textFor: '', design: null, dirty: false });
     // A Scenes inside the comp: every instance is at its own scene (scenes.js), on its own time.
@@ -239,6 +244,13 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       const srcs = coming(d), ready = [...srcs].map((src) => d.photos.load(src));
       await Promise.all([...srcs].map((src, n) => (src.startsWith('data:') ? ready[n] : null))); // (one that travels inside the graph is there before the first picture)
     }
+    // The pictures of its other Image nodes: a picture of its own in every instance, as a film (../core/pics.js reads a file
+    // once for every instance that shows it).
+    if (d.feature.pics?.length) {
+      const own = (x) => given_[d.files.find((o) => o.key === x.id + '_src')?.param];
+      me.pics = createPics(d.feature.pics.map((x) => (own(x) === undefined ? x : { ...x, src: String(own(x)) })), { opt,
+        backend: { uploadSheet: (...a) => { d.backend.enter(me.key); d.backend.uploadSheet(...a); } }, changed: () => { me.dirty = true; redraw(); } });
+    }
     if (d.feature.films?.length) {
       const own = (x) => given_[d.files.find((o) => o.key === x.id + '_src')?.param];
       me.films = createFilms(d.feature.films.map((x) => (own(x) === undefined ? x : { ...x, src: own(x) })), { opt, offline, who: c.id,
@@ -278,7 +290,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
   // A number, a colour or words of the comp itself, for every node that shows it but the ones with a value of their own.
   function change(i, k, v) {
     if ([...i.def.dom, ...i.def.live, ...i.def.files].some((o) => o.key === k && (i.own || {})[o.param] !== undefined)) return;
-    if (i.def.photos && k === i.def.feature.image.id + '_src') setPhoto(i, String(v)); else if (i.films?.has(k)) i.films.load(k, String(v)); else if (i.meshes?.has(k)) i.meshes.load(k, String(v));
+    if (i.def.photos && k === i.def.feature.image.id + '_src') setPhoto(i, String(v)); else if (i.pics?.has(k)) i.pics.load(k, String(v)); else if (i.films?.has(k)) i.films.load(k, String(v)); else if (i.meshes?.has(k)) i.meshes.load(k, String(v));
     else if (i.design?.has(k)) i.design.set(k, v); else if (k in i.opt || i.curves?.has(k)) put(i, k, Array.isArray(v) ? [...v] : v); else return;
     i.dirty = true;
   }
@@ -307,7 +319,51 @@ export async function createInstances({ feature, comps, backend, create, canvas,
   const bounds = (d, o, k) => { const l = d.feature.limits?.[k]; return l?.within ? { min: o[l.within[0]], max: o[l.within[1]] } : l; };
   // An instance as it is before its first step.
   function begin(i) {
-    i.age = 0; i.fresh = new Set(i.def.feature.blocks || []); i.emitted.clear(); i.scenes?.reset(); i.clock?.reset(); i.pages?.clear();
+    i.age = 0; i.fresh = new Set(i.def.feature.blocks || []); i.emitted.clear(); i.scenes?.reset(); i.clock?.reset(); i.pages?.clear(); i.springs = null;
+  }
+  // A Text with states inside (graph/states.js): the sliders that differ, for where it is along them now, as on the page
+  // (index.js, moveDesign). A Director inside leads it on the clock of the instance, on its spring step by step.
+  function mixesAt(i, at) {
+    const all = i.def.feature.mixes, tracks = i.def.feature.tracks || {};
+    if (!all || !i.design) return;
+    for (const [k, m] of Object.entries(all)) {
+      if (m.space || k in tracks) continue;
+      const v = mixAt(m.list, m.director ? ledAt(i, m, at) : i.design.get(m.by), m);
+      if (v !== null && String(i.design.get(k)) !== String(v)) i.design.set(k, v);
+    }
+  }
+  function ledAt(i, m, at) {
+    if (!i.clock) return 0;
+    if (!m.spring) return i.clock.stateAt(m.director, at);
+    const key = m.director + ' ' + m.spring.time + ' ' + m.spring.bounce, springs = (i.springs ||= new Map());
+    let s = springs.get(key);
+    if (!s || s.step > at) s = { step: -1, at: null };
+    for (let f = s.step + 1; f <= at; f++) s.at = springStep(s.at, i.clock.stateAt(m.director, f), m.spring, DT);
+    s.step = Math.max(s.step, at); springs.set(key, s);
+    return s.at ? s.at.x : 0;
+  }
+  // Its letters as real text on the page, over the place of its picture, when the comp is shown in place (nothing on the
+  // way to the picture of the page moves its places: compile.js, inPlace) and is in view; else out of sight. The letters
+  // it measures and draws into the mask its kernels read stay where they were, out of sight (so the mask is the same to
+  // the bit); a copy of them is what shows, made again when they change. The real ones lie over the drawn ones, as on the
+  // page. (A Text people type in does not take typing in a comp.)
+  function htmlAt(i, show) {
+    const layer = i.design?.items[0]?.el.parentElement;
+    if (!layer) return;
+    const on = show && i.inPlace && !!i.where;
+    if (!on) { if (i.html?.dataset.shown === '1') { i.html.style.visibility = 'hidden'; i.html.dataset.shown = '0'; } return; }
+    if (!i.html) {
+      i.html = document.createElement('div');
+      i.html.className = 'bbops-live-design bbops-live-instance';
+      i.html.dataset.instance = i.id;
+      Object.assign(i.html.style, { position: pane.position(), left: '0', top: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '0', transformOrigin: '0 0' });
+      pane.host().append(i.html);
+    }
+    const html = layer.innerHTML.replace(/data-live-text=/g, 'data-live-shown=');
+    if (html !== i.htmlWas) { i.html.innerHTML = html; i.htmlWas = html; }
+    const { x, y, k } = i.where, K = pane.k, at = `${x} ${y} ${k} ${K} ${layer.style.width} ${layer.style.height}`;
+    if (at !== i.html.dataset.at) { Object.assign(i.html.style, { left: x * K + 'px', top: y * K + 'px', width: layer.style.width || pane.w + 'px', height: layer.style.height || pane.h + 'px', transform: `scale(${k * K})` }); i.html.dataset.at = at; }
+    if (i.html.dataset.shown !== '1') { i.html.style.visibility = ''; i.html.dataset.shown = '1'; }
   }
   // A number of an instance: for its kernels, and for its curves.
   const put = (i, k, v) => { if (k in i.opt || !i.curves?.has(k)) i.opt[k] = v; if (i.curves?.has(k)) i.curves.values[k] = v; };
@@ -361,11 +417,13 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     b.enter(i.key); b.ensureGrid(...room); b.enter(i.key);
     i.design?.view(W, H);
     if (!i.live) { i.live = true; }
-    i.size = [W, H, rw, rh];
+    i.size = [W, H, rw, rh]; i.where = { x: place.x, y: place.y, k: place.k };
     if (i.areas && i.design) { keysAt(i, at); i.areas.apply({ frame: at, letters: i.design, still: env.still, keyed: (k) => k in (f.tracks || {}), view: [W, H], num: (k) => o[k], said: (id, name) => i.curves?.tell(id, name) ?? null, put: (k, v) => put(i, k, v), design: i.design }); }
     const letters = () => { // the letters, when they or the grids changed
       if (!i.design) return;
-      if (i.design.open) i.design.fill({ known: i.orders?.known, value: (id, name) => i.curves?.tell(id, name) ?? null, word: env.word, time: at * DT, still: !!env.still });
+      mixesAt(i, at);
+      // ({name} of a value that every instance has for itself: the one of this instance)
+      if (i.design.open) i.design.fill({ known: i.orders?.known, value: (id, name) => i.curves?.tell(id, name) ?? null, word: (name) => (each.has(name) ? env.word?.(ownName(i.id, name)) ?? env.word?.(name) : env.word?.(name)), time: at * DT, still: !!env.still });
       const sig = `${i.design.signature()} ${b.allocW} ${b.allocH} ${gw} ${gh}`, shaped = i.design.items.filter((t) => t.channel !== null);
       if (sig !== i.textFor && shaped.length) {
         // The grids can be as large as the page while this one is a small block of it: only the corner it uses is drawn and
@@ -373,8 +431,11 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         const all = `${b.allocW} ${b.allocH}`, was = i.wrote?.all === all ? i.wrote : { w: 0, h: 0 }, k = o.cell;
         const part = [Math.min(b.allocW, Math.max(gw + 2, was.w)), Math.min(b.allocH, Math.max(gh + 2, was.h))];
         i.wrote = { all, w: gw + 2, h: gh + 2 };
-        d.mask.buildText(shaped, k, b.allocW, b.allocH, false, part); b.uploadMask(d.mask.textCanvas, gw, gh, 'text', part);
-        if (d.fine) { const sharp = part.map((v) => v * k); d.mask.buildText(shaped, 1, b.allocW * k, b.allocH * k, true, sharp, d.feature?.textDistance || 0); b.uploadMask(d.mask.fineCanvas, gw, gh, 'fine', sharp); }
+        const layers = Math.floor(Math.max(...shaped.map((t) => t.channel)) / PER_LAYER) + 1; // (three Texts a picture, letterlayers.js)
+        for (let L = 0; L < layers; L++) {
+          d.mask.buildText(shaped, k, b.allocW, b.allocH, false, part, 0, L); b.uploadMask(d.mask.canvasOf(false, L), gw, gh, layerName('text', L), part);
+          if (d.fine) { const sharp = part.map((v) => v * k); d.mask.buildText(shaped, 1, b.allocW * k, b.allocH * k, true, sharp, d.feature?.textDistance || 0, L); b.uploadMask(d.mask.canvasOf(true, L), gw, gh, layerName('fine', L), sharp); }
+        }
       }
       i.textFor = sig;
     };
@@ -398,7 +459,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       if (steps) i.emitted.set(end, was + many);
     }
     i.clocks?.at(at * DT, { live: steps > 0, fixed: !!env.offline });
-    i.curves?.update({ time: at * DT, between: false, view: [W, H], pointer, marks: env.marks, levels: env.audio, scrollVel: env.scrollVel, page: null, still: false, scenes: view?.numbers }, b, rw, rh, view?.runs || null);
+    i.curves?.update({ live: !env.offline, time: at * DT, between: false, view: [W, H], pointer, marks: env.marks, levels: env.audio, scrollVel: env.scrollVel, page: null, still: false, scenes: view?.numbers }, b, rw, rh, view?.runs || null);
     if (f.areas?.layouts.some((l) => l.says)) spread(); // (what a wire gives a Layout is known now)
     for (const [k, v] of i.curves?.counts() || []) o[k] = v;
     if (f.linesAgain?.length && linesAgain(f.linesAgain, i.curves, o)) for (const k of f.counted || []) o[k.key] = k.count(o);
@@ -457,7 +518,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     // What lives on the page (the words of a Text of an instance), set while it runs.
     has: (key) => list.some((i) => key.startsWith(i.id + '_v_') && [...i.def.dom, ...i.def.tables, ...i.def.files].some((o) => key === i.id + '_' + o.param)),
     set(key, value) {
-      for (const i of list) for (const o of i.def.files) if (key === i.id + '_' + o.param) { if (o.kind === 'photo') setPhoto(i, String(value)); else if (o.kind === 'mesh') i.meshes?.load(o.key, String(value)); else i.films?.load(o.key, String(value)); }
+      for (const i of list) for (const o of i.def.files) if (key === i.id + '_' + o.param) { if (o.kind === 'photo') setPhoto(i, String(value)); else if (o.kind === 'pic') { i.pics?.load(o.key, String(value)); i.dirty = true; } else if (o.kind === 'mesh') i.meshes?.load(o.key, String(value)); else i.films?.load(o.key, String(value)); }
       for (const i of list) for (const o of i.def.tables) if (key === i.id + '_' + o.param && i.curves?.isTable(o.key)) { i.curves.setTable(o.key, value); i.dirty = true; }
       for (const i of list) for (const o of i.def.dom) if (key === i.id + '_' + o.param && i.design?.has(o.key)) { i.design.set(o.key, value); i.dirty = true; }
     },
@@ -492,6 +553,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         } else if (inView && i.live && (again || other || !i.shown || sizeOf(i, env, opt).some((v, k) => v !== i.size[k])) && i.seen > wait) run(i, env, 0, opt);
         else if (inView && i.live && !env.playing) i.films?.rest();
         const show = inView && i.live && i.shown;
+        htmlAt(i, show);
         backend.lend(i.texture, show ? (b.enter(i.key), b.gridTexture(PICTURE_GRID)) : null);
         const s = show ? i.size : [0, 0, 0, 0];
         opt[i.id + '_cw'] = s[0]; opt[i.id + '_ch'] = s[1]; opt[i.id + '_tw'] = s[2]; opt[i.id + '_th'] = s[3];
@@ -540,7 +602,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         },
       };
     },
-    destroy() { dead = true; for (const i of list) backend.lend?.(i.texture, null); for (const i of list) { i.design?.destroy(); i.films?.destroy(); i.meshes?.destroy(); } for (const d of defs.values()) { d.spare?.destroy(); d.photos?.destroy(); d.backend?.destroy(); } },
+    destroy() { dead = true; for (const i of list) backend.lend?.(i.texture, null); for (const i of list) { i.design?.destroy(); i.html?.remove(); i.films?.destroy(); i.meshes?.destroy(); } for (const d of defs.values()) { d.spare?.destroy(); d.photos?.destroy(); d.backend?.destroy(); } },
   };
   return api;
 }

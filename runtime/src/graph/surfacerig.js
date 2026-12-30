@@ -222,6 +222,14 @@ function solidOf(graph, id, from, look) {
   for (let many = 0; from && graph.nodes[from[0]] && many < 100; many++) {
     const at = from[0], { type, bypass } = graph.nodes[at];
     if (type === 'volumesurface' && !bypass) { from = wireInto(graph, at, 'volume'); break; }
+    // (a Render Mesh of a Mesh In whose rays meet its triangles: a ray that meets them shows this surface, meshin.js)
+    if (type === 'rendermesh' && !bypass) {
+      let m = wireInto(graph, at, 'mesh');
+      for (let k = 0; m && graph.nodes[m[0]]?.type === 'null' && k < 100; k++) m = wireInto(graph, m[0], 'source');
+      const mi = m && graph.nodes[m[0]];
+      if (!look && mi?.type === 'meshin' && !mi.bypass && mi.params?.rays === 'triangles') { from = [m[0], 'out']; break; }
+      return null;
+    }
     if (type !== 'null' && type !== 'surface') return null;
     from = wireInto(graph, at, type === 'null' ? 'source' : 'depth');
   }

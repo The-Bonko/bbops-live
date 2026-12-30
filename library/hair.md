@@ -34,6 +34,8 @@ Grows hair out of points, lets it swing and lights it. Wire points that face out
 - shine = 0.6 (0 to 5): how much it shines
 - bodyShadow = 0.6 (0 to 1): how dark the shadow is that the shape in "volume" throws on the hair, and on itself: the hair behind it is out of the light. 0 is none, as it was before
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"shadowAt":"every lock"}
+
 ## Presets
 - Fur: {"length":90,"stiff":0.45,"messy":0.35,"thick":0.9,"hairs":"8","spread":14,"clump":0.7,"gravity":0.4,"shine":0.4}
 - Long hair: {"length":420,"stiff":0.06,"messy":0.1,"wind":0.3,"thick":0.8,"hairs":"8","points":"32","spread":12,"clump":0.5,"gravity":1.4,"shine":0.9}

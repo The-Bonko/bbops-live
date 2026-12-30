@@ -11,7 +11,10 @@
 //
 // "space" is for what stands in space (Shape 3D, Extrude, a point Light in a scene with depth): an arrow for every axis, a square
 // for every two, and a middle that moves it in the plane of the screen, all seen through the camera of the picture
-// (view3d.js). A ring marks every other thing in space that is in the picture: a click selects it.
+// (view3d.js). A ring marks every other thing in space that is in the picture: a click selects it. J (with such a thing
+// selected that turns: turn, tilt and roll) shows three rings instead of the arrows, one around each axis of the world,
+// just outside the shape: a drag on one turns it around that axis (Ctrl: steps of 15 degrees, Escape: back to where it
+// was). J again: the arrows. (J is the one letter no other part of the studio uses: E is the colour under the mouse.)
 
 const NS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
@@ -31,6 +34,7 @@ import { shownComp } from '../runtime/src/graph/project.js';
 import { PORT } from '../runtime/src/graph/types.js';
 import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
+import { afterTurn, ringBasis } from './turnrings.js';
 import { SIDES, cursorOf, inSteps, label, lockAxis, resize, rim } from './handles.js';
 import { SHAPE_HANDLES, circle } from '../runtime/src/graph/shapehandles.js';
 import { hitPart } from './modelparts.js';
@@ -44,6 +48,7 @@ export function createGizmos(host, api) {
   measure.className = 'gizmo-measure';
   host.append(measure);
   let drag = null, editing = null;
+  let rotating = false; // J: the rings that turn a thing in space, instead of its arrows (in a Model: modelspace.js)
   watchKeys(window); // (X held down: no snapping while it is; before the key of the pick mode, which keeps X to itself)
 
   const val = (n, k) => n.node.params?.[k] ?? n.def.params[k]?.v;
@@ -686,6 +691,11 @@ export function createGizmos(host, api) {
         // its sizes are held by their dots only.
         const ws = api.shaping?.() || null;
         if (!ws || ws.sizes) this.sides(n, f, eye, P, free, on, parts, handles, shapes);
+        if (ws ? ws.rings : rotating) {
+          if (this.turns(n)) this.rings(f, eye, P, this.ringSize(n, f, eye, P, here), on, parts);
+          else if (this.turnable(n)) note(c[0], c[1] + this.reach + 24, 'A wire or a Drive turns it: no rings');
+          if (this.turnable(n) || ws) return { shapes, handles, parts };
+        }
         if (ws && !ws.arrows) return { shapes, handles, parts };
         const part = (tag, name, cls, attrs, title) => { const e = sv(tag, { ...attrs, class: `axis ${cls}${on === name ? ' on' : ''}`, 'data-h': name }), t = sv('title'); t.textContent = title; e.append(t); parts.push(e); };
         const flat = (pts) => pts.map((q) => q.join(',')).join(' ');
@@ -774,8 +784,81 @@ export function createGizmos(host, api) {
         return true;
       },
       turnOf: (n) => ({ turn: val(n, 'turn') || 0, tilt: val(n, 'tilt') || 0, roll: val(n, 'roll') || 0 }),
+      // Can it be turned by the rings: it has turn, tilt and roll, and none is moved by a wire or a Drive (that does not add).
+      turnable: (n) => ['turn', 'tilt', 'roll'].every((k) => n.def.params[k]),
+      turns(n) {
+        return this.turnable(n) && ['turn', 'tilt', 'roll'].every((k) => {
+          const own = n.map?.[k] || k, d = (n.outer || n.node).drives?.[own];
+          return !(d && !d.add) && !n.wired?.has(PORT + own) && (!n.only || n.only.includes(k));
+        });
+      },
+      // How large the rings are, in space: just outside the shape as it is seen (its box, a ball by its axes), with a
+      // radius of at least 56 pixels, so a small shape keeps rings to hold, and at most 45 % of the picture.
+      ringSize(n, f, eye, P, here) {
+        const h = n.def.params.width ? ['width', 'height', 'depth'].map((k) => (+val(n, k) || 0) / 2) : [0, 0, 0].map(() => (+val(n, 'size') || 0) / 2), t = this.turnOf(n), c = this.screen(f, here.at);
+        const ball = (val(n, 'shape') ?? 'sphere') === 'sphere' && n.node.type === 'shape3d';
+        const pts = ball ? [0, 1, 2].flatMap((i) => [1, -1].map((s) => { const v = [0, 0, 0]; v[i] = s * h[i]; return v; })) : [0, 1, 2, 3, 4, 5, 6, 7].map((k) => h.map((v, j) => (k & (1 << j) ? v : -v)));
+        let far = 0;
+        for (const v of pts) { const q = eye.to(plus(P, turned(v, t))); if (q) { const s = this.screen(f, q.at); far = Math.max(far, Math.hypot(s[0] - c[0], s[1] - c[1])); } }
+        const px = Math.min(Math.max(far * 1.1 + 12, this.ringPx[0]), Math.max(this.ringPx[0], this.ringPx[1] * Math.min(f.w, f.h)));
+        // (seen in perspective a ring reaches further on its near side: measured and made right twice)
+        let R = (px * 100) / (f.h * here.s);
+        for (let k = 0; k < 2; k++) {
+          let most = 0;
+          for (const a of ['x', 'y', 'z']) {
+            const { u, w } = ringBasis(AXES[a]);
+            for (let i = 0; i < 32; i++) { const t = (i / 32) * 2 * Math.PI, q = eye.to(plus(plus(P, u, R * Math.cos(t)), w, R * Math.sin(t))); if (q) { const s = this.screen(f, q.at); most = Math.max(most, Math.hypot(s[0] - c[0], s[1] - c[1])); } }
+          }
+          if (most > 1) R *= px / most;
+        }
+        return R;
+      },
+      ringPx: [56, 0.45], // the least, in pixels, and the most, as a part of the picture
+      // Three rings around P, one around each axis of the world (red x, green y, blue z), of radius R in space.
+      rings(f, eye, P, R, on, parts) {
+        const at = (Q) => { const q = eye.to(Q); return q && this.screen(f, q.at); };
+        for (const a of ['x', 'y', 'z']) {
+          const { u, w } = ringBasis(AXES[a]), pts = [];
+          for (let i = 0; i <= 64; i++) { const t = (i / 64) * 2 * Math.PI; pts.push(at(plus(plus(P, u, R * Math.cos(t)), w, R * Math.sin(t)))); }
+          if (!pts.every(Boolean)) continue;
+          const d = `M ${pts.map((q) => q.join(' ')).join(' L ')} Z`, name = 'r' + a, title = `Turn around ${a}${a === 'y' ? ' (upright)' : a === 'z' ? ' (towards you)' : ''}: drag along the ring. Ctrl: in steps of 15°, Escape: back`;
+          for (const cls of ['rgrab', 'ring']) {
+            const e = sv('path', { d, class: `axis ${cls} a${a}${on === name ? ' on' : ''}`, 'data-h': name }), t = sv('title');
+            t.textContent = title; e.append(t); parts.push(e);
+          }
+        }
+      },
+      // A drag on a ring: the angle the pointer went around the middle on the screen, the way the ring turns there.
+      spin(n, f, p, s, e) {
+        const r = s.ring;
+        if (!r.c) return {};
+        let a = Math.atan2(p[1] - r.c[1], p[0] - r.c[0]) - r.a, d = a - r.was;
+        d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); // (round and round: it goes on past half a turn)
+        r.was += d;
+        let deg = (r.sign * r.was * 180) / Math.PI;
+        if (e.ctrlKey) deg = inSteps(deg, 15);
+        if (s.typed != null) deg = s.typed;
+        const out = afterTurn(r.t0, AXES[r.axis], deg, r.last);
+        r.last = out;
+        s.label = `${r.axis} ${Math.round(deg * 10) / 10}°${e.ctrlKey ? '  steps of 15' : ''}`;
+        return out;
+      },
       start(n, f, p, name) {
-        const eye = eyeOf(api.view(n.id).cam), P = this.place(n, f), held = HELD.exec(name || '');
+        const eye = eyeOf(api.view(n.id).cam), P = this.place(n, f), held = HELD.exec(name || ''), ring = /^r([xyz])$/.exec(name || '');
+        if (ring) { // which way round on the screen is a positive turn: as a point of the ring moves when it is turned a little
+          const here = eye.to(P), c = here && this.screen(f, here.at), t0 = this.turnOf(n), r = { axis: ring[1], c, t0, last: t0, was: 0, a: 0, sign: 1 };
+          if (c && p) {
+            const { u, w } = ringBasis(AXES[r.axis]), L = (this.reach * 100) / (f.h * here.s), on = (t) => { const q = eye.to(plus(plus(P, u, L * Math.cos(t)), w, L * Math.sin(t))); return q && this.screen(f, q.at); };
+            let sum = 0;
+            for (let i = 0; i < 8; i++) {
+              const t = (i / 8) * 2 * Math.PI, q0 = on(t), q1 = on(t + 0.01);
+              if (q0 && q1) { let d = Math.atan2(q1[1] - c[1], q1[0] - c[0]) - Math.atan2(q0[1] - c[1], q0[0] - c[0]); d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); sum += d; }
+            }
+            r.sign = sum < 0 ? -1 : 1;
+            r.a = Math.atan2(p[1] - c[1], p[0] - c[0]);
+          }
+          return { P, ring: r };
+        }
         const s = { P, look: eye.look, grip: p && !['end', 'size', 'reach'].includes(name) && !held && this.grip(this.ray(f, eye, p), P, name, eye.look) };
         const spec = held && handlesOf(n), one = spec?.handles[+held[1]];
         if (!one || !p) return s;
@@ -809,6 +892,7 @@ export function createGizmos(host, api) {
           if (name === 'size') return { width: k(pct * 2), height: k(pct * 2), depth: k(pct * 2) };
           return { reach: Math.max(1, Math.round(((pct - val(n, 'width') / 2) / 100) * f.css[1] - (+val(n, 'offset') || 0))) };
         }
+        if (s.ring) return this.spin(n, f, p, s, e);
         if (s.held) return this.hold(n, f, eye, p, s, e);
         const now = s.grip && this.grip(this.ray(f, eye, p), s.P, name, s.look);
         if (!now) return {};
@@ -1563,6 +1647,16 @@ export function createGizmos(host, api) {
     if (e.key === 'Delete' || e.key === 'Backspace') pointDo('delete');
     else { penOpen.set(picked.id, -1); pick(null); draw(); } // the path is done: the next click begins another
   }, true);
+  // J: the rings that turn the selected thing in space, or its arrows again. (In the workspace of a Model the workspace
+  // answers J itself.)
+  window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'j' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !api.visible() || api.shaping?.()) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    const n = api.node();
+    if (!n || n.def.gizmo?.kind !== 'space' || !KINDS.space.turnable(n)) return;
+    rotating = !rotating; draw();
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   // Work in the graph lets go of the point, so that Delete there means the node.
   window.addEventListener('pointerdown', (e) => { if (picked && e.target.closest?.('#graph')) { pick(null); draw(); } }, true);
 
@@ -1602,6 +1696,12 @@ export function createGizmos(host, api) {
   let typing = '';
   window.addEventListener('keydown', (e) => {
     if (!drag?.moved || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' && drag.start.ring) { // a ring in the hand: it goes back to how it was turned, and the drag is over
+      const d = drag; drag = null; pressed = null; typing = '';
+      for (const [k, v] of Object.entries(d.start.ring.t0)) api.set(d.id, k, v);
+      api.done(d.id); draw();
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
     if (/^[0-9.,-]$/.test(e.key)) typing += e.key === ',' ? '.' : e.key;
     else if (e.key === 'Backspace') typing = typing.slice(0, -1);
     else if (e.key === 'Escape') typing = '';
@@ -1720,5 +1820,5 @@ export function createGizmos(host, api) {
     }
     return box;
   }
-  return { follow, middle, reach, point, pointDo, shapesAt, pickAt, xmode: setXmode, get picking() { return xmode; }, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; }, get shown() { return cur.n?.id ?? null; } }; // (shown: the node whose handles are drawn, for the tests)
+  return { follow, middle, reach, point, pointDo, shapesAt, pickAt, xmode: setXmode, get picking() { return xmode; }, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, get rotating() { return rotating; }, rotate(on) { rotating = !!on; draw(); }, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; }, get shown() { return cur.n?.id ?? null; } }; // (shown: the node whose handles are drawn, for the tests)
 }

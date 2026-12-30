@@ -59,7 +59,7 @@ function tableOf(src) {
 // The sound is heard through one AudioContext. In the studio the page is a frame of it: the context of the studio
 // itself is used where it may, because the browser lets a page make sound only after a click in it.
 let shared = null;
-function hearing() {
+export function hearing() {
   if (shared) return shared;
   let W = window;
   try { if (window.parent !== window && window.parent.AudioContext && window.parent.location.origin === location.origin) W = window.parent; } catch { /* another address */ }

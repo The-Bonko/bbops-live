@@ -43,7 +43,7 @@ export function partsOf(g, def, wh, now = (id, n) => n) {
     const d = def(n), q = now(id, n)?.params || {}, v = (k) => +(q[k] ?? d?.params?.[k]?.v ?? 0);
     if (!d) return;
     const step = byId.get(owner || id), op = step?.op && step.op !== 'as mode' ? step.op : null;
-    out.push({ id: owner || id, own: id, prefix, title: n.title || '', shape: q.shape ?? d.params.shape?.v ?? 'sphere', P: [(v('x') - 50) * wh, v('y') - 50, v('z')],
+    out.push({ id: owner || id, own: id, prefix, title: n.title || '', shape: (q.shape ?? d.params.shape?.v ?? 'sphere') === 'sphere' && q.oval === 'on' ? 'oval' : q.shape ?? d.params.shape?.v ?? 'sphere', P: [(v('x') - 50) * wh, v('y') - 50, v('z')],
       h: [v('width') / 2, v('height') / 2, v('depth') / 2], turn: { turn: v('turn'), tilt: v('tilt'), roll: v('roll') }, round: v('round'), param: (k) => q[k] ?? d.params[k]?.v,
       op, blend: step?.blend ?? null, of: step?.of ?? null, input: step?.input ?? null, role: step?.role ?? 'more',
       cuts: ['subtract', 'push', 'groove'].includes(op) || (op === null && /subtract/.test(g.nodes[step?.of]?.params?.mode || '')), model: !!owner,
@@ -66,6 +66,7 @@ export function sdf(p, Q) {
   const q = unturned(plus(Q, p.P, -1), p.turn), h = p.h.map((v) => Math.max(v, 1e-4)), a = q.map(Math.abs);
   switch (p.shape) {
     case 'sphere': return len(q) - h[0];
+    case 'oval': { const k0 = len(q.map((v, i) => v / h[i])), k1 = Math.max(len(q.map((v, i) => v / (h[i] * h[i]))), 1e-6); return (k0 * (k0 - 1)) / k1; }
     case 'capsule': { const r = Math.min(h[0], h[1]), y = Math.max(r - h[1], Math.min(h[1] - r, q[1])); return len([q[0], q[1] - y, q[2]]) - r; }
     case 'cylinder': case 'cup': case 'cone': case 'round cone': {
       const e = [Math.hypot(q[0], q[2]) - h[0], a[1] - h[1]];

@@ -1,5 +1,39 @@
 # Changelog
 
+## 30 December 2026
+
+**Games**
+- New nodes for small games: Restart (an event starts the work again, kept values stay), Play Sound (a short sound on an event, with pitch variation), Measure (how much of a field is inside a box), Tilt (the lean of a phone as a Vector), and game pads and two-player keysets as keys.
+- Point Hits: points that touch a shape or a mask give a count and an event, and then die, get a push or only carry a number (recipe Collect with a hit).
+- Recipes for a round, a painted wall, two players, tilt, sound on a click and a camera that follows and shakes.
+- New examples: Paint the wall, Catch the sparks, Dodge.
+
+**Comps**
+- A Text inside a comp is real HTML text over each instance, led by its states and its Director on a spring; `{name}` shows the value of that instance. Comps draw crisp at fine detail.
+- Every Image of a comp shows a picture of its own in every instance.
+- All comps to Detail fine in the comp menu, in one step that Undo takes back.
+- Up to twelve drawn Text nodes in one graph.
+
+**The figure in a Model**
+- The workspace is usable at once: a work light shows the figure while the real light is built behind it.
+- A material, a glow or another kind of a part is a number in the workspace, so a click builds nothing new; a sphere can be an oval.
+- Rings on the gizmo (key J) turn a thing around an axis of the world, also in the workspace. Paint on a mirrored half goes where it is seen.
+- No more dark dots around a posed figure, and no second surface around a raised arm.
+- A pin taken away keeps the behaviours of the later pins on their own pins.
+
+**Light, meshes and pictures**
+- Rays meet the triangles of a Mesh In in mirrors, glass and bounced light, with the colour, facets, normal map, roughness and metal of the file.
+- More than one Image in a graph, and repeat (tile, mirror) on the Image.
+- A picture on a liquid: Fluid Surface carries an image (example Poured photo); a texture that flows with a fluid (example Marbled pour).
+- Render Lines and Hair work out the shadow once per strand or lock: hair draws faster.
+- A picture that reads nothing new stays as it is, and a Noise with speed and drift 0 rests: still scenes cost almost nothing.
+- A triplanar Map in rays builds in a third of the time on WebGL2.
+
+**Drive and the studio**
+- Drive cumulative on Ping-pong, Loop, Steps, Wander, Random and Count hits, with stop and wrap at a number (example Tick).
+- The note field shows only when a node has one (Add note in the panel menu); a short card over the head of a node, with More (F1) for its library page.
+- The floating Library scrolls its views in its head, and its close button stays in reach.
+- The splats phone page says why a backend could not be measured and how to switch WebGPU on.
 ## 29 December 2026, evening
 
 **Scene logic**

@@ -14,6 +14,7 @@ import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, toGLSL, mistake, withMore, GLSL_SE
 import { createTimes } from './times.js';
 import { SMOOTH } from './smooth.js';
 import { UPSCALE_PASSES } from './upscale.js';
+import { layerName, layerOf, layersOf } from './letterlayers.js';
 
 // A pass that draws points with a depth buffer: the nearest covers.
 const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
@@ -70,7 +71,9 @@ const yieldNow = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield
 // rest: the names of passes that nothing needs at the start (the scenes that are not in view, scenes.js): their programs
 // are handed to the driver after the others and nobody waits for them; one that is asked for before it is done is
 // waited for at that moment.
-export async function create(canvas, prog, opt, guest = false, later = false, gently = false, rest = null) {
+// stale: a function that says when this backend is no longer wanted while its kernels are built (a newer graph came):
+// it stops waiting for them then, lets the context go and throws an error with stale set (index.js, raise).
+export async function create(canvas, prog, opt, guest = false, later = false, gently = false, rest = null, stale = null) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false,
     stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) throw new Error('no WebGL2');
@@ -153,11 +156,13 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     gl.linkProgram(p);
     const b = { p, shaders, label, reads };
     // (how long the driver took over each, for tools/buildtime.mjs: seen from here, so side by side they overlap)
-    if (beside) { const at = performance.now(); whenDone(b).then(() => { api.buildMs[label] = Math.round(performance.now() - at); }); }
+    if (beside) { const at = performance.now(); whenDone(b).then(() => { api.buildMs[label] = Math.round(performance.now() - at); }, () => {}); }
     return b;
   }
+  let making = true; // (until create is done: only then can it be overtaken, see stale)
+  const given = () => { if (making && stale?.()) { gl.getExtension('WEBGL_lose_context')?.loseContext(); throw Object.assign(new Error('a newer graph came while this one was built'), { stale: true }); } };
   async function whenDone(b) {
-    while (beside && !gl.isContextLost() && !gl.getProgramParameter(b.p, beside.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 8));
+    while (beside && !gl.isContextLost() && !gl.getProgramParameter(b.p, beside.COMPLETION_STATUS_KHR)) { given(); await new Promise((r) => setTimeout(r, 8)); }
   }
   // (for tools/phone/homes.html: the passes and the changes of target of the last picture, and the ms the questions
   // about programs stood still)
@@ -369,14 +374,17 @@ void main() {
     await whenDone(p.begun);
     if (api.lost || gl.isContextLost()) return;
     settle(p); api.onReady?.();
-  })().catch((e) => { if (!api.lost) leaveOut(p.name, e.message); }));
+  })().catch((e) => { if (!api.lost && !e.stale) leaveOut(p.name, e.message); }));
   if (spread) await keepUp(true);
   if (!shown && !beside && !guest && programs) await firstPainted();
   for (const p of Object.values(passes)) if (p.begun) {
     if (later && p.extra) begin(p);
-    else if (resting(p.name)) { p.rests = true; whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) settle(p); }, () => {}); }
+    else if (resting(p.name)) { p.rests = true; whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) { try { settle(p); } catch { p.failed = true; /* it says so when it is asked for */ } api.onReady?.(); } }, () => {}); }
     else { await whenDone(p.begun); settle(p); }
   }
+
+  // (how many passes that rest at the start are still being built: the work light waits for them, index.js)
+  api.resting = () => { let n = 0; for (const p of Object.values(passes)) if (p.rests && p.begun && !p.failed) n++; return n; };
 
   // ------------------------------------------------------------- resources
   // What every texture takes on the card, in bytes, so a test can see memory come and go (memory() below).
@@ -433,6 +441,10 @@ void main() {
   let maskTex = null, textTex = null, fineTex = null, sum = null, sumF = null, sumW = 0, sumH = 0;
   // The letters at one texel per CSS pixel: only when a pass reads them.
   const wantsFine = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
+  // The letters of the 4th Text and on: three a picture, moreText[1] is "text1" (letterlayers.js). Empty for three or fewer.
+  const layers = layersOf(prog), moreText = [], moreFine = [];
+  const wantsFineAt = (L) => Object.values(prog.passes).some((p) => p.reads.includes(layerName('fine', L)));
+  const letterTex = (r) => { const t = layerOf(r, 'text'), f = layerOf(r, 'fine'); return t > 0 ? moreText[t] : f > 0 ? moreFine[f] : null; };
   const grids = {}; // name -> { tex: [a, b?], fbo: [..], cur }
   const lent = {}; // a picture another backend in this context made (lend below), in the place of the sheet of that name
   const spaces = new Map(); // the sets of grids that wait (see enter)
@@ -453,7 +465,7 @@ void main() {
     }
   }
   const small = (w, h) => tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
-  const fineOf = (w, h) => (wantsFine ? tex(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1), gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE) : tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
+  const fineOf = (w, h, L = 0) => ((L ? wantsFineAt(L) : wantsFine) ? tex(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1), gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE) : tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
   // masks false: only the grids (of the set that is in place, see enter). missing: only the grids that are not there.
   function alloc(w, h, all = false, masks = true, missing = false, kept = null) {
     api.allocW = w; api.allocH = h;
@@ -463,6 +475,7 @@ void main() {
       maskTex = tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
       textTex = small(w, h); // letters of Text nodes (graphs)
       fineTex = fineOf(w, h);
+      for (let L = 1; L < layers; L++) { if (moreText[L]) { gl.deleteTexture(moreText[L]); gl.deleteTexture(moreFine[L]); } moreText[L] = small(w, h); moreFine[L] = fineOf(w, h, L); }
     }
     for (const [name, g] of Object.entries(prog.grids)) {
       // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
@@ -606,7 +619,7 @@ void main() { o0 = smoothShown(texelFetch(r_hist, ivec2(gl_FragCoord.xy), 0)); }
     return bound(p);
   }
   function bound(p) {
-    p.reads.forEach((r, u) => bind(u, lent[r] ? lent[r] : sheets[r] ? sheets[r].t : r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : grids[r].seen || grids[r].tex[grids[r].cur], p.pr.reads[u]));
+    p.reads.forEach((r, u) => bind(u, lent[r] ? lent[r] : sheets[r] ? sheets[r].t : r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : letterTex(r) || grids[r].seen || grids[r].tex[grids[r].cur], p.pr.reads[u]));
     return p.reads.length;
   }
   // Two states of a grid mixed into a third, for the picture at a moment between two steps. Of points
@@ -700,7 +713,9 @@ void main() {
     uploadMask(maskCanvas, gridW, gridH, which = 'mask', part = null) { // part: [w, h], only that corner of it
       // The whole mask canvas (same size as the texture); row 0 = top.
       if (which === 'fine' && !wantsFine) return;
-      gl.bindTexture(gl.TEXTURE_2D, which === 'fine' ? fineTex : which === 'text' ? textTex : maskTex);
+      const t = layerOf(which, 'text'), f = layerOf(which, 'fine'); // (the 4th Text and on)
+      if (f > 0 && !(wantsFineAt(f) && moreFine[f]) || t > 0 && !moreText[t]) return;
+      gl.bindTexture(gl.TEXTURE_2D, f > 0 ? moreFine[f] : t > 0 ? moreText[t] : which === 'fine' ? fineTex : which === 'text' ? textTex : maskTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       if (part) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, part[0], part[1], gl.RGBA, gl.UNSIGNED_BYTE, maskCanvas);
@@ -1076,17 +1091,18 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     fresh: () => programs - reused, // … and how many of them the driver had to build: the others were kept from a graph before (kept)
     enter(key) {
       if (key !== here) {
-        spaces.set(here, { grids: { ...grids }, w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex } : null) });
+        spaces.set(here, { grids: { ...grids }, w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex, moreText: [...moreText], moreFine: [...moreFine] } : null) });
         for (const k of Object.keys(grids)) delete grids[k];
         let s = spaces.get(key); spaces.delete(key); here = key;
         Object.assign(sheets, s?.sheets || blank()); // (drawn curves are of the instance as well)
         if (s && (s.w !== api.allocW || s.h !== api.allocH)) { // the page grew in between: larger grids, with what they held
-          Object.assign(grids, s.grids); if (s.text) { gl.deleteTexture(s.text); gl.deleteTexture(s.fine); } s = null;
+          Object.assign(grids, s.grids); if (s.text) { gl.deleteTexture(s.text); gl.deleteTexture(s.fine); } for (const x of [...(s.moreText || []), ...(s.moreFine || [])]) if (x) gl.deleteTexture(x); s = null;
           alloc(api.allocW, api.allocH, false, false);
         }
         if (s) Object.assign(grids, s.grids);
         // ownText (instances.js sets it): the letters of Text nodes are of the instance as well, so every one can say its own words.
-        if (api.ownText) { textTex = s?.text || (api.allocW ? small(api.allocW, api.allocH) : null); fineTex = s?.fine || (api.allocW ? fineOf(api.allocW, api.allocH) : null); }
+        if (api.ownText) { textTex = s?.text || (api.allocW ? small(api.allocW, api.allocH) : null); fineTex = s?.fine || (api.allocW ? fineOf(api.allocW, api.allocH) : null);
+          for (let L = 1; L < layers; L++) { moreText[L] = s?.moreText?.[L] || (api.allocW ? small(api.allocW, api.allocH) : null); moreFine[L] = s?.moreFine?.[L] || (api.allocW ? fineOf(api.allocW, api.allocH, L) : null); } }
       }
       if (api.allocW && Object.keys(prog.grids).some((n) => !grids[n])) alloc(api.allocW, api.allocH, false, false, true);
     },
@@ -1104,5 +1120,6 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     // A guest leaves the context to the backend of the page, which takes everything with it when it goes.
     destroy() { destroyed = true; api.lost = true; if (!guest) gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   });
+  making = false;
   return api;
 }

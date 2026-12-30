@@ -41,6 +41,8 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Used in
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
+- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"
 - example "Slime: goop on the points of a fluid"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

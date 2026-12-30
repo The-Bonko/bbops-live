@@ -33,6 +33,9 @@
 - "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
 - "A key that lights it up": As long as the space bar is down the glow comes up.
 - "A trigger area": A Button with a "place" feels where the ball is instead of the mouse: its "click" fires when the ball comes into the ring, and a Counter counts the …
+- "A game round": The Director has three states: space goes from start to play, 20 seconds later it is the end, and space at the end starts everything again (Restart: …
+- "The camera follows and shakes": The ball is steered and the Transform zooms in 1.6 times; the Time Filters glide after it on a spring and the Math keeps the view inside the room …
+- "A sound on a click": Play Sound plays a short sound at every click: a pop made in the browser, a little higher or lower each time ("vary").
 
 ## Nodes (inputs -> outputs)
 - envelope: Envelope (age -> out value). Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies away in "release".
@@ -43,6 +46,7 @@
 - curvehit: Curve Hit (curves -> out curves, hover value, down value, click value, which value, chosen value). Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- pointhits: Point Hits (points, distance, mask -> out points, hits value, count value, hit value). Says when points touch a shape, between Points Begin and Points End: the coins a player picks up, the bullets that reach an enemy, the sparks that …
 - linkfocus: Link Focus (points, links, at, pick -> out points). Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name "focus": 1 for that point itself, …
 - timefilter: Time Filter (source, hold, mask -> out as its input). Smooths a picture or a number over time: every place follows what comes in with a delay.
 - toggle: Toggle (event -> out value). Flips between 0 and 1 each time something happens.
@@ -74,6 +78,8 @@
 - notes: Notes (audio -> out mono, c value, cs value, d value, ds value, e value, f value, fs value, g value, gs value, a value, as value, b value, root value, minor value, age value). Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and so on to "b" are 0 to 1, the strongest of the moment is 1.
 - spectrum: Spectrum (audio -> out mono). The sound as a field: from left to right the frequencies (low to high, as the ear hears them), from top to bottom the last seconds, now at the top.
 - controls: Controls (steer, jump -> x value, y value, pos vector, speed value, ground value, jumped value). Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side, jumps.
+- playsound: Play Sound (source -> out value). Plays a short sound every time "source" fires: the click of a Button, a cue of a Director, an Event, the "hit" of Point Hits.
+- tilt: Tilt (nothing -> tilt vector, x value, y value). How far a phone or a tablet leans, -1 to 1 each way: "tilt" as a Vector (x to the right, y towards you), and "x" and "y" alone.
 - idlepointer: Idle Pointer (nothing -> pos vector, x value, y value, down value, idle value, velocity vector, points points). The mouse or a finger, and while nobody touches the canvas a hand of its own: after "after" seconds without a touch it wanders slowly over the …
 - oscin: OSC In (nothing -> out value, age value). A number that comes in over OSC, such as a fader of TouchOSC or a sensor.
 - oscout: OSC Out (source -> out value). Sends an OSC message every time "source" fires (see Toggle), with the number of times it fired: to TouchDesigner, Max, a light desk.
@@ -82,6 +88,7 @@
 - eventout: Event Out (source, value -> out value). Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, …
 - pagein: Page In (nothing -> length value, out value, age value). A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk.
 - page: Page (nothing -> the picture). What a graph that is a whole web page tells search engines and the apps a link is shared in: the title, a sentence about the page, a picture for a …
+- restart: Restart (source -> out value). Starts the whole work again from its first step when "source" fires (a click on a Button, a cue of a Director, an Event).
 - event: Event (a, b, c, d, open, reset -> age value, count value). The logic of events: up to four clicks come in (the "click" of a Button, a Pointer or a Point Buttons, a cue of a Director, a message of a Page In), …
 - audiohub: Audio Hub (nothing -> level value, bass value, mid value, high value, hit value, phase value, tempo value, audio audio). A sound and the numbers you use most of it, at once: "level" how loud it is, "bass", "mid" and "high" three parts of it, "hit" the seconds since the …
 - cloth: Cloth (picture, gust, volume, camera, pos, press, around -> out color, points points, hangs value, depth mono). A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.
@@ -117,6 +124,9 @@
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
 - "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score": controls, shape, button, counter, eventout, pagein, math, director, value
+- "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays": pointer, director, brush, shape, fieldmeasure, math, event, restart, pagein
+- "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops": shape, scatter, pointsbegin, pointer, pointhits, pointsend, renderpoints, playsound, director
+- "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit": controls, shape, scatter, pointsbegin, pointhits, pointsend, renderpoints, counter, director
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines

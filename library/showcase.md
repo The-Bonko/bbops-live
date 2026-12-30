@@ -1,6 +1,6 @@
 # Showcase
 
-147 whole demos made in bbops live. Open one in the studio to take it apart.
+153 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -78,7 +78,11 @@
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
 - [Director: hover and click the button, it opens and springs back (a small state machine)](https://bbops.live/library/example-springbutton.md): An example: 10 nodes.
+- [Cumulative Drives: three shapes that turn on round after round, eased, in jumps and drifting](https://bbops.live/library/example-tick.md): An example: 10 nodes.
 - [A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score](https://bbops.live/library/example-hop.md): An example: 30 nodes.
+- [A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays](https://bbops.live/library/example-paintwall.md): An example: 24 nodes.
+- [A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops](https://bbops.live/library/example-sparks.md): An example: 28 nodes.
+- [A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit](https://bbops.live/library/example-dodge.md): An example: 38 nodes.
 - [Points: a soft shadow on the floor under them](https://bbops.live/library/example-floorshadow.md): An example: 8 nodes.
 - [A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them](https://bbops.live/library/example-chips.md): An example: 11 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
@@ -118,6 +122,8 @@
 - [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
 - [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
 - [Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink](https://bbops.live/library/example-pour.md): An example: 13 nodes.
+- [Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender](https://bbops.live/library/example-marbledpour.md): An example: 8 nodes.
+- [Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender](https://bbops.live/library/example-pouredphoto.md): An example: 6 nodes.
 - [Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender](https://bbops.live/library/example-paintbox.md): An example: 26 nodes.
 - [A photo engraved in lines](https://bbops.live/library/example-engraved.md): An example: 5 nodes.
 - [Music as the grooves of a record](https://bbops.live/library/example-grooves.md): An example: 12 nodes.

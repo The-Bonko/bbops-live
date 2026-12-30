@@ -547,16 +547,18 @@ ${inPlaceOf(c)}  let at: vec2f = p * U.cell;
   if (at.x < A.x || at.y < A.y || at.x >= A.x + A.z || at.y >= A.y + A.w) { return vec4f(0.0); }
   let uv: vec2f = (at - mid) / dim + 0.5;
 `;
+// The "repeat" of an Image: uv past 0..1 brought back into the picture ("off" keeps the kernel text it had).
+const REPEAT = { tile: 'fract(uv)', mirror: '(1.0 - abs(fract(uv * 0.5) * 2.0 - 1.0))' };
 export function imagePixelAt(c) {
   return c.fn('px', 'vec4f', () => {
-    c.image();
+    const at = c.image();
     const fit = c.choice('fit');
-    if (isPlaced(c)) return pictureInBlock(c, fit) + '  return imageAt(uv, size);';
+    if (isPlaced(c)) return pictureInBlock(c, fit) + `  return ${at}(uv, size);`;
     return `  let size: vec2f = vec2f(${c.u('iw')}, ${c.u('ih')});
   let r: vec2f = U.view / size;
   let s: vec2f = ${fit === 'stretch' ? 'r' : `vec2f(${fit === 'contain' ? 'min' : 'max'}(r.x, r.y))`} * max(${c.u('scale')}, 0.001);
   let uv: vec2f = (p - ${SPOT(c)}) * U.cell / (s * size) + 0.5;
-  return imageAt(uv, size);`;
+  return ${at}(${REPEAT[c.choice('repeat')] || 'uv'}, size);`;
   });
 }
 // The same for a film or a camera. size 0: there is no picture yet.

@@ -12,6 +12,7 @@ import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, finer, cellsOf 
 import { createTimes } from './times.js';
 import { UPSCALE_PASSES } from './upscale.js';
 import { SMOOTH } from './smooth.js';
+import { layerName, layerOf, layersOf } from './letterlayers.js';
 
 // A pass that draws points with a depth buffer: the nearest covers.
 const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
@@ -94,7 +95,8 @@ function pipelineOf(device, kind, code, entries, rest, module, groupLayouts = []
 const breath = () => new Promise((done) => { const t = setTimeout(done, 50); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
 // rest: the names of passes that nothing needs at the start (the scenes that are not in view, scenes.js): they are
 // built after the first picture, one after another, and at once when one is asked for before that.
-export async function create(canvas, prog, opt, guest = false, later = false, gently = false, rest = null) {
+// stale: as on WebGL2 (webgl2.js): a newer graph came while the kernels were built, which are then not waited for.
+export async function create(canvas, prog, opt, guest = false, later = false, gently = false, rest = null, stale = null) {
   const { adapter, device } = await gpu();
   const info = adapter.info || {};
   const adapterName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unknown';
@@ -399,7 +401,13 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     scopes.push(device.popErrorScope());
   }
   api.freshMade = handed - handedBefore; // (the lazy ones of the studio come later and are not counted)
-  const scope = Promise.all(scopes).then((list) => list.find(Boolean) || null), all = await Promise.allSettled(coming);
+  // (looked at now and then while they are built: a newer graph that came stops the wait, and this backend goes; the
+  // device is shared, and the pipelines it makes meanwhile are kept for the next graph, which mostly has the same)
+  const overtaken = stale ? new Promise((done) => { const look = () => (api.made ? null : stale() ? done(true) : setTimeout(look, 16)); look(); }) : null;
+  const settled = Promise.allSettled(coming);
+  if (overtaken && await Promise.race([settled.then(() => false), overtaken])) { api.made = true; running.delete(gone); ctx.unconfigure?.(); throw Object.assign(new Error('a newer graph came while this one was built'), { stale: true }); }
+  api.made = true;
+  const scope = Promise.all(scopes).then((list) => list.find(Boolean) || null), all = await settled;
   const bad = await scope || all.find((r) => r.status === 'rejected')?.reason;
   await Promise.all(tried);
   if (bad) {
@@ -428,10 +436,14 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   let maskTex = null, textTex = null, fineTex = null, sum = null, sumW = 0, sumH = 0;
   // The letters at one texel per CSS pixel: only when a pass reads them.
   const wantsFine = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
+  // The letters of the 4th Text and on: three a picture, moreText[1] is "text1" (letterlayers.js). Empty for three or fewer.
+  const layers = layersOf(prog), moreText = [], moreFine = [];
+  const wantsFineAt = (L) => Object.values(prog.passes).some((p) => p.reads.includes(layerName('fine', L)));
+  const letterTex = (r) => { const t = layerOf(r, 'text'), f = layerOf(r, 'fine'); return t > 0 ? moreText[t] : f > 0 ? moreFine[f] : null; };
   const blank = () => Object.fromEntries(prog.sheets.map((n) => [n, picture(1, 1)]));
   const sheets = blank(); // drawn curves, each as large as the image
   const lent = {}; // a picture another backend made (lend below), in the place of the sheet of that name
-  const special = (r) => lent[r] || sheets[r] || (r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : null);
+  const special = (r) => lent[r] || sheets[r] || (r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : letterTex(r));
   const grids = {};   // name -> { tex: [a, b?], view: [..], cur }
   const groups = new Map();
 
@@ -452,7 +464,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   }
   const anyFull = Object.values(prog.grids).some((g) => g.full);
   const small = (w, h) => texture({ size: [w, h], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
-  const fineOf = (w, h) => (wantsFine ? picture(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1)) : picture(1, 1));
+  const fineOf = (w, h, L = 0) => ((L ? wantsFineAt(L) : wantsFine) ? picture(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1)) : picture(1, 1));
   // masks false: only the grids (of the set that is in place, see enter). missing: only the grids that are not there.
   function alloc(w, h, all = false, masks = true, missing = false, kept = null) {
     api.allocW = w; api.allocH = h;
@@ -461,6 +473,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
       maskTex = small(w, h);
       textTex = small(w, h); // letters of Text nodes (graphs)
       fineTex = fineOf(w, h);
+      for (let L = 1; L < layers; L++) { drop(moreText[L]); drop(moreFine[L]); moreText[L] = small(w, h); moreFine[L] = fineOf(w, h, L); }
     }
     for (const [name, g] of Object.entries(prog.grids)) {
       // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
@@ -591,8 +604,10 @@ struct SmoothOut { @location(0) shown: vec4f, @location(1) kept: vec4f };
   // another they took seconds, and a scene that came into view meanwhile held the picture up for its build).
   let warmed = !rest;
   function warm() {
-    for (const p of Object.values(passes)) if (p.rests && !p.pipe && !api.lost) p.make().catch(() => { /* it says so when it is asked for */ });
+    for (const p of Object.values(passes)) if (p.rests && !p.pipe && !api.lost) p.make().then(() => { if (!api.lost) api.onReady?.(); }, () => { p.failed = true; if (!api.lost) api.onReady?.(); /* it says so when it is asked for */ });
   }
+  // (how many passes that rest at the start are still being built: the work light waits for them, index.js)
+  api.resting = () => { let n = 0; for (const p of Object.values(passes)) if (p.rests && !p.pipe && !p.failed) n++; return n; };
   function begin(p) {
     if (p.rests) { device.pushErrorScope('validation'); p.make(true); device.popErrorScope().then((e) => { if (e && !api.lost) { api.errors?.push(e.message); console.error('bbops live: ' + p.name + ': ' + e.message); } }, () => {}); return null; }
     if (!p.make || p.busy) return p.busy || null;
@@ -797,6 +812,9 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     },
     uploadMask(maskCanvas, gridW, gridH, which = 'mask', part = null) { // part: [w, h], only that corner of it
       if (which === 'fine') { if (wantsFine) device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: fineTex }, part || [maskCanvas.width, maskCanvas.height]); return; }
+      const t = layerOf(which, 'text'), f = layerOf(which, 'fine'); // (the 4th Text and on)
+      if (f > 0) { if (wantsFineAt(f) && moreFine[f]) device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: moreFine[f] }, part || [maskCanvas.width, maskCanvas.height]); return; }
+      if (t > 0) { if (moreText[t]) device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: moreText[t] }, part || [gridW, gridH]); return; }
       device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: which === 'text' ? textTex : maskTex }, part || [gridW, gridH]);
     },
     // A picture of any size, kept as colour times coverage.
@@ -1122,18 +1140,19 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     fresh: () => api.freshMade, // … and how many of them the device had to make: the others were kept from a graph before (pipelineOf)
     enter(key) {
       if (key !== here) {
-        spaces.set(here, { grids: { ...grids }, groups: new Map(groups), w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex } : null) });
+        spaces.set(here, { grids: { ...grids }, groups: new Map(groups), w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex, moreText: [...moreText], moreFine: [...moreFine] } : null) });
         for (const k of Object.keys(grids)) delete grids[k];
         groups.clear();
         let s = spaces.get(key); spaces.delete(key); here = key;
         Object.assign(sheets, s?.sheets || blank()); // (drawn curves are of the instance as well)
         if (s && (s.w !== api.allocW || s.h !== api.allocH)) { // the page grew in between: larger grids, with what they held
-          Object.assign(grids, s.grids); drop(s.text); drop(s.fine); s = null;
+          Object.assign(grids, s.grids); drop(s.text); drop(s.fine); (s.moreText || []).forEach(drop); (s.moreFine || []).forEach(drop); s = null;
           alloc(api.allocW, api.allocH, false, false);
         }
         if (s) { Object.assign(grids, s.grids); for (const [k, g] of s.groups) groups.set(k, g); }
         // ownText (instances.js sets it): the letters of Text nodes are of the instance as well, so every one can say its own words.
-        if (api.ownText) { textTex = s?.text || (api.allocW ? small(api.allocW, api.allocH) : null); fineTex = s?.fine || (api.allocW ? fineOf(api.allocW, api.allocH) : null); }
+        if (api.ownText) { textTex = s?.text || (api.allocW ? small(api.allocW, api.allocH) : null); fineTex = s?.fine || (api.allocW ? fineOf(api.allocW, api.allocH) : null);
+          for (let L = 1; L < layers; L++) { moreText[L] = s?.moreText?.[L] || (api.allocW ? small(api.allocW, api.allocH) : null); moreFine[L] = s?.moreFine?.[L] || (api.allocW ? fineOf(api.allocW, api.allocH, L) : null); } }
       }
       if (api.allocW && Object.keys(prog.grids).some((n) => !grids[n])) alloc(api.allocW, api.allocH, false, false, true);
     },
