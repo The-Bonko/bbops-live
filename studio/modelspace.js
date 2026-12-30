@@ -2,7 +2,7 @@
 //
 // Inside a Model (a Subnet with kind "model", runtime/src/graph/model.js) the picture becomes the place you work in:
 //   - modes, by key: 1 Shape (pick, slide, size, blend), 2 Clay (strokes on a Sculpt, plan/modelling-step-3-28-dec-2026.md),
-//     3 Look (only looking and picking);
+//     3 Paint, 4 Move (pins that bend it), 5 Check (the checks, no hands);
 //   - the nodes step back to a fifth of their strength (they come back under the mouse), the strip of steps stays below;
 //   - the part under the mouse lights up in lime with its name and size in cm; a click selects it and its node, a click
 //     on nothing lets go, a double click on a Model inside this one goes into it;
@@ -24,12 +24,14 @@
 // Every hand writes a slider of a node (x, y, z, width, height, depth, turn, tilt, the blend of an input of a Volume
 // Combine), with one step to go back per gesture, so an agent reads and makes the same edits from the graph file.
 
-import { dot, eyeOf, onPlane, plus, turned } from './view3d.js';
+import { typing } from './menu.js';
+import { MATERIALS, clayTint } from './modelsay.js';
+import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
 import { placeOf as cmPlace } from '../runtime/src/graph/modelcm.js';
 import { snapAxes, solidAlong, planeTarget, reachAlong, snapPlace, words as snapWords, held as keysHeld } from './snap.js';
 import { SHAPE_HANDLES } from '../runtime/src/graph/shapehandles.js';
 import { clayOf } from '../runtime/src/graph/model.js';
-import { dabsOf, dabLine, PAINT_N } from '../runtime/src/graph/partpaint.js';
+import { dabsOf, dabLine, PAINT_N, PAINT_MATS, GLOW_MAT } from '../runtime/src/graph/partpaint.js';
 import { NODES } from '../runtime/src/graph/nodes.js';
 import { poseOf } from '../runtime/src/graph/model.js';
 import { behavioursOf, CHIPS, CHIP_KINDS } from '../runtime/src/graph/behave.js';
@@ -47,11 +49,26 @@ const NS = 'http://www.w3.org/2000/svg';
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((x) => x / l); };
 const sv = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-export const MODES = [{ key: '1', id: 'shape', word: 'Shape', title: 'Shape (1): pick a part, slide it over the surface, size it with the wheel, blend it with Alt + wheel or the ring' },
-  { key: '2', id: 'clay', word: 'Clay', title: 'Clay (2): drag over the surface; A add, X carve, S smooth, I inflate, P pinch, F flatten, G groove, D drag; Shift smooths for a moment, Ctrl turns the brush round; [ ] or the wheel size it, Alt + wheel its strength' },
-  { key: '4', id: 'paint', word: 'Paint', title: 'Paint (4): click a part for its colours, click it again for its material; V a brush (spot, stripe, fill), the wheel its size, Shift soft, Ctrl rubs out; the dropper takes a colour off a part' },
-  { key: '5', id: 'move', word: 'Move', title: 'Move (5): click the figure for a pin; drag a lime pin and the figure bends as rubber, a click on a pin makes it hold (red) or pull (lime) again, Ctrl + click takes it off' },
-  { key: '3', id: 'look', word: 'Look', title: 'Look (3): only looking: turn around it with Alt + drag, pick a part to read its size' }];
+// The modes in the order of the work: shape it, sculpt it, paint it, move it, check it (B on bbops.live, 30 Dec: Look as
+// "3" after 5 was odd, and what it was for was not clear). tip: the one line of the button; hint: the line under the bar
+// the first time a mode is entered (Move has its own, always).
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+export const GESTURE = MAC ? 'Ctrl + Option + drag' : 'Alt + right-drag';
+export const MODES = [{ key: '1', id: 'shape', word: 'Shape', tip: 'place, slide and size the parts',
+  title: 'Shape (1): place, slide and size the parts. Pick a part, slide it over the surface, size it with the wheel, blend it with Alt + wheel or the ring',
+  hint: 'Shape: click a part to pick it, drag it over the surface, the wheel sizes it · Esc: back to the studio' },
+  { key: '2', id: 'clay', word: 'Clay', tip: 'sculpt the surface with brushes',
+    title: `Clay (2): sculpt the surface with brushes. Drag over the surface; A add, X carve, S smooth, I inflate, P pinch, F flatten, G groove, D drag; Shift smooths for a moment, Ctrl turns the brush round; ${GESTURE} sets size (left, right) and strength (up, down); [ ] or the wheel size it, Alt + wheel its strength`,
+    hint: `Clay: drag over the surface to add, X carves, S smooths; ${GESTURE}: size and strength` },
+  { key: '3', id: 'paint', word: 'Paint', tip: 'colours and materials',
+    title: `Paint (3): colours and materials. Click a part for its colours, click it again for its material; V a brush (spot, stripe, fill), ${GESTURE} sets size (left, right) and softness (up, down), the wheel its size, Shift fully soft, Ctrl rubs out; the dropper takes a colour off a part`,
+    hint: `Paint: click a part for its colours, again for its material; V a brush, ${GESTURE}: size and softness` },
+  { key: '4', id: 'move', word: 'Move', tip: 'pins that bend it, and loops',
+    title: 'Move (4): pins that bend it, and loops. Click the figure for a pin and drag it, and the figure bends as rubber; the pin button in its row makes it hold (red) or pull (lime); hold R or press Record and drag a pin for a loop; Ctrl + click takes a pin off' },
+  { key: '5', id: 'check', word: 'Check', tip: 'loose parts, thinnest place, size, closed, on the floor, symmetric',
+    title: 'Check (5): what is loose, thin, open, off the floor or not symmetric, and the size; nothing changes here (turn around it with Alt + drag, pick a part to read its size)',
+    hint: 'Check: read the list; a ! is something to fix before it is printed or shown' }];
+
 
 // api: active() whether the workspace is open (a Model is the level shown, in the graph, not playing, behind the nodes);
 // editor(), def(node), host (the element of the handles), graph (the element of the nodes), frame() (the canvas in the
@@ -60,8 +77,10 @@ export const MODES = [{ key: '1', id: 'shape', word: 'Shape', title: 'Shape (1):
 // workspace opened or closed), redraw() (the handles of gizmo.js).
 export function createModelSpace(api) {
   let marks = []; // (the faint dots of the parts that are not selected, where draw put them: [{ id, x, y }])
-  let mode = 'shape', arrows = false, turning = false, rings = false, sizes = true, was = false, drawing = null;
+  let mode = 'shape', arrows = false, turning = false, rings = false, sizes = true, was = false, wasLite = false, drawing = null;
+  let takesSaid = '';
   let hover = null, drag = null, typed = null, wheelRun = null, cursor = null;
+  let flashIds = new Set(), flashUntil = 0;
   const brush = { radius: 4, strength: 0.5, kind: 'add', mirror: false };
   let twins = true; // auto mirror: an outline drawn onto a part in the middle, away from the middle, gets a twin that follows it
   const light = { lock: false }; // (L: the quick light of the workspace held, also when nothing moves: runtime/src/graph/worklight.js)
@@ -73,7 +92,9 @@ export function createModelSpace(api) {
   const bar = el('div', { className: 'modelbar', hidden: true, role: 'group', ariaLabel: 'Modes of the Model' });
   const busy = el('span', { className: 'cooking', textContent: 'cooking…', hidden: true });
   const look = el('div', { className: 'modellook', hidden: true, role: 'status', ariaLabel: 'Checks of the model' });
-  api.host.append(svg, tag, bar, look);
+  // the line under the bar: what a mode is for, the first time it is entered (and always in Move: how pins work)
+  const hint = el('div', { className: 'modelhint', hidden: true, role: 'status' });
+  api.host.append(svg, tag, bar, look, hint);
   const buttons = MODES.map((m) => {
     const b = el('button', { type: 'button', disabled: !!m.later, title: m.title }, el('kbd', { textContent: m.key }), el('span', { textContent: m.word }), m.later ? el('small', { textContent: 'later' }) : '');
     b.dataset.mode = m.id; b.onclick = () => setMode(m.id); return b;
@@ -89,6 +110,10 @@ export function createModelSpace(api) {
     const b = el('button', { type: 'button', className: 'kind', title: `${kind[0].toUpperCase() + kind.slice(1)} (${k.toUpperCase()})${ROUND[kind] ? `; with Ctrl it ${ROUND[kind]}` : ''}` }, el('kbd', { textContent: k.toUpperCase() }), el('span', { textContent: kind }));
     b.dataset.kind = kind; b.onclick = () => { brush.kind = kind; draw(); }; return b;
   });
+  // Clay of a colour: an "add" stroke takes the colour of the Paint brush, and its material (modelsay.js clayTint)
+  let clayColour = false;
+  const tintClay = el('button', { type: 'button', className: 'kind tint', title: 'Colour: clay that is added takes the colour of the Paint brush (3), and its material when it carries one: metal balls on clay' }, el('span', { textContent: 'colour' }));
+  tintClay.onclick = () => { clayColour = !clayColour; tintClay.classList.toggle('on', clayColour); say(clayColour ? `Added clay is ${paint.mat ? PAINT_MATS[paint.mat - 1][0] + ' ' : ''}${hex(paint.colour)} (the Paint brush)` : 'Added clay takes the colour of the part under it'); };
   const mirrored = el('button', { type: 'button', className: 'kind mirror', title: 'Mirror: every stroke also on the other side of the middle' }, el('span', { textContent: 'mirror' }));
   mirrored.onclick = () => { brush.mirror = !brush.mirror; draw(); };
   const twinned = el('button', { type: 'button', className: 'kind mirror twins on', title: 'Auto mirror: an outline drawn onto a part in the middle, on one side, gets a twin on the other side that follows every change of it' }, el('span', { textContent: 'mirror' }));
@@ -96,11 +121,16 @@ export function createModelSpace(api) {
   const brushes = el('span', { className: 'kinds' }, ...kinds, mirrored);
   // Paint (partpaint.js): five colours of the scene and a dropper, the brushes, and on a second click the materials.
   const PAINT_BRUSHES = [['spot', 'Spot', 'a dab where you press, and one more wherever the drag goes on'], ['stripe', 'Stripe', 'a line of paint along the drag'], ['fill', 'Fill', 'a click colours the whole part']];
-  const MATS = [['matte', 'Matte', { material: 'clay', glow: 0 }], ['gloss', 'Gloss', { material: 'soft plastic', glow: 0 }], ['metal', 'Metal', { material: 'chrome', glow: 0 }], ['glass', 'Glass', { material: 'glass', glow: 0 }], ['glow', 'Glow', { material: 'none', glow: 2 }]];
-  const paint = { brush: null, colour: [0.867, 1, 0.459], r: 4, picking: false, mats: false };
+  const MATS = MATERIALS; // (the five of the part card, also the sentence "material arm metal": modelsay.js)
+  // soft: the edge of a dab as a share of its size (0.2: the outer fifth fades out; Shift: 0.7), set with the gesture
+  const paint = { brush: null, colour: [0.867, 1, 0.459], r: 4, soft: 0.2, picking: false, mats: false, mat: 0 };
+  function brushOn() { return mode === 'clay' || (mode === 'paint' && !!paint.brush && paint.brush !== 'fill' && !paint.picking); }
   const swatches = el('span', { className: 'swatches' });
   const dropper = el('button', { type: 'button', className: 'kind dropper', title: 'Dropper: click a part and its colour there is the colour of the brush' }, el('span', { textContent: 'pick' }));
   dropper.onclick = () => { paint.picking = !paint.picking; draw(); };
+  // The material the brush carries besides its colour (partpaint.js PAINT_MATS): a click goes round; 0 is colour only.
+  const brushMat = el('button', { type: 'button', className: 'kind brushmat', title: 'What the brush paints besides its colour: colour only, a dab of matte, gloss, metal or glass that lies over the material of the part, or glow, which gives light in its colour (B on bbops.live, 30 Dec: metal balls, gloss on clay)' }, el('span', { textContent: 'colour' }));
+  brushMat.onclick = () => { paint.mat = (paint.mat + 1) % (PAINT_MATS.length + 1); brushMat.firstChild.textContent = paint.mat ? PAINT_MATS[paint.mat - 1][0] : 'colour'; brushMat.classList.toggle('on', paint.mat > 0); if (!paint.brush) paint.brush = 'spot'; draw(); };
   const paintKinds = PAINT_BRUSHES.map(([id, word, title]) => { const b = el('button', { type: 'button', className: 'kind', title: `${word} (V): ${title}` }, el('span', { textContent: word.toLowerCase() })); b.dataset.brush = id; b.onclick = () => { paint.brush = paint.brush === id ? null : id; draw(); }; return b; });
   const mats = MATS.map(([id, word, params]) => { const b = el('button', { type: 'button', className: 'kind mat', title: `${word}: the material of the selected part` }, el('span', { textContent: word.toLowerCase() })); b.dataset.mat = id; b.onclick = () => material(params, word); return b; });
   const wallBtn = el('button', { type: 'button', className: 'kind wall', title: 'Wall: the wall of the hole this cutter makes takes its colour (the colour row picks it)' }, el('span', { textContent: 'wall' }));
@@ -113,7 +143,60 @@ export function createModelSpace(api) {
   choose.onchange = () => { const f = choose.files[0]; choose.value = ''; if (f) picture(f); };
   const fromPicture = el('button', { type: 'button', className: 'draw picture', title: 'From a picture: a drawing, a photo or a made picture becomes parts. Its outline swells into a soft body (alpha, or cut from the colour of its border), its colour regions into parts of their own colour on its front. Or drop a picture on the workspace', innerHTML: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5"/><circle cx="15.5" cy="9.5" r="1.5"/></svg>' });
   fromPicture.onclick = () => choose.click();
-  bar.append(...buttons, el('span', { className: 'vdiv' }), ...draws, fromPicture, choose, twinned, brushes, paints, busy);
+  // the brush in the hand as numbers (its size, and its softness or strength), and the tip of the gesture in a corner
+  const brushNow = el('span', { className: 'brushnow', title: `The brush in the hand: ${GESTURE} over the picture sets its size (left, right) and its softness or strength (up, down); the wheel or [ ] its size` });
+  const brushTip = el('div', { className: 'modeltip', hidden: true, textContent: `${GESTURE}: size and ${'softness'}` });
+  // The suite (B on bbops.live, 30 Dec: "a button fest"): inside a Model the studio steps away, and only the picture,
+  // this bar and a narrow panel of the selected part stay (studio.css, body.suite). Three knobs at the end bring back what
+  // is needed now and then: all the parameters, the nodes, and the way out (Esc, as before).
+  const suiteKnob = (cls, text, title, run) => { const b = el('button', { type: 'button', className: `suite ${cls}`, textContent: text, title }); b.onclick = (e) => { e.stopPropagation(); run(b); }; return b; };
+  const allParams = suiteKnob('params', 'Parameters', 'Every parameter of the selected part, in the panel of the studio (again: away)', (b) => { b.classList.toggle('on', document.body.classList.toggle('suite-full')); });
+  const toStudio = el('button', { type: 'button', className: 'modelback', title: 'Back to the studio (Esc: first the selection, then out)' }, el('span', { textContent: '← Studio' }), el('kbd', { textContent: 'Esc' }));
+  toStudio.onclick = (e) => { e.stopPropagation(); const ed = api.editor(); if (ed?.level.path.length) ed.leave(); };
+  toStudio.addEventListener('pointerdown', (e) => e.stopPropagation());
+  // The top: only the five modes. The left: the tools of this mode, three to see and the rest under "more". The right: the
+  // selected part, its size and (in Paint) its materials, and Parameters for every knob of it.
+  // An agent that follows this file (api.agent): a quiet mark in the bar, no field to type in; lilac while it is at work.
+  const agentMark = el('span', { className: 'agentmark', hidden: true, title: 'An agent is connected: it writes this file, its steps have a lilac edge in the strip and wait while you drag, and it sees the mode, the part you chose and the part under the pointer' }, el('i'), el('span', { textContent: 'agent' }));
+  bar.append(...buttons, busy, agentMark);
+  const rail = el('div', { className: 'modelrail', role: 'toolbar', ariaLabel: 'The tools of this mode' });
+  const more = el('button', { type: 'button', className: 'kind more', title: 'More tools of this mode' }, el('span', { textContent: 'more' }));
+  let railOpen = false, railKey = '', railAt = '', partAt = '';
+  more.onclick = () => { railOpen = !railOpen; railKey = ''; draw(); };
+  for (const t of ['pointerdown', 'wheel', 'dblclick']) rail.addEventListener(t, (e) => e.stopPropagation());
+  const partCard = el('div', { className: 'modelpart', hidden: true, role: 'group', ariaLabel: 'The selected part' });
+  const partName = el('b'), partSize = el('small');
+  partCard.append(partName, partSize, matRow, allParams);
+  for (const t of ['pointerdown', 'wheel', 'dblclick']) partCard.addEventListener(t, (e) => e.stopPropagation());
+  api.host.append(rail, partCard, toStudio, choose);
+  // (what each mode shows first, and what is under "more")
+  const railOf = () => mode === 'shape' ? [draws.slice(0, 3), [...draws.slice(3), fromPicture, twinned]]
+    : mode === 'clay' ? [kinds.slice(0, 3), [...kinds.slice(3), mirrored, tintClay]]
+      : mode === 'paint' ? [[swatches, dropper, paintKinds[0]], [...paintKinds.slice(1), brushMat]] : [[], []];
+  function drawRail(on) {
+    const [first, rest] = on ? railOf() : [[], []];
+    const k = `${on} ${mode} ${railOpen}`;
+    // (what is under "more" stays in the rail, hidden, so its keys and a script still reach it)
+    if (k !== railKey) { railKey = k; rail.replaceChildren(...first, ...(rest.length ? [more] : []), ...rest, brushNow); for (const e of first) e.hidden = false; for (const e of rest) e.hidden = !railOpen; }
+    rail.hidden = !on || !first.length; more.classList.toggle('on', railOpen);
+    toStudio.hidden = !on;
+    if (on && !rail.hidden) {
+      const f = F(), top = Math.max(f.t + 56, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 12 : 40)), k = `${f.l} ${f.t} ${f.w} ${f.h} ${top} ${rail.offsetHeight} ${Math.floor(performance.now() / 1000)}`;
+      if (k !== railAt) { railAt = k; const ys = []; for (let y = top; y <= top + (rail.offsetHeight || 200); y += 24) ys.push(y); const room = freeRoom(f, ys); rail.style.left = `${room.l + 6}px`; rail.style.top = `${top}px`; }
+    }
+    if (on) { const f = F(); toStudio.style.left = `${f.l + 10}px`; toStudio.style.top = `${f.t + 10}px`; }
+    // the part card: the selected part, at the right
+    const p = on && mode !== 'check' && mode !== 'move' && parts().find((q) => q.id === api.editor()?.selected);
+    partCard.hidden = !p;
+    if (p) {
+      const name = nameOf(p), size = sizeWords(p);
+      if (partName.textContent !== name) partName.textContent = name; if (partSize.textContent !== size) partSize.textContent = size;
+      matRow.hidden = mode !== 'paint';
+      const f = F(), top = Math.max(f.t + 56, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 12 : 40)), k = `${f.l} ${f.t} ${f.w} ${f.h} ${top} ${partCard.offsetHeight} ${Math.floor(performance.now() / 1000)}`;
+      if (k !== partAt) { partAt = k; const ys = []; for (let y = top; y <= top + (partCard.offsetHeight || 120); y += 24) ys.push(y); const room = freeRoom(f, ys, f.l + f.w - 60); partCard.style.left = `${room.r - 6}px`; partCard.style.top = `${Math.max(top, room.t + 8)}px`; }
+    }
+  }
+  api.host.append(brushTip);
   const pic = { img: null, name: '', stamp: '', made: [], knobs: Object.fromEntries(Object.entries(PICTURE_KNOBS).map(([k, d]) => [k, d.v])), run: null };
   const picNote = el('small', { className: 'picnote' });
   const picKnobs = Object.entries(PICTURE_KNOBS).map(([k, d]) => {
@@ -161,21 +244,32 @@ export function createModelSpace(api) {
   const F = () => api.frame();
   // The bar of the modes in the free room at the top of the picture: between the pills of the studio on the left and on
   // the right of the top bar (never under them), and on two lines or more where it does not fit on one.
-  let barAt = '';
+  let barAt = '', barSaw = null, tipAt = '';
   function placeBar(f) {
-    const was = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w}`;
+    const pr = (id) => { const e = document.getElementById(id); if (!e || e.hidden || !e.offsetParent) return ''; const r = e.getBoundingClientRect(); return `${r.left | 0},${r.top | 0},${r.width | 0},${r.height | 0}`; };
+    const was = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${pr('nodefloat')} ${pr('pinfloat')} ${document.body.className} ${mode} ${!!paint.brush} ${bar.scrollWidth}`;
     if (was === barAt && bar.style.maxWidth) return;
     barAt = was;
-    const host = bar.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 }, mid = f.l + f.w / 2 + host.left, y = host.top + f.t + 24;
-    // (what lies over the picture at the height of the bar: anything that is not the picture, the graph or this workspace)
-    const ui = (x) => { const e = document.elementFromPoint(x, y); return !!e && !bar.contains(e) && !e.closest('#stage, #gizmos, #graph, .gizmos'); };
-    let left = f.l + host.left + 8, right = f.l + f.w + host.left - 8;
-    for (let x = mid; x > left; x -= 8) if (ui(x)) { left = x + 12; break; }
-    for (let x = mid; x < right; x += 8) if (ui(x)) { right = x - 12; break; }
+    const host = bar.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 }, mid = f.l + f.w / 2 + host.left;
+    // (what lies over the picture along the band the bar takes, from its top down to as low as it may wrap: anything that
+    // is not the picture, the graph or this workspace; the parameter panel at either side too, B on bbops.live, 30 Dec)
+    const mine = [bar, hint, tag, look, takes, picPanel, rail, partCard, toStudio];
+    const ui = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && !mine.some((m) => m.contains(e)) && !e.closest('#stage, #gizmos, #graph, .gizmos'); };
+    const band = (top, low) => { let l = f.l + host.left + 8, r = f.l + f.w + host.left - 8;
+      for (let y = top; y <= low; y += 12) { for (let x = mid; x > l; x -= 8) if (ui(x, y)) { l = x + 12; break; } for (let x = mid; x < r; x += 8) if (ui(x, y)) { r = x - 12; break; } }
+      return [l, r]; };
+    const y0 = host.top + f.t + 14;
+    let [left, right] = band(y0, y0 + 40);
+    // (where it wraps onto more lines there, the band of those lines too)
+    for (let k = 0; k < 2; k++) { const need = Math.ceil([...bar.children].reduce((a, e) => a + (e.offsetWidth ? e.offsetWidth + 2 : 0), 0) / Math.max(right - left, 120)) * 36 + 10; [left, right] = band(y0, y0 + Math.min(need, 160)); }
     const room = right - left;
+    barSaw = { y0, left, right, room, host: [host.left, host.top], f: [f.l, f.t, f.w], panel: pr('nodefloat') };
     // (too little room between them: below them, over the whole width)
-    if (room < 260) { bar.style.left = `${f.l + f.w / 2}px`; bar.style.top = `${f.t + 58}px`; bar.style.maxWidth = `${f.w - 16}px`; return; }
+    if (room < 260) { const [l, r] = band(y0 + 48, y0 + 200); bar.style.left = `${(l + r) / 2 - host.left}px`; bar.style.top = `${f.t + 58}px`; bar.style.maxWidth = `${Math.max(r - l, 200)}px`; return; }
     bar.style.left = `${(left + right) / 2 - host.left}px`; bar.style.top = `${f.t + 10}px`; bar.style.maxWidth = `${room}px`;
+    // (as it lies now: down to its real lower edge, again where something lies there)
+    const low = bar.getBoundingClientRect().bottom, [l2, r2] = band(y0, low);
+    if (r2 - l2 < room - 4 && r2 - l2 >= 200) { bar.style.left = `${(l2 + r2) / 2 - host.left}px`; bar.style.maxWidth = `${r2 - l2}px`; const [l3, r3] = band(y0, bar.getBoundingClientRect().bottom); if (r3 - l3 < r2 - l2 - 4 && r3 - l3 >= 200) { bar.style.left = `${(l3 + r3) / 2 - host.left}px`; bar.style.maxWidth = `${r3 - l3}px`; } }
   }
 
   // A Model in cm (runtime/src/graph/modelcm.js): its level is a space of its own, as a square canvas 100 cm tall, that
@@ -277,8 +371,10 @@ export function createModelSpace(api) {
   const path = (pts, close) => (pts.length ? `M ${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join(' L ')}${close ? ' Z' : ''}` : '');
   let drawn = '';
   function draw() {
-    const on = api.active();
-    if (on !== was) { was = on; api.changed(on); document.getElementById('work')?.classList.toggle('modelspace', on); if (!on) { hover = null; drag = null; if (light.lock) { light.lock = false; api.workLock?.(false); } } }
+    const any = api.active(), lite = any === 'lite', on = !!any && !lite; // (lite: the picture of a Model outside it, studio.js modelLite)
+    if (lite && !wasLite) { mode = 'shape'; drawing = null; arrows = turning = rings = false; }
+    wasLite = lite;
+    if (on !== was) { was = on; document.body.classList.toggle('suite', on); if (!on) document.body.classList.remove('suite-full', 'suite-nodes'); allParams.classList.remove('on'); api.changed(on); document.getElementById('work')?.classList.toggle('modelspace', on); if (!on) { hover = null; drag = null; if (light.lock) { light.lock = false; api.workLock?.(false); } } }
     // (the knobs of a picture while its parts are there: gone after Done, an undo, or when the workspace closes)
     const picHas = on && !!pic.img && madeNow().length > 0, picOn = picHas && mode === 'shape';
     if (picPanel.hidden === picOn) picPanel.hidden = !picOn;
@@ -286,20 +382,36 @@ export function createModelSpace(api) {
     if (picOn) { const f = F(); picPanel.style.left = `${f.l + f.w - 12}px`; picPanel.style.top = `${f.t + 130}px`; }
     fromPicture.hidden = mode !== 'shape';
     drawTakes(on && mode === 'move');
-    bar.hidden = !on; brushes.hidden = mode !== 'clay'; paints.hidden = mode !== 'paint'; twinned.hidden = mode !== 'shape'; twinned.classList.toggle('on', twins); busy.hidden = !(on && api.building()); look.hidden = !on || mode !== 'look';
-    if (!on) { api.graph.classList.remove('overpic'); if (drawn) { svg.replaceChildren(); tag.hidden = true; drawn = ''; } return; }
+    drawHint(on);
+    if (document.body.dataset.modelmode !== (on ? mode : '')) { document.body.dataset.modelmode = on ? mode : ''; }
+    { const show = on && brushOn(), text = !show ? '' : mode === 'clay' ? `⌀ ${cm(2 * brush.radius)} · ${Math.round(brush.strength * 100)} %` : `⌀ ${cm(2 * paint.r)} · soft ${Math.round(paint.soft * 100)} %`;
+      if (brushNow.textContent !== text) brushNow.textContent = text; brushNow.hidden = !show;
+      const tip = `${GESTURE}: size and ${mode === 'clay' ? 'strength' : 'softness'}`;
+      if (brushTip.textContent !== tip) brushTip.textContent = tip; brushTip.hidden = !show;
+      if (show) { const f = F(), k = `${f.l} ${f.t} ${f.w} ${f.h} ${Math.floor(performance.now() / 1000)}`; if (k !== tipAt) { tipAt = k; const room = freeRoom(f, f.t + f.h - 30, f.l + f.w - 80); brushTip.style.left = `${room.r - 8}px`; brushTip.style.top = `${room.b - 8}px`; } } }
+    if (on && !takes.hidden) placeTakes();
+    // (the camera bar of the studio goes above the list of the pins: told at once when that list comes, goes or moves,
+    // not at the next tick of the studio, which may be a second away)
+    { const r = !takes.hidden && takes.offsetParent ? takes.getBoundingClientRect() : null, k = r ? `${Math.round(r.top)} ${Math.round(r.left)} ${Math.round(r.right)}` : ''; if (k !== takesSaid) { takesSaid = k; api.viewLabel?.(); } }
+    if (on && mode === 'check') placeLook();
+    drawRail(on);
+    { const ag = on && api.agent?.(); agentMark.hidden = !ag; agentMark.classList.toggle('now', !!ag && performance.now() - ag.at < 8000); }
+    bar.hidden = !on; twinned.classList.toggle('on', twins); busy.hidden = !(on && api.building()); look.hidden = !on || mode !== 'check';
+    if (!on && !lite) { api.graph.classList.remove('overpic'); if (drawn) { svg.replaceChildren(); tag.hidden = true; drawn = ''; } return; }
     for (const b of buttons) b.classList.toggle('on', b.dataset.mode === mode);
-    for (const b of draws) { b.classList.toggle('on', b.dataset.shape === drawing); b.hidden = mode !== 'shape'; }
+    for (const b of draws) b.classList.toggle('on', b.dataset.shape === drawing);
     api.graph.classList.toggle('drawing', (!!drawing && mode === 'shape') || mode === 'clay' || mode === 'move' || (mode === 'paint' && (!!paint.brush || paint.picking)));
     const f = F();
-    placeBar(f);
-    const ps = parts(), eye = bendEye(eyeFor(ps)), sel = api.editor().selected, key = JSON.stringify([cursor, brush, paint, [poseNow()?.text, mode === 'move' && pinHover], drag?.kind === 'clay' && drag.stroke.brush, ps.map((p) => [p.id, p.own, p.P, p.h, p.turn, p.blend, p.op]), eye && [eye.look], (drag?.guides || []).map((h) => [h.axis, h.target.v]), f.l, f.t, f.w, f.h, hover?.id, sel, mode, drawing, drag && [drag.kind, drag.id, drag.r, drag.cut, drag.screen?.length, drag.text], typed, sizes, ps.find((p) => p.id === sel && p.shape === 'outline')?.param('outline')]);
+    if (on) placeBar(f);
+    const ps = parts(), eye = bendEye(eyeFor(ps)), sel = api.editor().selected, key = JSON.stringify([performance.now() < flashUntil, cursor, brush, paint, [poseNow()?.text, mode === 'move' && pinHover], drag?.kind === 'clay' && drag.stroke.brush, ps.map((p) => [p.id, p.own, p.P, p.h, p.turn, p.blend, p.op]), eye && [eye.look], (drag?.guides || []).map((h) => [h.axis, h.target.v]), f.l, f.t, f.w, f.h, hover?.id, sel, mode, drawing, drag && [drag.kind, drag.id, drag.r, drag.cut, drag.screen?.length, drag.text], typed, sizes, ps.find((p) => p.id === sel && p.shape === 'outline')?.param('outline')]);
     if (key === drawn) return;
     drawn = key;
-    if (mode === 'look') drawLook(f);
+    if (mode === 'check') drawLook(f);
     svg.replaceChildren();
     if (!eye) return;
     const add = (pts, cls, close) => { const d = path(pts, close); if (d) svg.append(sv('path', { d, class: cls })); };
+    // (what the last step of an agent changed: lime for a moment, in every mode)
+    if (performance.now() < flashUntil) for (const p of ps) if (flashIds.has(p.own) || flashIds.has(p.id)) for (const line of outline(p, eye, f)) add(line, 'mpart lit agentlit', p.shape === 'sphere');
     if (mode === 'paint') { drawPaint(ps, eye, f, sel, add); return; }
     if (mode === 'move') { drawPins(eye, f); return; }
     // the brush of Clay: a ring on the surface as large as it is
@@ -314,12 +426,12 @@ export function createModelSpace(api) {
     // the part under the mouse, in lime; the selected one as a thin line when the mouse is elsewhere
     for (const p of ps) {
       const lit = hover?.id === p.id && (!drag || drag.id === p.id), chosen = p.id === sel;
-      if (!lit && !(chosen && mode === 'look')) continue;
+      if (!lit && !(chosen && mode === 'check')) continue;
       for (const line of outline(p, eye, f)) add(line, lit ? `mpart lit${chosen ? ' chosen' : ''}` : 'mpart', p.shape === 'sphere');
     }
     // The box the selected part lies in, dashed, as in WOMP: a small square on every corner sizes it from its middle, all
     // three sizes as much (a ball: its width). S hides it, with the other size handles.
-    const boxed = mode === 'shape' && sizes && !drawing && (!drag || drag.kind === 'corner' || drag.kind === 'face') && ps.find((p) => p.id === sel && !p.model);
+    const boxed = mode === 'shape' && sizes && !lite && !drawing && (!drag || drag.kind === 'corner' || drag.kind === 'face') && ps.find((p) => p.id === sel && !p.model);
     if (boxed) {
       const hb = boxed.shape === 'sphere' ? [boxed.h[0], boxed.h[0], boxed.h[0]] : boxed.h; // (a ball: as wide as it is high and deep)
       const corner = (i) => { const q = eye.to(plus(boxed.P, turned(hb.map((v, j) => (i & (1 << j) ? v : -v)), boxed.turn))); return q && toScreen(f, q.at); };
@@ -411,18 +523,60 @@ export function createModelSpace(api) {
     tag.textContent = text; tag.hidden = false;
     if (p) { tag.style.left = `${p[0] + 16}px`; tag.style.top = `${p[1] + 18}px`; }
   }
-  // The checks of Look (modelparts.js, checkModel): a line each, and the sentence an agent reads (tools/agent.mjs model).
+  // The checks of Check (modelparts.js, checkModel): a line each, and the sentence an agent reads (tools/agent.mjs model).
   function drawLook(f) {
     const { checks } = facts(f);
-    look.style.left = `${f.l + f.w - 12}px`; look.style.top = `${f.t + 52}px`;
-    look.replaceChildren(el('b', { textContent: 'Look' }), ...checks.list.map((c) => el('div', { className: c.ok ? 'ok' : 'no', title: c.words }, el('i', { textContent: c.ok ? '✓' : '!' }), el('span', { textContent: c.name }), el('small', { textContent: c.words }))));
+    look.replaceChildren(el('b', { textContent: 'Check' }), ...checks.list.map((c) => el('div', { className: c.ok ? 'ok' : 'no', title: c.words }, el('i', { textContent: c.ok ? '✓' : '!' }), el('span', { textContent: c.name }), el('small', { textContent: c.words }))));
     look.dataset.sentence = checks.sentence();
   }
   const facts = (f = F()) => modelFacts(api.editor().graph, (n) => api.def(n), WH(f), { outer: api.outer(), hpx: HPX(f), place: cmOf(), now: (id, n) => api.now(id, n) });
   const words = (p) => `${nameOf(p)} · ${sizeWords(p)}${p.op ? ` · ${p.op}${p.blend != null ? ' ' + cm(pxToUnits(p.blend, HPX(F()))) : ''}` : ''}`;
 
   // ---------------------------------------------------------------- the hands
-  function setMode(m) { if (MODES.find((x) => x.id === m && !x.later)) { mode = m; drag = null; cursor = null; api.redraw(); draw(); } }
+  let hintUntil = 0, moveUsed = false; // (a hint goes once it is used: the first press in its mode, the first bend in Move)
+  const seenHints = () => { try { return JSON.parse(localStorage.getItem('bbops.modehints') || '[]'); } catch { return []; } };
+  function setMode(m) {
+    if (!MODES.find((x) => x.id === m && !x.later)) return;
+    if (m !== mode) { const seen = seenHints(); if (!seen.includes(m)) { hintUntil = performance.now() + 9000; try { localStorage.setItem('bbops.modehints', JSON.stringify([...seen, m])); } catch { /* private */ } } else hintUntil = 0; }
+    if (drag) end(true); // (a drag that is still going is let go as it began: an Alt copy puts the part back)
+    mode = m; drag = null; cursor = null; api.graph.style.cursor = ''; api.redraw(); draw();
+  }
+  // The line under the bar. In Move always: how to place, bend and record (B on bbops.live, 30 Dec: both pins red, and
+  // no way to see how to pull); else the hint of the mode for a few seconds the first time.
+  function drawHint(on) {
+    let text = '';
+    if (on && mode === 'move') {
+      const st = poseNow();
+      text = st?.pins.length && st.pins.every((p) => p.red) ? 'All pins hold: set one to pull (its pin button in the list) to bend' : moveUsed ? '' : 'Click the figure to place a pin. Drag a pin to bend. Hold R while dragging, or press Record, for a loop';
+    } else if (on && performance.now() < hintUntil) text = MODES.find((x) => x.id === mode)?.hint || '';
+    if (hint.textContent !== text) hint.textContent = text;
+    hint.hidden = !text;
+    if (text) { hint.style.left = bar.style.left; hint.style.top = `${bar.offsetTop + bar.offsetHeight + 6}px`; hint.style.maxWidth = bar.style.maxWidth; }
+  }
+  // The room of the picture that nothing of the studio lies over (the parameter panel on either side, the top bar, the
+  // strip of steps, the view camera bar): the lists of the workspace go there, never under them. y, x: the line it is
+  // looked along (where the list will be).
+  // ys: the lines it is looked along (the height the list will take); the lists of the workspace themselves are let
+  // through while it looks (pointer-events), so a list that lies over the camera bar does not hide it from itself.
+  // passCam: the camera bar is no obstacle (it goes above the list of the pins itself, studio.js)
+  function freeRoom(f, ys, x, passCam = false) {
+    const ox = f.ox || 0, oy = f.oy || 0, mine = [takes, look, hint, picPanel, tag, brushTip, bar, rail, partCard, toStudio];
+    const was = mine.map((m) => m.style.pointerEvents); for (const m of mine) m.style.pointerEvents = 'none';
+    const ui = (px, py) => { const e = document.elementFromPoint(px + ox, py + oy); if (!e) return false; if (e.closest(passCam ? '.modelstrip' : '.modelstrip, .viewcam')) return true; if (passCam && e.closest('.viewcam')) return false; return !e.closest('#stage, #gizmos, #graph, .gizmos'); };
+    let l = f.l + 4, r = f.l + f.w - 4, b = f.t + f.h - 4;
+    const mid = f.l + f.w / 2;
+    for (const y of [].concat(ys)) {
+      for (let px = mid; px > l; px -= 8) if (ui(px, y)) { l = px + 8; break; }
+      for (let px = mid; px < r; px += 8) if (ui(px, y)) { r = px - 8; break; }
+    }
+    const cx = x ?? l + 40;
+    for (let py = f.t + f.h / 2; py < b; py += 8) if (ui(cx, py) || ui(cx + 160, py)) { b = py - 8; break; }
+    // (from the top down at x: below what lies at the top there, as the pills of the studio at the top right)
+    let t = f.t + 4;
+    for (let py = t; py < f.t + f.h / 2; py += 8) if (!ui(cx, py)) { t = py; break; }
+    mine.forEach((m, k) => { m.style.pointerEvents = was[k]; });
+    return { l, r, b, t };
+  }
   // ---------------------------------------------------------------- Clay
   // (Shift: smooth for a moment; Ctrl: the brush turned round, where it has a way round)
   const brushOf = (e) => (e.shiftKey ? 'smooth' : brush.kind);
@@ -465,7 +619,8 @@ export function createModelSpace(api) {
     // (a Sculpt just put in: wait until its build has begun and ended, or 3 s)
     const waits = () => { if (api.building?.()) { d.seen = true; return true; } return d.fresh && !d.seen && performance.now() - d.t0 < 3000; };
     if (!waits()) { api.set(d.id, 'strokes', v); return; }
-    clearTimeout(d.built); d.built = setTimeout(function again() { if (waits()) { d.built = setTimeout(again, 100); return; } d.built = null; api.set(d.id, 'strokes', v); if (d.over) { api.done(d.id); api.kept?.(); } }, 100);
+    const here = api.editor().level?.prefix; // (another Model opened meanwhile: its Sculpt of the same id is not this one)
+    clearTimeout(d.built); d.built = setTimeout(function again() { if (waits()) { d.built = setTimeout(again, 100); return; } d.built = null; if (api.editor().level?.prefix !== here) return; api.set(d.id, 'strokes', v); if (d.over) { api.done(d.id); api.kept?.(); } }, 100);
   }
   // Slide a part: its middle moves with the mouse in the plane of the screen and back onto the surface it sits on.
   function startSlide(e, got) {
@@ -487,7 +642,13 @@ export function createModelSpace(api) {
     const now = onPlane(rayAt(f, eye, local(e, f)), d.P0, eye.look);
     if (!now) return;
     let delta = plus(now, d.grip, -1), Q, note = d.on ? `slides over ${nameOf(d.on)}` : 'moves with the screen';
-    if (e.shiftKey) { const i = [0, 1, 2].reduce((a, b) => (Math.abs(delta[b]) > Math.abs(delta[a]) ? b : a), 0); delta = delta.map((v, k) => (k === i ? v : 0)); Q = plus(d.P0, delta); note = `along ${'xyz'[i]}`; }
+    // Shift: along the axis that moved most, and then as far along it as the mouse is (nearest to its ray): a drag across
+    // the screen follows the axis as it is drawn, also when the camera sees it at a slant
+    if (e.shiftKey) {
+      const i = [0, 1, 2].reduce((a, b) => (Math.abs(delta[b]) > Math.abs(delta[a]) ? b : a), 0), A = [0, 1, 2].map((k) => (k === i ? 1 : 0));
+      const t = alongLine(rayAt(f, eye, local(e, f)), d.grip, A);
+      delta = delta.map((v, k) => (k === i ? (t ?? v) : 0)); Q = plus(d.P0, delta); note = `along ${'xyz'[i]}`;
+    }
     else Q = slide(d.P0, delta, d.on, d.d0);
     if (e.ctrlKey) { d.guides = null; Q = snapPlace(Q, [], d.id, { near: 0, mirror: false }).Q; note += ' · steps of 5 cm'; }
     else { const s = snapMove(Q, d, ps, eye, f, e.shiftKey ? [0, 1, 2].find((i) => delta[i] !== 0) : null); Q = s.Q; if (s.note) note += ` · against ${s.note}`; }
@@ -670,6 +831,9 @@ export function createModelSpace(api) {
   // ---------------------------------------------------------------- Move (pose.js, modelpose.js)
   // The Pose of the Model as it is: its skeleton, its pins and the bent places (null without a Pose or a pin).
   let pinHover = -1, poseMemo = null, recording = false, takesKey = '';
+  // A recording: R held, or Record pressed for the next drag (press, drag, let go)
+  let armed = false;
+  const takeNow = () => recording || armed;
   // Outside Move the outlines, rings and boxes are drawn on the bent figure: every place goes where the Pose put it.
   // The handles of the selected part (gizmo.js) are moved along by as much as its middle moved on the screen.
   function bendEye(eye) {
@@ -688,18 +852,19 @@ export function createModelSpace(api) {
     if (change === null) list.splice(i, 1); else Object.assign(list[i], change);
     api.set(st.id, 'tracks', tracksText(list)); api.done(st.id); draw();
   }
-  // a row a recording: its pin, its line (how far the pin is from where it began, over its time), and its knobs
-  // The list of the pins in Move: per pin its behaviours (chips: a double click opens their nodes, × takes one away, + adds
-  // one: behave.js), and below the recordings.
+  // The timeline of Move, along the lower edge of the picture (the studio's own timeline is away in the suite): a row a
+  // pin, with whether it holds or pulls, its behaviours (chips: a double click opens their nodes, × takes one away, + adds
+  // one: behave.js), and its recording as a block in the loop of the Model (as wide as it plays, as far in as its offset),
+  // with its line (how far the pin is from where it began) and its knobs. Record and Play at the top.
   let chipsOpen = -1;
   function drawTakes(show) {
     const st = show ? poseNow() : null, list = st ? tracksNow() : [], g = api.editor()?.graph, chips = st ? behavioursOf(g) : [];
-    takes.hidden = !st;
-    const key = JSON.stringify([st?.pins.length, chipsOpen, chips.map((c) => [c.id, c.pin, c.kind]), list.map((r) => [r.pin, r.seconds, r.speed, r.reverse, r.offset, r.smooth, r.at.length])]);
+    takes.hidden = !show;
+    const key = JSON.stringify([st?.pins.length, st?.pins.map((p) => p.red), armed || recording, api.paused?.() ?? false, chipsOpen, chips.map((c) => [c.id, c.pin, c.kind]), list.map((r) => [r.pin, r.seconds, r.speed, r.reverse, r.offset, r.smooth, r.at.length])]);
     if (key === takesKey) return;
     takesKey = key;
-    if (!st) return;
-    const pinRows = st.pins.map((p, k) => {
+    const loop = Math.max(1, ...list.map((r) => (r.seconds + r.offset) / Math.max(r.speed, 0.01)));
+    const pinRows = (st?.pins || []).map((p, k) => {
       if (k >= PIN_PORTS) return el('div', { className: 'pinrow', textContent: `pin ${k + 1} · only the first ${PIN_PORTS} pins take behaviours` });
       const mine = chips.filter((c) => c.pin === k).map((c) => {
         const chip = el('span', { className: `chip ${c.kind}`, title: `${c.title}: double-click opens its nodes; its strength is the knob ${c.knob} of the Model` }, el('span', { textContent: c.title }));
@@ -716,11 +881,18 @@ export function createModelSpace(api) {
         b.onclick = () => { chipsOpen = -1; if (!api.behave('addBehaviour', st.id, k, kind)) say(kind === 'follow' ? 'Follow-through follows what moves the pin: give it a behaviour or a recording first' : 'That did not go'); else { api.play(); say(`${CHIPS[kind].title} on pin ${k + 1}: double-click the chip for its nodes`); } };
         return b;
       }) : [];
-      const row = el('div', { className: 'pinrow' }, el('span', { textContent: `pin ${k + 1}${p.red ? ' (holds)' : ''}` }), ...mine, plus, ...menu);
+      const hold = el('button', { type: 'button', className: `hold ${p.red ? 'red' : 'lime'}`, textContent: p.red ? 'holds' : 'pulls', title: p.red ? 'This pin holds (red): click and it pulls, so dragging it bends the figure' : 'This pin pulls (lime): dragging it bends the figure. Click and it holds, so the figure stays there' });
+      hold.onclick = () => holdPin(k);
+      const row = el('div', { className: 'pinrow' }, el('span', { textContent: `pin ${k + 1}` }), hold, ...mine, plus, ...menu);
       row.dataset.pin = k;
       return row;
     });
-    takes.replaceChildren(el('b', { textContent: 'Pins' }), ...pinRows, ...(list.length ? [el('b', { textContent: 'Recordings' })] : []), ...list.map((r, i) => {
+    const rec = el('button', { type: 'button', className: `rec${armed || recording ? ' on' : ''}`, textContent: armed || recording ? '● Recording: drag a pin' : '● Record', title: 'Records the next drag of a pin (press here, then drag a pin and let go): it plays as a loop. Holding R while dragging does the same' });
+    rec.onclick = () => { armed = !armed; say(armed ? 'Recording: drag a pin, and it plays as a loop when you let go' : ''); takesKey = ''; draw(); };
+    const playing = !(api.paused?.() ?? false);
+    const play = el('button', { type: 'button', className: 'play', textContent: playing ? '■ Stop' : '▶ Play', title: playing ? 'Stops the loops (and the clock)' : 'Plays the loops' });
+    play.onclick = () => { if (playing) api.pause?.(); else api.play?.(); takesKey = ''; setTimeout(() => { takesKey = ''; draw(); }, 150); };
+    const takeOf = (r, i) => {
       const far = r.at.map((a) => Math.hypot(...a.map((v, k) => v - r.at[0][k]))), top = Math.max(...far, 1e-6);
       const line = sv('svg', { viewBox: '0 0 100 20', class: 'takeline' });
       line.append(sv('polyline', { points: far.map((v, k) => `${(k / Math.max(far.length - 1, 1)) * 100},${19 - (v / top) * 18}`).join(' ') }));
@@ -733,13 +905,40 @@ export function createModelSpace(api) {
       gone.onclick = () => setTrack(i, null);
       const keys = el('button', { type: 'button', textContent: 'Keys', title: 'Pulls it out as Keys nodes (an axis each), which play it on the clock of the Model: then it is a behaviour of its own', disabled: r.pin >= PIN_PORTS });
       keys.onclick = () => { if (api.behave('pullKeys', st.id, i)) say('The recording is Keys now: double-click its chip for them'); };
-      const row = el('div', { className: 'take' }, el('span', { textContent: `pin ${r.pin + 1} · ${r.seconds.toFixed(1)} s` }), line, speed, back,
+      const row = el('div', { className: 'take' }, el('span', { textContent: `${r.seconds.toFixed(1)} s` }), el('div', { className: 'loopbar', title: 'The recording in the loop of the Model: as long as it plays, as far in as its offset' }, line), speed, back,
         knob('offset', 0, r.seconds, 0.05, r.offset, 'Starts it later in its loop, in seconds', (v) => setTrack(i, { offset: v })),
         knob('smooth', 0, 1, 0.05, r.smooth, 'Smooths the hand out over this part of a second', (v) => setTrack(i, { smooth: v })), keys, gone);
       row.dataset.pin = r.pin;
+      // (the block in the loop: as wide as it plays, as far in as its offset)
+      line.style.width = `${Math.max(8, ((r.seconds / Math.max(r.speed, 0.01)) / loop) * 100)}%`;
+      line.style.marginLeft = `${((r.offset / Math.max(r.speed, 0.01)) / loop) * 100}%`;
       return row;
-    }));
-    if (!takes.hidden) { const f = F(); takes.style.left = `${f.l + 12}px`; takes.style.top = `${f.t + f.h - 56}px`; }
+    };
+    for (const row of pinRows) { const k = +row.dataset.pin; const lane = el('div', { className: 'lane' }, ...list.map((r, i) => (r.pin === k ? takeOf(r, i) : null)).filter(Boolean)); if (!lane.children.length) lane.append(el('small', { textContent: takeNow() ? 'drag this pin to record' : '' })); row.append(lane); }
+    takes.replaceChildren(el('div', { className: 'takeshead' }, el('b', { textContent: 'Move' }), el('small', { textContent: list.length ? `loop ${loop.toFixed(1)} s` : st ? '' : 'click the figure for a pin' }), rec, play), ...pinRows,
+      ...list.filter((r) => !st || r.pin >= st.pins.length || r.pin >= PIN_PORTS).map((r) => takeOf(r, list.indexOf(r))));
+    if (!takes.hidden) placeTakes();
+  }
+  // (bottom left in the free room: over the strip and the camera bar, beside the panel; again when the room changes)
+  let takesAt = '';
+  function placeTakes() {
+    const f = F(), k = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${f.h} ${takes.offsetHeight} ${Math.floor(performance.now() / 1000)}`;
+    if (k === takesAt) return;
+    takesAt = k;
+    const h = takes.offsetHeight || 120, low = f.t + f.h - 60, ys = [];
+    for (let y = low - h - 40; y <= low; y += 24) ys.push(y);
+    const room = freeRoom(f, ys, undefined, true);
+    takes.style.left = `${room.l + 8}px`; takes.style.top = `${room.b - 4}px`; takes.style.width = `${Math.max(320, Math.min(980, room.r - room.l - 16))}px`; takes.style.maxWidth = '';
+  }
+  let lookAt = '';
+  function placeLook() {
+    const f = F(), k = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${f.h} ${Math.floor(performance.now() / 1000)}`;
+    if (k === lookAt) return;
+    lookAt = k;
+    const top = Math.max(f.t + 52, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 8 : 36)), h = look.offsetHeight || 200, ys = [];
+    for (let y = top; y <= top + h; y += 24) ys.push(y);
+    const room = freeRoom(f, ys, f.l + f.w - 60);
+    look.style.left = `${room.r - 8}px`; look.style.top = `${Math.max(top, room.t + 8)}px`;
   }
   function poseNow() {
     const g = api.editor()?.graph, id = poseOf(g), n = id && g.nodes[id];
@@ -789,7 +988,7 @@ export function createModelSpace(api) {
     if (at >= 0) {
       const pins = st.pins.map((p) => ({ ...p, rest: p.rest.slice(), at: p.at.slice() }));
       if (e.ctrlKey || e.metaKey) { api.behave('removePin', st.id, at); pins.splice(at, 1); api.set(st.id, 'tracks', tracksText(tracksNow().filter((r) => r.pin !== at).map((r) => ({ ...r, pin: r.pin > at ? r.pin - 1 : r.pin })))); api.set(st.id, 'pins', pinsText(pins)); if (pins.length) writePose(st.id, st.sk, pins); else api.set(st.id, 'pose', ''); api.done(st.id); say('The pin is off'); return false; }
-      drag = { kind: 'pin', id: st.id, sk: st.sk, pins, i: at, before: { pins: pinsText(st.pins), pose: api.editor().graph.nodes[st.id].params?.pose ?? '', tracks: api.editor().graph.nodes[st.id].params?.tracks ?? '' }, moved: false, eye: eyeFor(parts()), take: recording && !pins[at].red ? [{ t: performance.now(), at: pins[at].at.slice() }] : null };
+      drag = { kind: 'pin', id: st.id, sk: st.sk, pins, i: at, before: { pins: pinsText(st.pins), pose: api.editor().graph.nodes[st.id].params?.pose ?? '', tracks: api.editor().graph.nodes[st.id].params?.tracks ?? '' }, moved: false, eye: eyeFor(parts()), take: takeNow() ? [{ t: performance.now(), at: pins[at].at.slice() }] : null };
       return true;
     }
     if (!got) return false;
@@ -800,14 +999,27 @@ export function createModelSpace(api) {
     if (!sk.rest.length) { say('Nothing here to bend: a Model of parts bends'); return false; }
     if (!st) api.set(id, 'bones', bonesText(sk));
     const pins = [...(st?.pins || []), { rest: got.Q.map((v) => Math.round(v * 1000) / 1000), red: false, at: (got.bent || got.Q).map((v) => Math.round(v * 1000) / 1000) }];
-    writePose(id, sk, pins); api.done(id);
-    say(pins.length === 1 ? 'A pin: drag it, and the figure bends. Click it to make it hold' : 'Another pin');
-    return false;
+    const before = { pins: st ? pinsText(st.pins) : '', pose: api.editor().graph.nodes[id].params?.pose ?? '', tracks: api.editor().graph.nodes[id].params?.tracks ?? '' };
+    writePose(id, sk, pins);
+    // (the press goes on as a drag of the new pin: place and bend in one, B on bbops.live, 30 Dec)
+    drag = { kind: 'pin', id, sk, pins, i: pins.length - 1, before, moved: false, placed: true, eye: eyeFor(parts()), take: takeNow() ? [{ t: performance.now(), at: pins.at(-1).at.slice() }] : null };
+    say(pins.length === 1 ? 'A pin: drag it, and the figure bends' : 'Another pin: drag it');
+    return true;
   }
+  // A pin holds (red: it stays where it is) or pulls (lime). The pin button in its row, or a double click on it; a plain
+  // click no longer does it (both pins of B were red by accident, and nothing bent).
+  function holdPin(i) {
+    const st = poseNow(); if (!st || !st.pins[i]) return;
+    const pins = st.pins.map((p) => ({ ...p, rest: p.rest.slice(), at: p.at.slice() }));
+    pins[i].red = !pins[i].red;
+    writePose(st.id, st.sk, pins); api.done(st.id);
+    say(pins[i].red ? `Pin ${i + 1} holds` : `Pin ${i + 1} pulls: drag it`); draw();
+  }
+
   function movePin(e) {
     const d = drag, f = F(), pin = d.pins[d.i];
     const Q = d.eye && onPlane(rayAt(f, d.eye, local(e, f)), pin.at, d.eye.look);
-    if (!Q || pin.red) return;
+    if (!Q) return; // (a pin that holds is moved too: it holds at its new place)
     pin.at = Q; d.moved = true;
     if (d.take) d.take.push({ t: performance.now(), at: Q.slice() });
     writePose(d.id, d.sk, d.pins);
@@ -828,10 +1040,13 @@ export function createModelSpace(api) {
       const list = tracksOf(d.before.tracks).filter((r) => r.pin !== d.i);
       list.push({ pin: d.i, seconds, speed: 1, reverse: false, offset: 0, smooth: 0.1, at });
       d.pins[d.i].at = d.take[0].at.slice();
+      armed = false;
       api.set(d.id, 'tracks', tracksText(list)); writePose(d.id, d.sk, d.pins); api.done(d.id); api.play?.();
       say(`Recorded: ${seconds.toFixed(1)} s, it plays as a loop. Hold R and drag another pin to add to it`); draw(); return;
     }
-    if (!d.moved) { d.pins[d.i].red = !d.pins[d.i].red; if (d.pins[d.i].red) d.pins[d.i].at = d.pins[d.i].at.slice(); writePose(d.id, d.sk, d.pins); say(d.pins[d.i].red ? 'It holds' : 'It pulls: drag it'); }
+    if (d.moved) moveUsed = true;
+    if (!d.moved && !d.placed) say(d.pins[d.i].red ? 'It holds: drag it to move where it holds, or set it to pull in the list' : 'Drag it to bend');
+    armed = false;
     api.done(d.id); draw();
   }
   function drawPins(eye, f) {
@@ -869,7 +1084,7 @@ export function createModelSpace(api) {
     }
     return c;
   }
-  const paintWords = (p, e) => paint.picking ? `Pick a colour off ${nameOf(p)}` : paint.brush === 'fill' ? `Fill ${nameOf(p)}` : paint.brush ? `${paint.brush[0].toUpperCase() + paint.brush.slice(1)} · ⌀ ${cm(2 * paint.r)}${e?.ctrlKey ? ' · rubs out' : ' · Ctrl rubs out'}${e?.shiftKey ? ' · soft' : ' · Shift soft'}` : api.editor().selected === p.id ? `${nameOf(p)} · click again for its material, V for a brush` : `${nameOf(p)} · click for its colours`;
+  const paintWords = (p, e) => paint.picking ? `Pick a colour off ${nameOf(p)}` : paint.brush === 'fill' ? `Fill ${nameOf(p)}` : paint.brush ? `${paint.brush[0].toUpperCase() + paint.brush.slice(1)} · ⌀ ${cm(2 * paint.r)}${e?.ctrlKey ? ' · rubs out' : ' · Ctrl rubs out'}${e?.shiftKey ? ' · soft' : ` · soft ${Math.round(paint.soft * 100)} %`}` : api.editor().selected === p.id ? `${nameOf(p)} · click again for its material, V for a brush` : `${nameOf(p)} · click for its colours`;
   function material(params, word) {
     const id = api.editor().selected, p = parts().find((q) => q.id === id && !q.model);
     if (!p) return;
@@ -904,7 +1119,7 @@ export function createModelSpace(api) {
     else if (!paint.brush) { paint.mats = !paint.mats; return false; }
     if (paint.brush === 'fill') { fill(p.id, e.ctrlKey ? [0.8, 0.8, 0.8] : paint.colour); return false; }
     const before = String(p.param('paint') ?? '');
-    drag = { kind: 'paint', id: p.id, p, before, lines: before ? before.split('\n').filter(Boolean) : [], last: null, moved: false, rub: e.ctrlKey || e.metaKey, soft: e.shiftKey ? 0.7 : 0.2 };
+    drag = { kind: 'paint', id: p.id, p, before, lines: before ? before.split('\n').filter(Boolean) : [], last: null, moved: false, rub: e.ctrlKey || e.metaKey, soft: e.shiftKey ? Math.max(0.7, paint.soft) : paint.soft };
     dab(Q);
     return true;
   }
@@ -915,11 +1130,16 @@ export function createModelSpace(api) {
     const steps = d.last && paint.brush === 'stripe' ? Math.min(12, Math.floor(Math.hypot(...u.map((v, i) => (v - d.last[i]) * d.p.h[i])) / (paint.r * 0.45))) : 1;
     for (let k = 1; k <= steps; k++) {
       const at = d.last && steps > 1 ? d.last.map((v, i) => v + (u[i] - v) * (k / steps)) : u;
-      d.lines.push(dabLine({ at, r, rgb: paint.colour, soft: d.soft, rub: d.rub }));
+      d.lines.push(dabLine({ at, r, rgb: paint.colour, soft: d.soft, rub: d.rub, mat: d.rub ? 0 : paint.mat }));
     }
     if (d.lines.length > PAINT_N) d.lines.splice(0, d.lines.length - PAINT_N);
     d.last = u; d.moved = true;
+    // (the first dab that carries a material: the part gets its third row, a build once; partpaint.js)
+    // (the first dab of glow: the part gives light as well, the row heat reads its dabs; a build once. api.kind, not api.set:
+    // these are no numbers of the page, and set wrote them without a build, so the dab was only colour until another one)
     api.set(d.id, 'paint', d.lines.join('\n'));
+    const rows = { ...(paint.mat && !d.rub && String(d.p.param('paintmat') ?? 'off') !== 'on' ? { paintmat: 'on' } : null), ...(paint.mat === GLOW_MAT && !d.rub && String(d.p.param('paintglow') ?? 'off') !== 'on' ? { paintglow: 'on' } : null) };
+    if (Object.keys(rows).length) api.kind(d.id, rows);
   }
   function movePaint(e) {
     const got = under(e);
@@ -940,6 +1160,8 @@ export function createModelSpace(api) {
     for (const b of mats) b.classList.toggle('on', !!chosen && (b.dataset.mat === 'glow' ? g > 0 : g === 0 && MATS.find((x) => x[0] === b.dataset.mat)[2].material === m));
     for (const p of ps) if (p.id === hover?.id || p.id === sel) for (const line of outline(p, eye, f)) add(line, p.id === sel ? 'mpart lit chosen' : 'mpart lit', p.shape === 'sphere');
     if (cursor && paint.brush && paint.brush !== 'fill') add(ringAround(cursor.Q, cursor.N, paint.r).map((R) => { const q = eye.to(R); return q && toScreen(f, q.at); }).filter(Boolean), 'mbrush paint', true);
+    // (the soft edge: an inner ring where the dab begins to fade)
+    if (cursor && paint.brush && paint.brush !== 'fill' && paint.soft > 0.03) add(ringAround(cursor.Q, cursor.N, paint.r * (1 - paint.soft)).map((R) => { const q = eye.to(R); return q && toScreen(f, q.at); }).filter(Boolean), 'mbrush paint inner', true);
   }
   // A texture from the library let go on a part (a Noise, Tiles, an Image): it lies on that part in its own space ("map" of
   // its Shape 3D). Anything that does not give a flat field, or a drop on nothing, goes into the graph as before.
@@ -986,6 +1208,10 @@ export function createModelSpace(api) {
     if (d.kind === 'paint') { if (cancel) api.set(d.id, 'paint', d.before); if (d.moved || cancel) api.done(d.id); say(''); draw(); return; }
     if (d.kind === 'clay') {
       clearTimeout(d.wait); drag = d; sendClay(cancel ? d.before : undefined); drag = null;
+      if (!cancel && clayColour && d.stroke.brush === 'add' && !d.stroke.invert && d.stroke.points.length) {
+        const ed = api.editor(), tmp = { g: structuredClone(ed.graph), def: (n) => api.def(n), wh: WH(F()), owner: ed.level.owner };
+        for (const id of clayTint(tmp, d.stroke.points.map((q) => q.slice(0, 3)), d.stroke.radius, paint.colour, paint.mat)) { const q = tmp.g.nodes[id].params; api.set(id, 'paint', q.paint); const rows = Object.fromEntries(['paintmat', 'paintglow'].filter((k) => q[k] === 'on' && api.editor().graph.nodes[id]?.params?.[k] !== 'on').map((k) => [k, 'on'])); if (Object.keys(rows).length) api.kind(id, rows); }
+      }
       api.done(d.id); d.over = !cancel; if (!cancel && !d.built) api.kept?.();
       // (a stroke only the page works out: the ring reads the clay back once it is cooked)
       if (!cancel && NEAR_BRUSHES.includes(d.stroke.brush)) { const t = String(api.editor().graph.nodes[d.id]?.params?.strokes ?? ''); if (nearIn(t)) readClay(d.id, t); }
@@ -1023,7 +1249,7 @@ export function createModelSpace(api) {
       if (!cancel && d.moved && n) {
         const copy = structuredClone(n); delete copy.x; delete copy.y;
         write(d.id, placeParams(d.P0, WH(F()))); api.done(d.id);
-        const made = api.addPart(copy, { op: d.p.op || 'union', blend: d.p.blend ?? 20, near: d.p.of });
+        const made = api.addPart(copy, { op: d.p.op || 'union', blend: d.p.blend ?? 20, near: d.p.of, wiresFrom: d.id });
         if (made) api.editor().select(made.id); else say('Every input of the Volume Combine is taken: add a Volume Combine for more parts');
       } else if (d.moved) { write(d.id, placeParams(d.P0, WH(F()))); api.done(d.id); }
       draw(); return;
@@ -1070,22 +1296,56 @@ export function createModelSpace(api) {
   const front = (e) => { const on = !drag && overPicture(e); if (api.graph.classList.contains('overpic') !== on) api.graph.classList.toggle('overpic', on); };
   addEventListener('pointermove', front, true);
   addEventListener('pointerdown', front, true);
+  // The brush gesture (as in Photoshop): Alt + right-drag (Mac: Ctrl + Option + drag) over the picture while a brush is
+  // in the hand. Left and right: its size; up and down: its softness (Paint) or its strength (Clay); let go: it is set.
+  // It wins over the Alt + right-drag of the view only while a brush of Paint or Clay is in the hand (the wheel and a
+  // pinch still bring the view nearer); elsewhere nothing changes. B on bbops.live, 30 Dec.
+  let gesture = null, gestureEnded = 0;
+  const isGesture = (e) => (e.altKey && e.button === 2) || (MAC && e.altKey && e.ctrlKey && e.button === 0);
+  addEventListener('pointerdown', (e) => {
+    if (!isGesture(e) || !brushOn() || !mineOrRing(e)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const got = under(e);
+    gesture = { x: e.clientX, y: e.clientY, id: e.pointerId, r: mode === 'clay' ? brush.radius : paint.r, v: mode === 'clay' ? brush.strength : paint.soft };
+    if (got) cursor = aimAt(got);
+    try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ }
+    gestureSay(e); draw();
+  }, true);
+  function gestureSay(e) {
+    say(mode === 'clay' ? `⌀ ${cm(2 * brush.radius)} · strength ${Math.round(brush.strength * 100)} %` : `⌀ ${cm(2 * paint.r)} · soft ${Math.round(paint.soft * 100)} %`, e);
+  }
+  addEventListener('pointermove', (e) => {
+    if (!gesture) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const k = Math.exp((e.clientX - gesture.x) / 160), dv = (gesture.y - e.clientY) / 200;
+    if (mode === 'clay') { brush.radius = Math.min(60, Math.max(0.3, Math.round(gesture.r * k * 100) / 100)); brush.strength = Math.min(1, Math.max(0.05, Math.round((gesture.v + dv) * 100) / 100)); }
+    else { paint.r = Math.min(40, Math.max(0.2, Math.round(gesture.r * k * 100) / 100)); paint.soft = Math.min(1, Math.max(0, Math.round((gesture.v + dv) * 100) / 100)); }
+    gestureSay(e); draw();
+  }, true);
+  const gestureEnd = (e) => { if (!gesture) return; e.preventDefault(); e.stopImmediatePropagation(); gesture = null; gestureEnded = performance.now(); gestureSay(e); draw(); };
+  addEventListener('pointerup', gestureEnd, true);
+  addEventListener('pointercancel', gestureEnd, true);
+  // (no menu of the right button after the gesture)
+  addEventListener('contextmenu', (e) => { if (gesture || performance.now() - gestureEnded < 400 || (e.altKey && brushOn() && mineOrRing(e))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   // (a dot of a part is the workspace's also over a wire or a node of the graph behind, which is at a fifth)
   const onMark = (e) => { if (!marks.length) return false; const f = F(), p = local(e, f), R = matchMedia('(pointer: coarse)').matches ? 22 : 9; return marks.some((m) => Math.hypot(m.x - p[0], m.y - p[1]) <= R); };
-  const mine = (e) => api.active() && (empty(e.target, e) || (mode !== 'clay' && onMark(e)));
-  const mineOrRing = (e) => api.active() && (empty(e.target, e) || !!e.target.closest?.('.modelspace .mring'));
+  // (outside the Model only a part or its ring is the workspace's: the rest of the picture stays the studio's)
+  const lite = () => api.active() === 'lite', onRing = (e) => !!e.target.closest?.('.modelspace .mring');
+  const mine = (e) => { const a = api.active(); return !!a && (a === 'lite' ? (empty(e.target, e) && !!under(e)) || onRing(e) : empty(e.target, e) || (mode !== 'clay' && onMark(e))); };
+  const mineOrRing = (e) => { const a = api.active(); return !!a && (a === 'lite' ? mine(e) : empty(e.target, e) || onRing(e)); };
   api.graph.addEventListener('pointermove', (e) => {
     if (drag) return;
     if (!mine(e) || e.buttons) { if (hover || cursor) { hover = null; cursor = null; say(''); draw(); } return; }
     const got = under(e);
     if (mode === 'clay') { cursor = got ? aimAt(got) : null; hover = null; if (got) say(clayWords(brushOf(e), invertOf(e)), e); else if (!wheelRun) say(''); draw(); return; }
-    if (mode === 'move') { const was = pinHover; pinHover = pinAt(e); hover = null; say(pinHover >= 0 ? `${poseNow().pins[pinHover].red ? 'A pin that holds: click lets it pull' : 'Drag to bend · click: it holds'} · Ctrl + click takes it off` : got ? 'Click: a pin here' : '', e); if (was !== pinHover) draw(); return; }
+    if (mode === 'move') { const was = pinHover; pinHover = pinAt(e); hover = null; const red = pinHover >= 0 && poseNow().pins[pinHover].red; api.graph.style.cursor = pinHover < 0 ? '' : red ? 'move' : 'grab'; say(pinHover >= 0 ? `${red ? 'Holds: drag moves where it holds · double-click: it pulls' : 'Drag to bend · double-click: it holds'} · Ctrl + click takes it off` : got ? 'Click and drag: a pin here, and it bends' : '', e); if (was !== pinHover) draw(); return; }
     if (mode === 'paint') { cursor = got && paint.brush && paint.brush !== 'fill' ? aimAt(got) : null; hover = got ? { id: got.part.id } : null; if (got) say(paintWords(got.part, e), e); else if (!wheelRun) say(''); draw(); return; }
     if ((got?.part.id ?? null) !== (hover?.id ?? null)) { hover = got ? { id: got.part.id } : null; draw(); }
     if (got) say(words(got.part), e); else if (!wheelRun) say('');
   }, true);
   api.graph.addEventListener('pointerleave', () => { if (!drag && hover) { hover = null; say(''); draw(); } });
   api.graph.addEventListener('pointerdown', (e) => {
+    if (mine(e) && e.button === 0) hintUntil = 0;
     if (!mine(e) || e.button !== 0 || e.altKey || (e.metaKey && mode !== 'clay')) return; // (Alt: the view camera, studio.js)
     const got = under(e);
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1103,7 +1363,7 @@ export function createModelSpace(api) {
   // Alt + drag on the selected part copies it, and the copy slides from there; Alt + drag anywhere else turns the view
   // (studio.js). On window: before that Alt + drag of the view.
   addEventListener('pointerdown', (e) => {
-    if (!e.altKey || e.button !== 0 || !mineOrRing(e) || mode !== 'shape' || drawing) return;
+    if (!e.altKey || e.button !== 0 || lite() || !mineOrRing(e) || mode !== 'shape' || drawing) return;
     const got = under(e), p = got?.part, ed = api.editor(), n = p && ed.graph.nodes[p.id];
     if (!p || p.model || p.id !== ed.selected || !n || p.role !== 'part') return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1116,9 +1376,11 @@ export function createModelSpace(api) {
   for (const t of [api.graph, svg]) { t.addEventListener('pointermove', moveAny, true); t.addEventListener('pointerup', upAny, true); t.addEventListener('pointercancel', () => end(true), true); }
   api.graph.addEventListener('dblclick', (e) => {
     if (!mine(e)) return;
+    if (mode === 'move' && pinAt(e) >= 0) { e.preventDefault(); e.stopImmediatePropagation(); holdPin(pinAt(e)); return; }
     const got = under(e);
     if (!got) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if (lite()) { api.editor().enter(got.part.id); return; } // (outside: into the Model, that part chosen)
     if (got.part.model) api.editor().enter(got.part.id);
   }, true);
   // Two fingers on the picture: the view turns with their middle and comes nearer with a pinch (the view camera of
@@ -1167,7 +1429,7 @@ export function createModelSpace(api) {
       cursor = aimAt(got); say(clayWords(brushOf(e), invertOf(e)), e);
       e.preventDefault(); e.stopImmediatePropagation(); draw(); return;
     }
-    if (e.altKey) return; // (the Alt + wheel of the view)
+    if (e.altKey || lite()) return; // (the Alt + wheel of the view; outside the Model the wheel of the studio)
     e.preventDefault(); e.stopImmediatePropagation();
     api.nav({ phase: 'wheel', deltaY: e.deltaY, deltaX: e.deltaX, pinch: false, line: e.deltaMode === 1, deltaMode: e.deltaMode, shift: e.shiftKey, alt: false, x: e.clientX, y: e.clientY });
   }, { capture: true, passive: false });
@@ -1176,11 +1438,14 @@ export function createModelSpace(api) {
   addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'r' && recording) { recording = false; say(''); draw(); } }, true);
   addEventListener('blur', () => { recording = false; });
   addEventListener('keydown', (e) => {
-    if (api.active() && mode === 'move' && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
+    if (api.active() && mode === 'move' && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !typing(e.target)) {
       if (!recording) { recording = true; say('Recording: drag a lime pin, and it plays as a loop when you let go'); draw(); }
       e.preventDefault(); e.stopImmediatePropagation(); return;
     }
     if (!api.active() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    // outside the Model no keys of its own: Escape lets go of the part in the hand, or of the part chosen, and the rest is
+    // the studio's (I goes in)
+    if (lite()) { if (e.key === 'Escape' && (drag || api.editor().selected)) { if (drag) end(true); else api.editor().deselect(); e.preventDefault(); e.stopImmediatePropagation(); draw(); } return; }
     const key = e.key.toLowerCase();
     if (drag?.kind === 'blend' && (/^[0-9.]$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter' || e.key === 'Escape')) {
       if (e.key === 'Escape') end(true);
@@ -1194,6 +1459,9 @@ export function createModelSpace(api) {
     // Escape: let go of the part, and with nothing selected back out of the Model (wherever the focus is: after a press
     // in the picture it may be on the ring)
     if (e.key === 'Escape') { const ed = api.editor(); if (ed.shown && ed.graph.nodes[ed.shown] && !ed.def(ed.shown)?.sink) ed.setView(ed.shown, { step: true }); else if (ed.selected) ed.deselect(); else ed.leave(); /* (a step of the strip shown: the whole model first) */ e.preventDefault(); e.stopImmediatePropagation(); draw(); return; }
+    // Tab: the graph of the Model as a see-through layer over the picture, Tab again away (in the studio Tab adds a node)
+    if (e.key === 'Tab' && !e.shiftKey && !e.target.closest?.('.modelstrip')) { document.body.classList.toggle('suite-nodes'); // (Tab on a step of the strip goes to it in the graph: modelstrip.js)
+      say(document.body.classList.contains('suite-nodes') ? 'The nodes of the Model: Tab again hides them' : ''); e.preventDefault(); e.stopImmediatePropagation(); draw(); return; }
     const m = MODES.find((x) => x.key === e.key);
     if (m) { if (!m.later) setMode(m.id); }
     // (in Clay the letters are its brushes: G, S and X are not the arrows, the sizes and snapping off there)
@@ -1202,10 +1470,13 @@ export function createModelSpace(api) {
     else if (mode === 'clay' && KINDS[key] && !e.shiftKey) { brush.kind = KINDS[key]; say(clayWords(brush.kind)); }
     else if (mode === 'clay' && (e.key === '[' || e.key === ']')) { brush.radius = Math.min(60, Math.max(0.3, Math.round(brush.radius * (e.key === ']' ? 1.25 : 0.8) * 100) / 100)); say(clayWords(brush.kind)); }
     else if (key === 'l') { light.lock = !light.lock; api.workLock?.(light.lock); say(light.lock ? 'Work light held: L again for the real light' : 'The real light when you stop'); }
-    else if (key === 'w' || key === 'g') { arrows = !arrows; turning = false; rings = false; api.redraw(); }
+    else if (mode === 'shape' && (key === 'w' || key === 'g')) { arrows = !arrows; turning = false; rings = false; api.redraw(); }
     else if (key === 'j' && mode === 'shape') { rings = !rings; arrows = false; turning = false; api.redraw(); say(rings ? 'Rings: drag one to turn the part around that axis (Ctrl: steps of 15°, Escape: back), J again to hide them' : ''); }
-    else if (key === 'r') { turning = !turning; arrows = false; rings = false; api.redraw(); say(turning ? 'Turn: drag a part (Ctrl: steps of 15°), R again to slide' : ''); }
-    else if (key === 's' && !e.shiftKey) { sizes = !sizes; api.redraw(); }
+    else if (mode === 'shape' && key === 'r') { turning = !turning; arrows = false; rings = false; api.redraw(); say(turning ? 'Turn: drag a part (Ctrl: steps of 15°), R again to slide' : ''); }
+    else if (mode === 'shape' && key === 's' && !e.shiftKey) { sizes = !sizes; api.redraw(); }
+    // (the letters of Shape do nothing in the other modes, where they used to act on Shape unseen: one meaning a key,
+    // per mode, as the tips of the tools say; 1 to 5, Esc, F and L work everywhere)
+    else if ('wgrsj'.includes(key) && key.length === 1) { /* nothing */ }
     else return;
     e.preventDefault(); e.stopImmediatePropagation(); draw();
   }, true);
@@ -1213,6 +1484,20 @@ export function createModelSpace(api) {
   return {
     draw,
     get mode() { return mode; }, setMode, mapOnto, poseNow, tracksNow,
+    // (the brush in the hand of Paint, for a test: read it, or set it)
+    get barSaw() { return barSaw; },
+    // What the person points at in the suite, for an agent that looks through the studio (agent.mjs studio --see): the
+    // Model, the mode, the selected part, the part under the pointer and the brush in the hand
+    pointing() {
+      if (!api.active()) return null;
+      const ed = api.editor(), st = poseNow();
+      // (outside the Model, its picture in the studio: which part is chosen and under the pointer, no mode)
+      if (lite()) return { model: ed.level.path.join('/'), outside: true, selected: ed.selected || null, under: hover?.id ?? null };
+      return { model: ed.level.path.join('/'), mode, selected: ed.selected || null, under: mode === 'move' && pinHover >= 0 ? `pin ${pinHover + 1}` : hover?.id ?? null,
+        brush: mode === 'clay' ? { kind: brush.kind, radius: brush.radius, strength: brush.strength } : mode === 'paint' && paint.brush ? { kind: paint.brush, radius: paint.r, soft: paint.soft } : null,
+        pins: st ? st.pins.map((p, i) => ({ pin: i + 1, holds: !!p.red })) : [] };
+    },
+    brushNow(set) { if (set) Object.assign(paint, set); return { r: paint.r, soft: paint.soft, radius: brush.radius, strength: brush.strength }; },
     // what gizmo.js shows of the selected part in the workspace: the arrows only on demand (W, G), its size handles
     // unless S hid them, and no ring at every other shape (the hover does that here)
     arrows: () => api.active() && mode === 'shape' && arrows,
@@ -1235,6 +1520,13 @@ export function createModelSpace(api) {
     clayRead: () => ({ text: clayRead?.text.length ?? 0, reads }),
         screenAt(Q) { const ps = parts(), eye = eyeFor(ps), f = F(), q = eye?.to(Q); return q ? toScreen(f, q.at).map((v, i) => v + (i ? f.oy : f.ox)) : null; },
     guides: () => (drag?.guides || []).map((h) => ({ axis: h.axis, what: h.target.what, label: h.target.label })),
+    // A hand on the Model (a drag, the gesture of the brush): the step of an agent waits for it (studio.js follow).
+    busy: () => !!drag || !!gesture,
+    // What the step of an agent changed (ids at this level): its parts lit in lime for a moment.
+    flash(ids) { flashIds = new Set(ids); flashUntil = performance.now() + 2500; draw(); setTimeout(() => draw(), 2600); },
+    get flashing() { return performance.now() < flashUntil ? [...flashIds] : []; },
+    // (the pins on the screen, for a test: [x, y] in the window)
+    pinsOnScreen() { const st = poseNow(), f = F(), eye = st && eyeFor(parts()); return st && eye ? st.pins.map((p) => { const q = pinScreen(eye, f, p.at); return q && [q[0] + f.ox, q[1] + f.oy]; }) : []; },
     screenOf(id) { const ps = parts(), eye = eyeFor(ps), p = ps.find((q) => q.id === id), f = F(), q = p && eye?.to(p.P); return q ? toScreen(f, q.at).map((v, i) => v + (i ? f.oy : f.ox)) : null; },
     ring: () => { const ps = parts(), eye = eyeFor(ps), f = F(), r = eye && ringOf(ps, eye, f); if (!r) return null; const m = eye.to(r.p.P), mc = m ? toScreen(f, m.at) : r.c, far = r.pts.reduce((a, q) => (Math.hypot(q[0] - mc[0], q[1] - mc[1]) > Math.hypot(a[0] - mc[0], a[1] - mc[1]) ? q : a)); return { c: [r.c[0] + f.ox, r.c[1] + f.oy], at: [far[0] + f.ox, far[1] + f.oy], units: r.units }; }, // (at: the point of the ring furthest from the part, where it is not behind it)
     // the part (not a cutter) at a place of the window, for the tests

@@ -62,7 +62,8 @@ fn sopSpin(v: vec3f, k: vec3f, a: f32) -> vec3f { return v * cos(a) + cross(k, v
 // The look and the colour of a shape (in linear light, as a material of a file has it).
 const material = (c) => {
   const m = c.choice('material'), rm = m === 'own' ? `clamp(${c.u('rough')}, 0.05, 1.0), clamp(${c.u('metal')}, 0.0, 1.0)` : MATERIALS[m] ? `${MATERIALS[m][1]}, ${MATERIALS[m][2]}.0` : '0.5, 0.0';
-  return `  let lin: vec3f = pow(max(${c.has('colour') ? c.u('colour') : 'vec3f(0.8)'}, vec3f(0.0)), vec3f(2.2));
+  c.lib('linear');
+  return `  let lin: vec3f = toLight(${c.has('colour') ? c.u('colour') : 'vec3f(0.8)'});
   let col: vec4f = vec4f(lin, 1.0);
   let look: vec4f = vec4f(${rm}, -1.0, 1.0);
   let glow: vec4f = vec4f(lin * ${c.has('glow') ? `max(${c.u('glow')}, 0.0)` : '0.0'}, -1.0);
@@ -823,7 +824,7 @@ export const meshColor = {
   count: same,
   out: {
     mesh: (c) => {
-      c.lib('sopkit');
+      c.lib('sopkit'); c.lib('linear');
       const uv = c.choice('uv'), read = c.choice('read');
       const proj = PROJECT[uv] ? c.fn('sopproj', 'vec2f', () => `  let r: vec3f = x - vec3f(U.grid * 0.5, 0.0);\n  return ${PROJECT[uv]};`, uv === 'box' ? ', x: vec3f, nn: vec3f' : ', x: vec3f') : null, nn = uv === 'box' ? ', sopNormal(t)' : '';
       const colourAt = (x, tv) => (c.wired('color') ? `${c.in('color', read === 'uv' ? `${tv} * U.grid` : `${x}.xy`, read === 'space' ? x : null)}.rgb * ${c.u('colour')}` : c.u('colour'));
@@ -831,9 +832,9 @@ export const meshColor = {
   if (t.obj < 0.5) { return t; }
 ${proj ? `  t.ta = ${proj}(vec2f(0.0), t.a${nn}); t.tb = ${proj}(vec2f(0.0), t.b${nn}); t.tc = ${proj}(vec2f(0.0), t.c${nn});\n${uv === 'cylinder' ? `  // (a face across the seam: its corners on the far side go round once more, so it does not show all of the picture)\n  let um: f32 = max(t.ta.x, max(t.tb.x, t.tc.x));\n  t.ta.x = select(t.ta.x, t.ta.x + 1.0, um - t.ta.x > 0.5); t.tb.x = select(t.tb.x, t.tb.x + 1.0, um - t.tb.x > 0.5); t.tc.x = select(t.tc.x, t.tc.x + 1.0, um - t.tc.x > 0.5);\n` : ''}` : ''}  let w: f32 = clamp(${c.u('amount')}, 0.0, 1.0) * ${weightOf(c, 'sopMid(t)')};
   // (a colour of the graph is a screen colour: the corners are kept in linear light, as a material is)
-  t.ka = vec4f(mix(t.ka.rgb, pow(max(${colourAt('t.a', 't.ta')}, vec3f(0.0)), vec3f(2.2)), w), 1.0);
-  t.kb = vec4f(mix(t.kb.rgb, pow(max(${colourAt('t.b', 't.tb')}, vec3f(0.0)), vec3f(2.2)), w), 1.0);
-  t.kc = vec4f(mix(t.kc.rgb, pow(max(${colourAt('t.c', 't.tc')}, vec3f(0.0)), vec3f(2.2)), w), 1.0);
+  t.ka = vec4f(mix(t.ka.rgb, toLight(${colourAt('t.a', 't.ta')}), w), 1.0);
+  t.kb = vec4f(mix(t.kb.rgb, toLight(${colourAt('t.b', 't.tb')}), w), 1.0);
+  t.kc = vec4f(mix(t.kc.rgb, toLight(${colourAt('t.c', 't.tc')}), w), 1.0);
   return t;`;
     },
   },

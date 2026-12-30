@@ -9,7 +9,8 @@
 // local server (python serve.py) must be running.
 
 import { spawn } from 'node:child_process';
-import { gpuSlot, PACE, owe, rested, lowerChrome, inTime, CALL } from './gpulock.mjs';
+import { gpuSlot, PACE, lowerChrome, CALL } from './gpulock.mjs';
+import { connect, pageOf } from './cdp.mjs';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,34 +35,8 @@ const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}
   `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' }); lowerChrome(chrome.pid);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function target() {
-  for (let i = 0; i < 50; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      const page = list.find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch {}
-    await sleep(200);
-  }
-  throw new Error('Chrome did not start');
-}
-
 try {
-  const ws = new WebSocket(await target());
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let id = 0; const waiting = new Map();
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } };
-  ws.onclose = () => { for (const [, f] of waiting) f({ error: { message: 'the browser went away' } }); waiting.clear(); };
-  const send = (method, params = {}) => inTime(new Promise((res, rej) => { // (it has to answer in time: gpulock.mjs)
-    const n = ++id;
-    waiting.set(n, (d) => d.error ? rej(new Error(method + ': ' + d.error.message)) : res(d.result));
-    ws.send(JSON.stringify({ id: n, method, params }));
-  }), method === 'Runtime.evaluate' ? 'evaluate ' + String(params.expression).replace(/\s+/g, ' ').slice(0, 80) : method, CALL * 4);
-  const evaluate = async (expression) => {
-    await rested(); const t0 = Date.now(), r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); owe(Date.now() - t0); // (gpulock.mjs)
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-    return r.result.value;
-  };
+  const { ws, send, evaluate } = await connect(await pageOf(PORT, 50), { limit: CALL * 4 }); // (cdp.mjs)
 
   await send('Page.enable'); if (PACE) await send('Page.addScriptToEvaluateOnNewDocument', { source: PACE }); // (room for the rest of the machine: gpulock.mjs)
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });

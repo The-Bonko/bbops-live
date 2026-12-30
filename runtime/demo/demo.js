@@ -1,17 +1,18 @@
 // The demo: mounts one feature and shows a test panel. The feature comes
-// from the address (?feature=smoke); so do quality and backend.
+// from the address (?feature=smoke); so do quality and backend. The demo starts on "flow" by its own choice;
+// ?feature=none is a page that names nothing, which the runtime gives an empty graph.
 import { mount, features } from '../src/index.js';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const go = (k, v) => { if (v === null) qs.delete(k); else qs.set(k, v); location.search = qs.toString(); };
-const name = features[qs.get('feature')] ? qs.get('feature') : 'flow';
+const name = qs.get('feature') === 'none' ? 'none' : features[qs.get('feature')] ? qs.get('feature') : 'flow';
 
 // ?theme=light gives the page a light background. bbops live sees that by
 // itself and draws as ink instead of as light.
 if (qs.get('theme') === 'light') document.documentElement.classList.add('light');
 
-const live = await mount({ feature: name, urlParams: true });
+const live = await mount({ ...(name === 'none' ? null : { feature: name }), urlParams: true });
 const { st } = live;
 const pct = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))] || 0; };
 

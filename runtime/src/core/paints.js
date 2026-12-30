@@ -28,14 +28,30 @@ export function createPaints(list, { backend, changed }) {
     },
     // time: the clock of the last step of this frame, in seconds (a Pose with recordings is solved for it: pose.js).
     // said(id, name): what is wired into a slider of a Pose now (index.js), or null.
-    send(time = 0, said = null) {
+    // h: the fixed step, in seconds. A Pose whose row "velocity" is read (rows 6) also gets the pose of h seconds
+    // before: its recordings where they were then, and what is wired into its pins as it went since the frame before.
+    send(time = 0, said = null, h = 0) {
       for (const m of items) {
         const played = m.param === 'pose' && playing(m);
         const moved = played && movedBy((k) => (m.says?.includes(k) ? said?.(m.id, k) : null) ?? m.more[k]);
+        const fast = m.param === 'pose' && m.rows === 6;
         const at = `${backend.allocW} ${backend.allocH}${played ? ` ${played.tracks.length ? time : ''} ${moved ? moved.map((d) => d?.join(',')).join(';') : ''}` : ''}`;
-        if (played) { if (backend.allocW && m.sentAt !== at) m.text = poseText(played.sk.rest, poseFor(played.sk, pinsAt(played.pins, played.tracks, time, moved)), played.sk.edges); }
-        if (!backend.allocW || m.sentAt === at) continue;
-        const [bake, rows] = BAKE[m.param]; backend.writeRowsAt(m.grid, 0, rows, bake(m.text).data); m.sentAt = at;
+        // (it moved the last time and stands now: once more, with the pose of a step ago as it is)
+        const still = fast && m.going && m.sentAt === at;
+        if (!backend.allocW || (m.sentAt === at && !still)) continue;
+        let prev = null;
+        if (still) { prev = m.text; m.going = false; }
+        else if (played) {
+          m.text = poseText(played.sk.rest, poseFor(played.sk, pinsAt(played.pins, played.tracks, time, moved)), played.sk.edges);
+          if (fast) {
+            // (a pin at rest is null in moved: as 0, so a pin that comes back to its place, or leaves it, moved all the same)
+            const gone = time - (m.lastTime ?? -1), back = (m.lastMoved || moved) && m.lastTime !== undefined && gone > 0 && gone < 0.25 ? h / gone : 0;
+            const zero = [0, 0, 0], before = back ? (moved || m.lastMoved).map((_, k) => (moved?.[k] || zero).map((v, a) => v + ((m.lastMoved?.[k] || zero)[a] - v) * back)) : moved;
+            prev = poseText(played.sk.rest, poseFor(played.sk, pinsAt(played.pins, played.tracks, time - h, before)), played.sk.edges);
+            m.lastMoved = moved; m.lastTime = time; m.going = prev !== m.text;
+          }
+        } else if (fast) { prev = m.text; m.going = false; }
+        const [bake, two] = BAKE[m.param], rows = m.rows || two; backend.writeRowsAt(m.grid, 0, rows, (m.param === 'paint' ? bake(m.text, rows) : bake(m.text, prev, h)).data); m.sentAt = at;
       }
     },
     // (whether something plays: then the page draws every frame)

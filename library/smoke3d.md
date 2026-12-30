@@ -40,3 +40,4 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Used in
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
+- example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"

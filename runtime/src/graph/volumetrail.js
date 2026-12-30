@@ -5,10 +5,10 @@
 // holds a sculpture of where the shape has been, to look at from all sides, and its row "age" says how long ago each
 // part was made: a Ramp on that row paints the trail from new to old.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 
 export const VOLUMETRAIL = {
   group: 'Recipes', title: 'Volume Trail', also: ['Trail', 'History', 'Sweep', 'Smear', 'Motion sculpture', 'Time sculpture', 'Echo', 'Ribbon', 'Extrude along a path', 'Long exposure'],

@@ -46,7 +46,7 @@ export function resolveWorldCache(graph, level = 'high') {
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
   // (a Shape 3D, or Shape 3D nodes on union: a ray asks them for next to nothing)
   const cheap = (id, depth = 0) => !nodes[id]?.bypass && (nodes[id]?.type === 'shape3d' || (depth < 8 && nodes[id]?.type === 'volumecombine'
-    && (nodes[id].params?.mode ?? 'union') === 'union' && wires.filter((x) => x.to[0] === id).every((x) => cheap(x.from[0], depth + 1))));
+    && (nodes[id].params?.mode ?? 'union') === 'union' && wires.filter((x) => x.to[0] === id && SHAPES.test(x.to[1])).every((x) => cheap(x.from[0], depth + 1))));
   const resolution = level === 'high' ? '192' : '128';
   for (const id of shades) {
     const w = out.wires.find((x) => x.to[0] === id && x.to[1] === 'world');
@@ -56,20 +56,27 @@ export function resolveWorldCache(graph, level = 'high') {
     const keep = (from) => { const k = add('worldcache', { type: 'worldcache', params: { resolution, width: 200, height: 200, depth: 200 } }); out.wires.push({ from, to: [k, 'volume'] }); return [k, 'out']; };
     // A world on union: what costs nothing stays exact, the rest is kept together in one box.
     const joins = src?.type === 'volumecombine' && !src.bypass && (src.params?.mode ?? 'union') === 'union' && w.from[1] === 'out'
-      ? wires.filter((x) => x.to[0] === w.from[0]) : null;
+      ? wires.filter((x) => x.to[0] === w.from[0] && SHAPES.test(x.to[1])) : null; // (not its "mask", which is no shape of the world)
     let world;
     if (joins && joins.some((x) => cheap(x.from[0]))) {
       const heavy = joins.filter((x) => !cheap(x.from[0])), light = joins.filter((x) => cheap(x.from[0]));
       if (!heavy.length) continue;
       let kept;
       if (heavy.length === 1) kept = keep([...heavy[0].from]);
-      else { const h = add('worldheavy', { type: 'volumecombine', params: { mode: 'union' } }); heavy.forEach((x, i) => out.wires.push({ from: [...x.from], to: [h, NAMES[i]] })); kept = keep([h, 'out']); }
-      world = add('worldjoin', { type: 'volumecombine', params: { mode: 'union' } });
-      [kept, ...light.map((x) => x.from)].forEach((from, i) => out.wires.push({ from: [...from], to: [world, NAMES[i]] }));
-      world = [world, 'out'];
+      else kept = keep(unite(heavy.map((x) => x.from), 'worldheavy', add, out.wires));
+      world = unite([kept, ...light.map((x) => x.from)], 'worldjoin', add, out.wires);
     } else world = keep([...w.from]);
     out.wires = out.wires.map((x) => (x === w ? { ...x, from: world } : x));
   }
   return out;
 }
-const NAMES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+const SHAPES = /^[a-l]$/; // the inputs of a Volume Combine that are shapes (not its "mask")
+// Volumes on union, two at a time (the combines of more than two were made chains of twos before this: compile.js).
+function unite(froms, name, add, wires) {
+  let at = [...froms[0]];
+  for (let i = 1; i < froms.length; i++) {
+    const u = add(i === 1 ? name : `${name}${i}`, { type: 'volumecombine', params: { mode: 'union' } });
+    wires.push({ from: at, to: [u, 'a'] }, { from: [...froms[i]], to: [u, 'b'] }); at = [u, 'out'];
+  }
+  return at;
+}

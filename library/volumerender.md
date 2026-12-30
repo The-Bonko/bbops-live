@@ -54,3 +54,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
 - example "Fog and smoke: a cloud that drifts through the beams and cuts them"
+- example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"

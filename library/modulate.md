@@ -38,3 +38,6 @@ A number that moves by a rule, between "from" and "to": choose what it listens t
 - window = "off" (one of off | on): on: it only listens between "opens" and "closes", in seconds on the clock. What began in there finishes
 - opens = 0 (0 to 3600): the second from which it listens
 - closes = 4 (0 to 3600): the second at which it stops listening
+
+## Used in
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

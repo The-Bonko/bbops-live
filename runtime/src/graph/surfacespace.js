@@ -187,6 +187,7 @@ ${mode === 'grow' ? '    v = max(v, x);' : mode === 'shrink' ? '    v = min(v, x
   },
   out: { out: () => '' },
   volume: { through: 'volume', layer: layerRow },
+  uses: ['rust that is soft at its edges, also round a corner', 'a worn edge made wider over the shape'],
 };
 
 export const surfaceFlow = {
@@ -228,6 +229,7 @@ export const surfaceFlow = {
   },
   out: { out: () => '' },
   volume: { through: 'volume', layer: layerRow },
+  uses: ['rust streaks under the edges of a machine part', 'rain that runs down a statue', 'paint that drips from letters'],
 };
 
 // Points that crawl over a volume, between Points Begin and Points End: the crawlers of bbops' Surface Stamp, without a
@@ -276,6 +278,7 @@ export const surfaceWalk = {
   // Downhill a drop slows where the surface turns flat, and stops at the bottom.
   q.vel = (go - n * dot(go, n)) * max(${c.u('speed')}, 0.0) * mix(1.0, length(fall), clamp(${c.u('fall')}, 0.0, 1.0));
   return q;`; } },
+  uses: ['ants that crawl over a model', 'drops that run down a bottle', 'paint that creeps over letters'],
 };
 
 export const SURFACE_NODES = { surfacefilter: surfaceFilter, surfaceflow: surfaceFlow, surfacewalk: surfaceWalk };

@@ -26,6 +26,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Used in
 - recipe "Only the first click, or one later"
 - recipe "A game round"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
 - example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"
 - example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"

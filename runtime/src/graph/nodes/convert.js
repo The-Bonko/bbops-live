@@ -9,6 +9,7 @@ import { INPUTS as CUE_INPUTS, MOST_STATES } from '../director.js';
 import { MOST_POINTS, MOST_NUMBERS, PLACE_PARAMS, liveKernel, pointsOf, readNumbers, placeOf } from '../blendspace.js';
 import { VOLUME_NODES } from '../volume.js';
 import { shuffleNode } from '../shuffle.js';
+import { LUMA } from '../../core/colour.js';
 import { blendFn } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
 
 export const CONVERT = {
@@ -19,7 +20,7 @@ export const CONVERT = {
     help: 'Turns one type into another. To mono: the brightness of a picture, or x of a direction; "channel" picks one channel instead. ' +
       'To vector: (x, x) from a number, red and green from a picture. To color: white with that coverage from a number, (x, y, 0) from a direction. ' +
       '"shuffle" keeps the type and puts the four channels in another order, or sets one to 0 or 1 (a swizzle): blue from red and red from blue swaps them, x from y and y from x turns a vector a quarter.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what to turn into another type' }],
     // "shuffle" is the Shuffle node (shuffle.js), the engine of this one (fronts.js): it gives what comes in.
     types: { out: { param: 'to', else: 'source' } },
     params: {
@@ -33,12 +34,13 @@ export const CONVERT = {
       if (to === 'mono' && pick) return `  let v: vec4f = ${c.in('source')};\n  return vec4f(${pick});`;
       return `  return ${c.convert(c.in('source'), c.typeOf('source') || 'mono', to)};`;
     } },
+    uses: ['the red of a picture as a height', 'a number as a direction'],
   },
   split: {
     keeps: true,
     group: 'Utility', title: 'Channel Split',
     help: 'The four channels of a picture as four numbers. A picture holds colour times coverage; use Premultiply first for the colour itself.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the picture to take apart' }],
     types: { r: 'mono', g: 'mono', b: 'mono', a: { type: 'mono', label: 'mask' } },
     out: {
       r: (c) => `  return vec4f(${c.in('source')}.r);`,
@@ -46,31 +48,35 @@ export const CONVERT = {
       b: (c) => `  return vec4f(${c.in('source')}.b);`,
       a: (c) => `  return vec4f(${c.in('source')}.a);`,
     },
+    uses: ['four masks packed in one picture', 'only the coverage of a layer'],
   },
   join: {
     keeps: true,
     group: 'Utility', title: 'Channel Join', also: ['Combine channels', 'Merge channels', 'RGB', 'RGBA', 'Pack'],
     help: 'Four numbers as the four channels of a picture. Without "a" it is opaque.',
-    in: [{ name: 'r', type: 'mono' }, { name: 'g', type: 'mono' }, { name: 'b', type: 'mono' }, { name: 'a', type: 'mono', default: 'vec4f(1.0)' }],
+    in: [{ name: 'r', type: 'mono', help: 'the red channel' }, { name: 'g', type: 'mono', help: 'the green channel' }, { name: 'b', type: 'mono', help: 'the blue channel' }, { name: 'a', type: 'mono', default: 'vec4f(1.0)', help: 'the coverage; without it the picture is opaque' }],
     types: { out: 'color' },
     out: { out: (c) => `  return vec4f(${c.in('r')}.x, ${c.in('g')}.x, ${c.in('b')}.x, ${c.in('a')}.x);` },
+    uses: ['a picture from three noises', 'a mask given to a photo as its coverage'],
   },
   premultiply: {
     keeps: true,
     group: 'Utility', title: 'Premultiply',
     help: 'A picture on a wire holds colour times coverage. "premultiply" makes that from a picture that holds the colour itself; "unpremultiply" gives the colour itself back.',
-    in: [{ name: 'source', type: 'color' }],
+    in: [{ name: 'source', type: 'color', help: 'the picture to change' }],
     types: { out: 'color' },
-    params: { mode: { v: 'premultiply', choice: ['premultiply', 'unpremultiply'] } },
+    params: { mode: { v: 'premultiply', choice: ['premultiply', 'unpremultiply'], help: 'multiply the colour by the coverage, or divide it out again' } },
     out: { out: (c) => `  let v: vec4f = ${c.in('source')};
   return ${c.choice('mode') === 'unpremultiply' ? 'vec4f(v.rgb / max(v.a, 0.0001), v.a)' : 'vec4f(v.rgb * v.a, v.a)'};` },
+    uses: ['a cut out photo without a dark edge', 'the pure colour of a soft layer, before a grade'],
   },
   null: {
     keeps: true,
     group: 'Utility', title: 'Null', help: 'Passes its input on unchanged. A place to hang wires on, and a name for a point in the graph.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what goes through' }],
     types: { out: { from: 'source' } },
     out: { out: (c) => `  return ${c.in('source')};` },
+    uses: ['a name for the place where a branch begins', 'one point to change a wire for ten readers'],
   },
   switch: {
     keeps: true,
@@ -78,7 +84,7 @@ export const CONVERT = {
     help: 'Passes one of its inputs on: 0 is a, 1 is b, 2 is c, 3 is d. Only the chosen one is worked out. ' +
       'It takes sets of points as well (Point Switch): then "a" says how many points come out, and past "d" the count goes round again.',
     // With points in "a" it is a Point Switch (pointswitch.js), its engine (fronts.js).
-    in: [{ name: 'a', takes: ['points'] }, { name: 'b', takes: ['points'] }, { name: 'c', takes: ['points'] }, { name: 'd', takes: ['points'] }],
+    in: [{ name: 'a', takes: ['points'], help: 'what comes out at 0' }, { name: 'b', takes: ['points'], help: 'what comes out at 1' }, { name: 'c', takes: ['points'], help: 'what comes out at 2' }, { name: 'd', takes: ['points'], help: 'what comes out at 3' }],
     types: { out: { widest: ['a', 'b', 'c', 'd'] } },
     outBy: { points: { out: 'points' } },
     params: { pick: { v: 0, min: 0, max: 1000, soft: [0, 3], step: 1, help: 'which input; of points, past "d" it goes round again' } },
@@ -87,6 +93,7 @@ export const CONVERT = {
   if (k < 1.5) { return ${c.in('b')}; }
   if (k < 2.5) { return ${c.in('c')}; }
   return ${c.in('d')};` },
+    uses: ['a choice between four looks', 'a test picture put in for a camera'],
   },
   // One picture out of several. Which one is in view is kept by the runtime (scenes.js): it fills the hidden numbers,
   // and only lets the passes run that somebody sees. Two pictures as large as the canvas: the scene in view, the other one.
@@ -149,7 +156,7 @@ export const CONVERT = {
 ` : '') + `  // the mattes a cut of a montage can have of its own: an iris from the middle, a dissolve in grains, the light of the new scene
   if (U.${c.id}_way > 2.5 && U.${c.id}_way < 3.5) { order = clamp(1.0 - length((p / U.grid - 0.5) * vec2f(U.grid.x / U.grid.y, 1.0)) * 1.2, 0.0, 1.0); }
   if (U.${c.id}_way > 3.5 && U.${c.id}_way < 4.5) { let g: vec2f = floor(p / 3.0); var q: vec3f = fract(vec3f(g.x, g.y, g.x) * 0.1031); q = q + dot(q, q.yzx + 33.33); order = fract((q.x + q.y) * q.z); }
-  if (U.${c.id}_way > 4.5) { var n: vec4f = a; if (second) { n = b; } order = clamp(dot(n.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 1.0); }
+  if (U.${c.id}_way > 4.5) { var n: vec4f = a; if (second) { n = b; } order = clamp(dot(n.rgb, ${LUMA}), 0.0, 1.0); }
   var w: f32 = k;
   if (U.${c.id}_way > 0.5) { w = clamp((k * (1.0 + soft) - 1.0 + order) / soft, 0.0, 1.0); }
 ` : c.wired('pattern') || c.choice('transition') === 'wipe' ? (c.wired('pattern') ? '' : `  let dir: vec2f = vec2f(cos(radians(${c.u('angle')})), sin(radians(${c.u('angle')})));
@@ -161,6 +168,7 @@ export const CONVERT = {
       now: (c) => `  return vec4f(U.${c.id}_now);`,
       ...Object.fromEntries(Array.from({ length: SCENE_SLOTS }, (_, i) => ['age' + i, (c) => `  return vec4f(U.time - U.${c.id}_in${i});`])),
     },
+    uses: ['a presentation with fades', 'a screen that goes back to its start by itself'],
   },
   // Internal: writes the number on "pick" of a Scenes down at every step, for the runtime to read back (scenes.js).
   scenepick: {
@@ -211,6 +219,7 @@ export const CONVERT = {
       age: (c) => `  return vec4f(U.time - U.${c.id}_at);`,
       ...Object.fromEntries(Array.from({ length: MOST_STATES }, (_, i) => ['on' + i, (c) => `  return vec4f(select(0.0, 1.0, abs(U.${c.id}_now - ${i}.0) < 0.5));`])),
     },
+    uses: ['a menu that goes to a page and back with the back button', 'a kiosk that goes back to its start after a minute without a touch'],
   },
   blendspace: {
     group: 'Utility', title: 'Blend Space', also: ['Blend', 'Mix states', 'Joystick', 'Plane', 'Weights', 'Morph', 'Worlds', 'Pad', 'XY'],
@@ -317,6 +326,7 @@ export const CONVERT = {
     count: blockPoints,
     names: () => [{ name: 'width', slot: 'a' }, { name: 'height', slot: 'b' }],
     out: LAYOUT_OUT,
+    uses: ['a title, a menu and a picture that fill a wide and a square screen', 'a wall of nine films in a grid'],
   },
   // Internal: an input of a Director that only the video card knows, written down at every step for the runtime to read back (director.js).
   cuelog: {
@@ -357,7 +367,7 @@ export const CONVERT = {
     help: 'Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again. ' +
       'Put it after a long chain that several nodes read, or in front of a node that asks its input many times (Slope, Warp, Distance). Half and quarter are cheaper and softer. ' +
       'It takes a volume as well: that is kept in a box of cells, as sharp as those are, so what reads it often (a Volume Surface, points that collide) does not work it out again and again.',
-    in: [{ name: 'source', takes: 'volume' }],
+    in: [{ name: 'source', takes: 'volume', help: 'what to keep' }],
     types: { out: { from: 'source' } },
     params: { grid: { picture: true, v: 'full', choice: ['fine', 'full', 'half', 'quarter'], help: 'the resolution it keeps; "fine" is twice as sharp as the canvas grid (four times the memory)' },
       between: BETWEEN,
@@ -368,5 +378,6 @@ export const CONVERT = {
       steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }],
     },
     out: { out: (c) => readKept(c, { fine: 0.5, half: 2, quarter: 4 }) },
+    uses: ['a heavy branch that many nodes read', 'a moving cloud that is worked out once'],
   },
 };

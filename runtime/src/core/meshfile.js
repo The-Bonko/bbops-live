@@ -9,6 +9,7 @@
 
 import { F } from './cookgeo.js';
 
+import { fromLight } from './colour.js';
 const octDir = (x, y) => {
   // (as octDir in the kernels, mesh.js)
   let a = x, b = y, c = 1 - Math.abs(a) - Math.abs(b);
@@ -88,7 +89,7 @@ export function toGLB(soup, n, opts = {}) {
 // OBJ: v (with the colour after it, as many programs read it), vt, vn and f, every vertex once.
 export function toOBJ(soup, n, opts = {}) {
   const m = indexed(soup, n, opts), r = (v) => +v.toFixed(6), lines = [`# bbops live (Mesh Out): ${m.index.length / 3} triangles, metres, y up`, `o ${(opts.name || 'mesh').replace(/\s+/g, '_')}`];
-  for (let i = 0; i < m.pos.length / 3; i++) lines.push(`v ${r(m.pos[3 * i])} ${r(m.pos[3 * i + 1])} ${r(m.pos[3 * i + 2])} ${r(m.col[4 * i] ** (1 / 2.2))} ${r(m.col[4 * i + 1] ** (1 / 2.2))} ${r(m.col[4 * i + 2] ** (1 / 2.2))}`);
+  for (let i = 0; i < m.pos.length / 3; i++) lines.push(`v ${r(m.pos[3 * i])} ${r(m.pos[3 * i + 1])} ${r(m.pos[3 * i + 2])} ${r(fromLight(m.col[4 * i]))} ${r(fromLight(m.col[4 * i + 1]))} ${r(fromLight(m.col[4 * i + 2]))}`);
   for (let i = 0; i < m.uv.length / 2; i++) lines.push(`vt ${r(m.uv[2 * i])} ${r(m.uv[2 * i + 1])}`);
   for (let i = 0; i < m.nrm.length / 3; i++) lines.push(`vn ${r(m.nrm[3 * i])} ${r(m.nrm[3 * i + 1])} ${r(m.nrm[3 * i + 2])}`);
   for (const [name, ix] of opts.groups?.length ? m.parts : [['', m.index]]) {

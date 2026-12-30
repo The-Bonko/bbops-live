@@ -41,7 +41,6 @@ export function screensOf(nodes, layouts = []) {
   return { list: [...list.values()], layout, ...(mid ? { mid } : null) };
 }
 // Without a Layout: tall when less wide than high, a tablet (when there is one) below 1.6 times as wide.
-export const tallByShape = (view) => (view[0] / view[1] < 1 ? 1 : 0);
 export const screenByShape = (view, mid) => (view[0] / view[1] < 1 ? 1 : mid && view[0] / view[1] < TABLET ? 0.5 : 0);
 
 export function createScreens(info, { put, base: first, keyed = () => null }) {

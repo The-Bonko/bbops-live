@@ -43,6 +43,7 @@ import { createDirectors } from './director.js';
 import { mixAt, springStep } from './states.js';
 import { pane } from '../core/pane.js';
 import { createPics } from '../core/pics.js';
+import { createSfx } from '../core/sfx.js';
 
 export { WRAP, compFor, knobsOf };
 const INNER = WRAP + SEP; // (what is inside a comp is in the Subnet node WRAP)
@@ -203,7 +204,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     if (d.bad) { problems.push([c.id, `"${comp.name}" is not shown: ${d.bad}.`]); return; }
     const opt = { ...d.opt };
     list.push({ id: c.id, inPlace: !!c.inPlace, own: given_, says: c.node?.says || null, stateLink: c.stateLink || null, texture: c.texture, def: d, mode: c.memory, place: c.place, fills, opt, key: 'i:' + c.id,
-      fresh: new Set(d.feature.blocks || []), emitted: new Map(), U: new Float32Array(P_COUNT * 4),
+      fresh: new Set(d.feature.blocks || []), emitted: new Map(), sfxHigh: new Map(), restartDue: false, U: new Float32Array(P_COUNT * 4),
       age: 0, seen: 0, live: false, shown: false, size: [0, 0, 0, 0], textFor: '', design: null, dirty: false });
     // A Scenes inside the comp: every instance is at its own scene (scenes.js), on its own time.
     const me = list[list.length - 1];
@@ -223,7 +224,14 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     if (timed.length) {
       me.pages = new Map();
       me.clock = createDirectors(timed, { opt, backend: { readLater: (g) => { d.backend.enter(me.key); return d.backend.readLater(g); } }, inputsAt: (f) => keysAt(me, f),
-        told: (h, count, step) => { const p = me.pages.get(step); if (p === undefined) return; if (!each.has(h.heard)) say?.(h.heard, count, (p + 1) * DT); say?.(ownName(c.id, h.heard), count, (p + 1) * DT); } });
+        told: (h, count, step) => {
+          const p = me.pages.get(step); if (p === undefined) return;
+          // A Restart inside starts this instance again from its first step, at the step that comes (not in a render); a
+          // Play Sound inside plays at a step of the instance that was not heard before (restart.js, as on the page).
+          if (h.does === 'restart') { if (!offline) me.restartDue = true; return; }
+          if (h.does === 'sound') { if (step > (me.sfxHigh.get(h.id) ?? -1)) { me.sfxHigh.set(h.id, step); (me.sfx ||= createSfx({ opt, silent: () => !playing })).fire(h, count, step); } return; }
+          if (!each.has(h.heard)) say?.(h.heard, count, (p + 1) * DT); say?.(ownName(c.id, h.heard), count, (p + 1) * DT);
+        } });
     }
     if (d.feature.scenes) me.scenes = createScenes(d.feature.scenes, { backend: d.backend, opt, pure: !Object.keys(d.feature.memory || {}).length,
       keysOf: (k) => d.feature.tracks?.[k] || null, setAt: (f) => { keysAt(me, f); me.clock?.at(f); }, cutOf: (id, f) => me.clock?.cutAt(id, f) || null });
@@ -245,11 +253,11 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       await Promise.all([...srcs].map((src, n) => (src.startsWith('data:') ? ready[n] : null))); // (one that travels inside the graph is there before the first picture)
     }
     // The pictures of its other Image nodes: a picture of its own in every instance, as a film (../core/pics.js reads a file
-    // once for every instance that shows it).
+    // once for every instance that shows it, and on the video card once for all that show the same file).
     if (d.feature.pics?.length) {
       const own = (x) => given_[d.files.find((o) => o.key === x.id + '_src')?.param];
       me.pics = createPics(d.feature.pics.map((x) => (own(x) === undefined ? x : { ...x, src: String(own(x)) })), { opt,
-        backend: { uploadSheet: (...a) => { d.backend.enter(me.key); d.backend.uploadSheet(...a); } }, changed: () => { me.dirty = true; redraw(); } });
+        backend: { shareSheet: (...a) => { d.backend.enter(me.key); d.backend.shareSheet(...a); } }, changed: () => { me.dirty = true; redraw(); } }); // (one texture per file, ../core/pics.js)
     }
     if (d.feature.films?.length) {
       const own = (x) => given_[d.files.find((o) => o.key === x.id + '_src')?.param];
@@ -263,7 +271,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       const own = (x) => given_[d.files.find((o) => o.key === x.id + '_src')?.param];
       me.meshes = createMeshes(d.feature.meshes.map((x) => (own(x) === undefined ? x : { ...x, src: String(own(x)) })), { opt,
         backend: { get allocW() { return d.backend.allocW; }, writeRows: (...a) => { d.backend.enter(me.key); d.backend.writeRows(...a); } },
-        changed: () => { me.dirty = true; redraw(); } });
+        picks: d.feature.picks || [], changed: () => { me.dirty = true; redraw(); } }); // (the Object Picks and Scatter on Surface nodes in it, by the names of its model)
     }
     if (d.feature.clocks) me.clocks = createClocks(d.feature.clocks, { put: (k, v) => put(me, k, v) });
     if (d.feature.orders?.length || d.feature.routes?.length) {
@@ -319,7 +327,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
   const bounds = (d, o, k) => { const l = d.feature.limits?.[k]; return l?.within ? { min: o[l.within[0]], max: o[l.within[1]] } : l; };
   // An instance as it is before its first step.
   function begin(i) {
-    i.age = 0; i.fresh = new Set(i.def.feature.blocks || []); i.emitted.clear(); i.scenes?.reset(); i.clock?.reset(); i.pages?.clear(); i.springs = null;
+    i.age = 0; i.fresh = new Set(i.def.feature.blocks || []); i.emitted.clear(); i.scenes?.reset(); i.clock?.reset(); i.pages?.clear(); i.springs = null; i.sfxHigh.clear(); i.restartDue = false;
   }
   // A Text with states inside (graph/states.js): the sliders that differ, for where it is along them now, as on the page
   // (index.js, moveDesign). A Director inside leads it on the clock of the instance, on its spring step by step.
@@ -395,7 +403,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
   // Its grids go back to the video card: all of them, or only the ones that hold a result.
   function release(i, all) {
     if (all) { i.def.backend.free(i.key); i.live = false; } else i.def.backend.free(i.key, i.def.feature.holds);
-    i.shown = false; i.films?.forget(); i.films?.rest(); if (all) i.meshes?.forget();
+    i.shown = false; i.films?.forget(); i.films?.rest(); if (all) { i.meshes?.forget(); i.pics?.forget(); }
     i.curves?.forget(all); i.orders?.forget(); // (what was sent went with the grids)
   }
   // The canvas of an instance: the block it fills, the format of its comp, or the page.
@@ -500,10 +508,11 @@ export async function createInstances({ feature, comps, backend, create, canvas,
   }
 
   let ownStops = [], stoppedNow = null; // (stop here inside an instance)
+  let playing = false; // (may a Play Sound inside sound now: the page plays by itself, not in a render)
   let pageStep = null, pageOf = null, say = null; // (the page step that runs now, its Page In, how to tell it)
   const api = {
     get problems() { return [...problems, ...list.flatMap((i) => [...new Set([...(i.curves?.problems || []), ...(i.orders?.wrong || []), ...(i.films?.problems || []), ...(i.meshes?.problems || []), ...(i.def.photos?.wrong(i.photo) ? [['', i.def.photos.wrong(i.photo)]] : [])].map(([, m]) => m))].map((m) => [i.id, `In "${i.def.comp.name}": ${m}.`]))]; },
-    stats, loaded: () => Promise.all(list.flatMap((i) => [i.curves?.loaded(), i.def.photos?.loaded(), i.films?.loaded(), i.films?.holding(), i.meshes?.loaded()])),
+    stats, loaded: () => Promise.all(list.flatMap((i) => [i.curves?.loaded(), i.def.photos?.loaded(), i.films?.loaded(), i.films?.holding(), i.meshes?.loaded(), i.pics?.loaded()])),
     // The films of every instance at the picture of the step that comes, and there before this is done (a render, steps by
     // hand). again: that of the last one. filmed: is there one?
     get filmed() { return list.some((i) => i.films); },
@@ -529,11 +538,13 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       for (const i of list) if (i.def.comp.id === comp) change(i, k, value);
     },
     list: () => list.map((i) => ({ id: i.id, comp: i.def.comp.id, mode: i.mode, age: i.age, live: i.live })),
+    played: () => list.flatMap((i) => (i.sfx?.played || []).map((q) => ({ ...q, in: i.id }))), // (what a Play Sound inside played, for a test)
     // Before a step of the page (advance), or before a picture of it without a step. view: what the Scenes of the page
     // has in view at this step, or null without one. env: what the page gives every kernel (packCommon in dialect.js).
     // said: (id, parameter) => the number a wire or a Drive gives that knob now, null as long as nobody knows it (says.js).
     step({ advance, view, env, opt, again = false, said = () => null, frame = null, page = null, tell = null }) {
       pageStep = frame; pageOf = page; say = tell;
+      playing = !!env?.playing;
       for (const i of list) {
         const b = i.def.backend;
         if (b.lost) continue;
@@ -543,6 +554,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         const wait = Math.round(Math.max(0, +opt[i.id + '_start'] || 0) / DT);
         if (advance) {
           if (inView) {
+            if (i.restartDue && i.on) { if (i.live) release(i, true); begin(i); }
             if (!i.on) { i.on = true; i.seen = 0; if (i.mode === 'restart' || !i.live) begin(i); if (i.mode !== 'continue' && i.left !== undefined) { i.away = i.left; i.back = (frame ?? 0) * DT; } }
             if (i.seen >= wait) run(i, env, 1, opt);
             i.seen++;

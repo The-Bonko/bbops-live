@@ -7,9 +7,10 @@
 // what is dark let the ground through.
 
 import { keep, knobs, sketch } from './made.js';
+import { LUMA } from '../core/colour.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const W = 'vec3f(0.2126, 0.7152, 0.0722)';
+const W = LUMA;
 
 // a: the picture. The tilt moves it a little; now and then a band of it slips sideways for a few frames. Out: how light
 // it is, and its alpha.

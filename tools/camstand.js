@@ -10,8 +10,13 @@ const CAMERA_ONLY = ['facing', 'mirror', 'size'];
 const graphsOf = (job) => [job.graph, ...(job.comps || []).map((c) => c.graph)].filter(Boolean);
 export const hasCamera = (job) => graphsOf(job).some((g) => Object.values(g.nodes || {}).some((n) => n.type === 'camerain'));
 
-// Which film a graph looks at: a face for a Face Tracker or a Live Depth, else a hand.
-export const filmFor = (job) => (graphsOf(job).some((g) => Object.values(g.nodes || {}).some((n) => ['facetracker', 'livedepth'].includes(n.type))) ? 'face' : 'hand');
+// Which film a graph looks at: a face for a Face Tracker or a Live Depth, a hand for a Hand Tracker, and the face with a
+// hand under its chin ("both") when it has the one and the other, so each tracker finds something. Nothing to track: a hand.
+const hasType = (job, types) => graphsOf(job).some((g) => Object.values(g.nodes || {}).some((n) => types.includes(n.type)));
+export const filmFor = (job) => {
+  const face = hasType(job, ['facetracker', 'livedepth']);
+  return face && hasType(job, ['handtracker']) ? 'both' : face ? 'face' : 'hand';
+};
 
 // steady: a Live Depth is replaced too, by a made-up depth film (camfeed.py): the model differs in its last bits from run
 // to run, so a checksum would not repeat. Only for the tests; the pictures of the Library keep the model.

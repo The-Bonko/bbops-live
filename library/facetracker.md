@@ -37,3 +37,4 @@ Finds faces in a picture and gives their places as points. Wire "points" into Re
 ## Used in
 - example "Face Tracker: lines of light on your face, brighter when you open your mouth"
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

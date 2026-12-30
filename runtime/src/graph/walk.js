@@ -160,5 +160,6 @@ ${c.given(SWAP) ? '' : `  q.${c.slot(SWAP)} = 0.0;\n`}  if (there <= 0.0 || ther
   q.${c.slot(SWAP)} = ${own ? (own.many ? `${own.at + 2}.0 + floor(pick * ${own.many}.0)` : '0.0') : '1.0 + pick'};
   return q;`;
     } },
+    uses: ['a departure board', 'a glitch in a headline'],
   },
 };

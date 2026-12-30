@@ -75,4 +75,5 @@ ${c.wired('ownnormal') ? `  let own: vec4f = ${c.in('ownnormal')};
   out: Object.fromEntries(['edges', 'cavities', 'above'].map((k, i) => [k, (c) => `  let s: vec4f = ${c.grid}At(p);
   if (s.w < 0.001) { return vec4f(0.0); }
   return vec4f(s.${'xyz'[i]} / s.w);`])),
+  uses: ['paint that is worn off along the edges', 'dust or snow on top of letters', 'dirt in the corners of a machine part'],
 };

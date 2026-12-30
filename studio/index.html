@@ -95,8 +95,8 @@
         <button type="button" data-detail="fine" title="Fine: cells of 2 pixels, drawn at full size. About twice the work of Normal">Fine</button>
         <button type="button" data-detail="finest" title="Finest: one cell per pixel. About nine times the work of Normal">Finest</button>
       </div>
-          <h4 class="dhead">Ground</h4>
-          <div class="seg sect" id="grounds" role="group" aria-label="Ground: the colour behind the picture">
+          <h4 class="dhead" title="The colour behind the picture: where nothing is drawn, also above the floor of a scene, so it reads as its sky. The light of a Shade has its own sky and ground (Environment: ambient from sky)">Background</h4>
+          <div class="seg sect" id="grounds" role="group" aria-label="Background: the colour behind the picture">
         <button type="button" data-ground="" title="None: where the picture covers nothing, what is behind the canvas shows (black in the studio)">None</button>
         <button type="button" data-ground="#ece2eb" title="Lavender, the light ground of the house">Light</button>
         <button type="button" data-ground="#ffffff" title="White">White</button>
@@ -107,7 +107,7 @@
     </div>
     <div class="drop2" id="d-full" title="Full screen"><button type="button" class="dropbtn iconbtn" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
       <div class="menu">
-        <button type="button" id="b-full" title="Show only the canvas, on the whole screen (Esc to come back)">Picture only</button>
+        <button type="button" id="b-full" title="Present: only the canvas, on the whole screen; the work plays and answers the mouse, keys and camera (Esc to come back)">Present</button>
         <button type="button" id="b-zen" title="The whole studio on the whole screen, without the browser bars, and the nodes hidden so the mouse is for the picture (H shows them; Z or Esc to come back)">Full studio</button>
         <button type="button" id="b-player" title="The project as it stands now in the Player, a window of its own: put it full screen on another screen, for hours (studio/player.html)">Open in Player</button>
         <button type="button" id="b-web" title="Export for web: the project, its files and the runtime as a folder (in a .zip) that plays on a site of your own. Its README says how to put it in a page and change it from there">Export for web…</button>
@@ -147,6 +147,7 @@
       <div id="graph"></div>
       <nav class="crumbs" id="g-path" aria-label="Where you are in the graph" hidden></nav>
       <nav class="modelstrip" id="g-model" aria-label="The steps of this model" hidden></nav>
+      <nav class="modelvariants" id="g-variants" aria-label="Variants of this model from an agent" hidden></nav>
       <div class="gorg" id="gorg" role="group" aria-label="Organise the nodes">
         <button type="button" class="ico" id="g-note" title="Add a note (N)"><svg viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M20 14h-4a2 2 0 0 0-2 2v4"/></svg></button>
         <button type="button" class="ico" id="g-frame" title="Add a frame: around what is selected, or an empty one (G)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.500 9.500h17"/></svg></button>
@@ -220,7 +221,6 @@
       <div id="project">
       <section class="block">
         <h2>Project</h2>
-        <div class="seg wide" id="features"></div>
         <p class="hint">The target (Web, Screen or Render) is chosen in the bar at the top.</p>
         <div class="buttons">
           <button type="button" id="b-mask" title="Show how the feature sees the roles">Mask</button>

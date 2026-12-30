@@ -244,4 +244,5 @@ export const meshIn = {
     frame: (c) => `${turnedTo(c)}  return vec4f(q, 1.0);`,
     tris: (c) => (onTriangles(c) ? triRay(c) : '  return vec4f(-1.0, 0.0, 0.0, 0.0);'),
   },
+  uses: ['a model from Blender in the light of the Shade', 'a scanned object that gets dents and worn edges'],
 };

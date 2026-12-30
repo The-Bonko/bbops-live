@@ -13,6 +13,7 @@
 //
 // The picture they look at is made by a pass of the graph as well (seesOf): one number per pixel, and beside it where the
 // mask is. With points wired in, the first row of it holds the places of those points.
+import { LUMA } from '../core/colour.js';
 
 export const PIX_W = 256, PIX_ROWS = 4;
 export const PIX_SIDE = { small: 320, normal: 640, large: 960 }; // the longest side of the picture they look at
@@ -27,7 +28,7 @@ export const writePlaces = (list) => list.map((q) => `${+q.x.toFixed(2)} ${+q.y.
 const raw = (c, x, row) => `${c.track()}Raw(vec2i(${x}, ${row}))`;
 const which = (c) => `i32(clamp(${c.u('which')}, 1.0, ${MOST}.0) - 0.5)`;
 const together = (k) => (c) => `  return vec4f(${raw(c, '0', 3)}.${k});`;
-const GREY = 'vec3f(0.299, 0.587, 0.114)';
+const GREY = LUMA;
 
 // What the node looks at, as kernel text for the place q: a vec2f of the number and the mask.
 const masked = (c, q) => (c.wired('mask') ? `${c.in('mask', q)}.x` : '1.0');

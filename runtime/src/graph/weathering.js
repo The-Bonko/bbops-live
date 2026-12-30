@@ -4,10 +4,10 @@
 // in streaks; a Surface Filter softens it over the shape; a Volume Combine puts the world around it; a Volume Surface shows the layer; a Blend lays the rust over
 // the colour of the shape; a Surface makes it rough there; a Light and a Shade light it.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 
 export const WEATHERING = {
   moves: true,

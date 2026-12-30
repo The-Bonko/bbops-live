@@ -119,8 +119,19 @@ export function movedBy(num) {
 }
 
 // Four rows of POSE_E: where it is (w 1 while there is a place), where it was, its turn, and the joins (i, j, 1).
-export function bakePose(text) {
-  const list = posesOf(text), data = new Float32Array(POSE_E * 4 * 4), n = list.length;
+// With prev (the pose text of h seconds ago) two rows more, for the row "velocity": where each place was then and its
+// turn then, and 1 / h in the last texel of the second row (a still pose: prev is text, so it does not move).
+export function bakePose(text, prev = null, h = 0) {
+  const list = posesOf(text), data = new Float32Array(POSE_E * 4 * (prev === null ? 4 : 6)), n = list.length;
+  if (prev !== null) {
+    const was = posesOf(prev), same = was.length === n;
+    list.forEach((p, i) => {
+      const w = same ? was[i] : p; // (another skeleton than a step ago: it stands still for that one step)
+      data.set([...w.at, 1], (4 * POSE_E + i) * 4);
+      data.set(w.turn, (5 * POSE_E + i) * 4);
+    });
+    data[(2 * POSE_E - 1) * 4] = h > 0 ? 1 / h : 0;
+  }
   list.forEach((p, i) => {
     data.set([...p.at, 1], i * 4);
     data.set([...p.rest, 0], (POSE_E + i) * 4);
@@ -180,6 +191,58 @@ const restText = (g) => `  let s: f32 = 100.0 / U.grid.y;
   if (wsum <= 0.0) { return p3; }
   return sum / wsum / s + vec3f(U.grid * 0.5, 0.0);`;
 
+// How fast a place of the bent figure (p3, in cells) moves, in CSS pixels per second: by every join, as restText, the
+// place on the straight figure it comes from, put where that join was one step ago (rows 4 and 5); the nearest join the
+// most. The same weights as restText, so it is the speed of the figure that is drawn.
+const velText = (g) => `  let s: f32 = 100.0 / U.grid.y;
+  let pp: vec3f = (p3 - vec3f(U.grid * 0.5, 0.0)) * s;
+  var sum: vec3f = vec3f(0.0);
+  var wsum: f32 = 0.0;
+  for (var k: i32 = 0; k < ${POSE_E}; k++) {
+    let ed: vec4f = ${g}Raw(vec2i(k, 3));
+    if (ed.z <= 0.0) { break; }
+    let i: i32 = i32(ed.x);
+    let j: i32 = i32(ed.y);
+    let ai: vec3f = ${g}Raw(vec2i(i, 0)).xyz;
+    let ab: vec3f = ${g}Raw(vec2i(j, 0)).xyz - ai;
+    let sh: f32 = clamp(dot(pp - ai, ab) / max(dot(ab, ab), 0.000001), 0.0, 1.0);
+    let qi: vec4f = ${g}Raw(vec2i(i, 2));
+    var qj: vec4f = ${g}Raw(vec2i(j, 2));
+    if (dot(qi, qj) < 0.0) { qj = -qj; }
+    let q: vec4f = normalize(mix(qi, qj, sh));
+    let wi: vec4f = ${g}Raw(vec2i(i, 5));
+    var wj: vec4f = ${g}Raw(vec2i(j, 5));
+    if (dot(wi, wj) < 0.0) { wj = -wj; }
+    let w: vec4f = normalize(mix(wi, wj, sh));
+    let e: vec3f = pp - (ai + ab * sh);
+    let f: f32 = 1.0 / ((dot(e, e) + ${SOFT}) * (dot(e, e) + ${SOFT}));
+    let u: vec3f = -q.xyz;
+    let t: vec3f = 2.0 * cross(u, e);
+    let r: vec3f = e + q.w * t + cross(u, t);
+    let t2: vec3f = 2.0 * cross(w.xyz, r);
+    let was: vec3f = mix(${g}Raw(vec2i(i, 4)).xyz, ${g}Raw(vec2i(j, 4)).xyz, sh) + r + w.w * t2 + cross(w.xyz, t2);
+    sum = sum + f * (pp - was);
+    wsum = wsum + f;
+  }
+  let joined: bool = wsum > 0.0;
+  for (var i: i32 = 0; i < ${POSE_N}; i++) {
+    if (joined) { break; }
+    let a: vec4f = ${g}Raw(vec2i(i, 0));
+    if (a.w <= 0.0) { break; }
+    let q: vec4f = ${g}Raw(vec2i(i, 2));
+    let w: vec4f = ${g}Raw(vec2i(i, 5));
+    let e: vec3f = pp - a.xyz;
+    let f: f32 = 1.0 / ((dot(e, e) + ${SOFT}) * (dot(e, e) + ${SOFT}));
+    let u: vec3f = -q.xyz;
+    let t: vec3f = 2.0 * cross(u, e);
+    let r: vec3f = e + q.w * t + cross(u, t);
+    let t2: vec3f = 2.0 * cross(w.xyz, r);
+    sum = sum + f * (pp - (${g}Raw(vec2i(i, 4)).xyz + r + w.w * t2 + cross(w.xyz, t2)));
+    wsum = wsum + f;
+  }
+  if (wsum <= 0.0) { return vec3f(0.0); }
+  return sum / wsum / s * U.cell * ${g}Raw(vec2i(${POSE_E - 1}, 1)).x;`;
+
 const FAR = '1000000000.0';
 const back = (c) => c.fn('rest', 'vec3f', () => restText(c.posed()), ', p3: vec3f');
 const row = (name) => (c) => (!c.wired('volume') ? '  return vec4f(0.0);' : `  return ${c.vol('volume', name)}(${back(c)}(p.xy, p));`);
@@ -208,6 +271,12 @@ export const poseNode = {
   volume: {
     through: 'volume',
     sdf: (c) => (!c.wired('volume') ? `  return vec4f(${FAR});` : `  let v: vec4f = ${c.vol('volume')}(${back(c)}(p.xy, p));\n  let k: f32 = ${squeeze(c)};\n  return vec4f(v.x / k, v.y * k, v.z, v.w);`),
-    color: row('color'), density: row('density'), id: row('id'), heat: row('heat'), own: row('own'), ownb: row('ownb'), velocity: row('velocity'), look: row('look'),
+    color: row('color'), density: row('density'), id: row('id'), heat: row('heat'), own: row('own'), ownb: row('ownb'), look: row('look'),
+    // How fast the figure moves where it is, by its pins: the speed of the skeleton between one step ago and now (velText),
+    // and on top what the solid that is bent says itself (not turned: a solid that moves by itself inside a Pose is rare). A collider, a Point Force, a Smoke 3D and a
+    // Fluid 3D take this along (c.moving).
+    velocity: (c) => (!c.wired('volume') ? '  return vec4f(0.0);' : `  let own: vec4f = ${c.vol('volume', 'velocity')}(${back(c)}(p.xy, p));
+  return vec4f(${c.fn('poseSpeed', 'vec3f', () => velText(c.posed(true)), ', p3: vec3f')}(p.xy, p) + own.xyz, own.w);`),
+    carries: true,
   },
 };

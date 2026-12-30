@@ -1,5 +1,6 @@
 # pointsbegin: Points Begin
 Shelf: Points
+Write "version": 2 beside its "type"
 
 The start of a block for points: points that remember where they are. It gives every point as its Points End left it one step ago, so the nodes between the two (Point Force, Point Flow, Point Collide) change points that keep moving. A point is born from "source" (a Point Pattern, a Scatter, Points on Edge): on the first step, and again when its life is over. With "birth" on "rate" points come one after another, so many per second, and a point whose life is over waits for its turn. "mask" says where points may be born; "colour" gives a point the colour of a picture at the place where it is born, and it keeps that colour. Without its Points End it only passes the source on, and the node says so.
 

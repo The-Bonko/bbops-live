@@ -60,6 +60,7 @@ export const GENERATE = {
       curves: () => '  return vec4f(0.0);', // never asked for by a kernel: see ../curves/nodes.js
     },
     curves: { curves: shapeCurves },
+    uses: ['a button or a dot in a layout', 'a mask that keeps smoke inside a form'],
   },
   box: {
     version: 2, // 1: its edge was 1 CSS pixel wide (migrate() gives it "edges: soft")
@@ -92,6 +93,7 @@ export const GENERATE = {
       mask: (c) => (c.choice('edges') !== 'soft' ? (c.lib('pixeledge'), `  let d: f32 = ${boxDistance(c)}(p);\n  return vec4f(clamp(0.5 - d / pixelEdge(d), 0.0, 1.0));`) : `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${boxDistance(c)}(p)));`),
       distance: (c) => `  return vec4f(${boxDistance(c)}(p));`,
     },
+    uses: ['a panel behind a text, or behind every block of a Layout', 'a button in the colours of the project'],
   },
   text: {
     version: 2, // 1: the letters a kernel draws were a picture at one texel per CSS pixel, soft at their edge (migrate() gives it "edges: soft")
@@ -111,7 +113,7 @@ export const GENERATE = {
       ...SAYS.map((name) => ({ name, type: 'value', help: `a number the text writes where it says {${name}}` }))],
     grow: { names: SAYS, min: 1 },
     params: {
-      text: { tab: 'Text', v: 'Type', text: true, lines: true, dom: true },
+      text: { tab: 'Text', v: 'Type', text: true, lines: true, dom: true, help: 'the words; a new line starts a new line' },
       field: { tab: 'Data', v: '', text: true, dom: true, help: 'a name makes this a field that visitors can type in, such as name. What they type then stands here, and a Text with {name} says it too, everywhere; a Page In with that name knows when, and how long it is. Until somebody types it shows its own text. Enter is done, Shift+Enter a new line. In the studio switch on Play (M) first' },
       font: { tab: 'Text', v: 'system-ui, sans-serif', text: true, dom: true, help: 'a font family as in CSS, for example Georgia, serif' },
       file: { tab: 'Text', v: '', text: true, dom: true, file: '.woff2,.woff,.ttf,.otf', help: 'a font of your own: choose a file (WOFF2, WOFF, TTF or OTF) and it travels inside the project, or give its address. "font" is used for what it does not have. Only use a font you may put on the web' },
@@ -121,7 +123,7 @@ export const GENERATE = {
       stretch: { tab: 'Type', v: 'normal', choice: Object.keys(STRETCH), dom: true, help: 'how wide the letters are, from 50% to 200% (when the font has it)' },
       tracking: { tab: 'Type', v: 0, min: -0.1, max: 1, dom: true, help: 'space between the letters, in em' },
       leading: { tab: 'Type', v: 1.05, min: 0.6, max: 2.5, dom: true, help: 'height of a line' },
-      align: { tab: 'Type', v: 'center', choice: ['left', 'center', 'right'], dom: true },
+      align: { tab: 'Type', v: 'center', choice: ['left', 'center', 'right'], dom: true, help: 'how the lines stand against each other' },
       per: { tab: 'Points', v: 'letter', choice: ['letter', 'word', 'line'], dom: true, fixed: true, help: 'for "points": one point for every letter, word or line. Spaces get none. Scripts with joined letters, such as Arabic, always go per word' },
       x: { tab: 'Place', v: 50, min: 0, max: 100, dom: true, help: 'in % of the canvas width' },
       y: { tab: 'Place', v: 50, min: 0, max: 100, dom: true, help: 'in % of the canvas height' },
@@ -179,6 +181,7 @@ export const GENERATE = {
   let q: vec4f = ${g}Raw(at);
   return mkPoint(vec3f(q.xy / U.cell, 0.0), 0.0, vec3f(0.0), 0.0, ${g}Raw(at + vec2i(0, 1)), q.w / U.cell, q.z, 0.0, 0.0);`;
     } },
+    uses: ['a headline that stays real text', 'points for letters that move one by one', 'a label with live numbers in it, or a field that visitors type in'],
   },
   image: {
     group: 'Generate', title: 'Image', gizmo: { kind: 'image' },
@@ -187,7 +190,7 @@ export const GENERATE = {
     types: { out: 'color', mask: { type: 'mono', label: 'mask' } },
     params: {
       src: { v: '', text: true, file: 'image/*', asset: true, help: 'the address of a picture, or choose a file' },
-      fit: { v: 'cover', choice: ['cover', 'contain', 'stretch'] },
+      fit: { v: 'cover', choice: ['cover', 'contain', 'stretch'], help: '"cover" fills the canvas, "contain" shows all of the picture, "stretch" ignores its proportions' },
       x: { v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
       y: { v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
       scale: { v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
@@ -199,6 +202,7 @@ export const GENERATE = {
       out: (c) => `  return ${imagePixelAt(c)}(p);`,
       mask: (c) => `  return vec4f(${imagePixelAt(c)}(p).a);`,
     },
+    uses: ['a photo as the picture itself', 'a texture that pushes points aside'],
   },
   filmin: {
     group: 'Generate', title: 'Film In', also: ['Video', 'Movie', 'Clip', 'Footage', 'mp4'], gizmo: { kind: 'image' }, film: 'film',
@@ -214,6 +218,7 @@ export const GENERATE = {
       ...FILM_PLACE,
     },
     out: { out: (c) => `  return ${filmPixelAt(c)}(p);`, mask: (c) => `  return vec4f(${filmPixelAt(c)}(p).a);` },
+    uses: ['a clip under a title', 'the movement of a film that drives particles'],
   },
   camerain: {
     group: 'Generate', title: 'Camera In', also: ['Webcam', 'Live', 'Video', 'Selfie'], gizmo: { kind: 'image' }, film: 'camera',
@@ -227,6 +232,7 @@ export const GENERATE = {
       ...FILM_PLACE,
     },
     out: { out: (c) => `  return ${filmPixelAt(c, c.choice('mirror') === 'on')}(p);`, mask: (c) => `  return vec4f(${filmPixelAt(c, c.choice('mirror') === 'on')}(p).a);` },
+    uses: ['a mirror in a museum', 'a picture for a Hand Tracker'],
   },
   gradient: {
     group: 'Generate', title: 'Gradient', gizmo: { kind: 'ramp' },
@@ -283,8 +289,8 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
       warpsize: { show: { warp: ['on'] }, wakes: true, late: true, tab: 'Warp', v: 0.59, min: 0.1, max: 10, soft: [0.1, 4], help: 'for the warp: how large the folds are, in sizes of the pattern: small is crumpled, large is a slow bend' },
       folds: { show: { warp: ['on'] }, tab: 'Warp', v: '1', choice: upTo(1, 4), count: [1, 4], help: 'for the warp: how often the folded pattern is folded again (marble, smoke, liquid). Each time costs two more noises' },
       seed: { wakes: 'use', v: 0, min: 0, max: 99, help: 'another seed is another pattern; a wire on it makes the pattern jump' },
-      driftX: { wakes: 'use', tab: 'Motion', v: 0, min: -500, max: 500, px: true, help: 'the pattern slides sideways, in pixels per second' },
-      driftY: { wakes: 'use', tab: 'Motion', v: 0, min: -500, max: 500, px: true, help: 'the pattern slides up or down, in pixels per second' },
+      driftX: { wakes: 'use', tab: 'Motion', v: 0, min: -500, max: 500, px: true, help: 'the pattern slides sideways, in pixels per second', soft: [-100, 100] },
+      driftY: { wakes: 'use', tab: 'Motion', v: 0, min: -500, max: 500, px: true, help: 'the pattern slides up or down, in pixels per second', soft: [-100, 100] },
       evolve: { show: MORE, label: 'fine speed', wakes: 'use', tab: 'Motion', v: 0, min: 0, max: 3, help: 'how much faster every next, finer layer changes than the one before it (turbulence that develops); 0 is all at the same "speed"' },
       loop: { tab: 'Motion', v: 'off', choice: ['off', 'on'], help: 'comes back to where it began after "period" seconds, without a jump (twice the work)' },
       period: { show: { loop: ['on'] }, tab: 'Motion', v: 4, min: 0.1, max: 60, help: 'for "loop": the seconds of one round' },
@@ -305,12 +311,14 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     },
     // The noise fills space ("slice" cuts it): as a volume it is a density, with no surface.
     volume: { density: (c) => `  return vec4f(${noiseAt(c, true)}(p.xy, p.z));` },
+    uses: ['clouds or marble as a picture', 'a field that bends a wire or pushes points'],
   },
   value: {
     group: 'Generate', title: 'Value', also: ['Constant'], help: 'One number, the same everywhere.',
     types: { out: 'value' },
     params: { value: { v: 1, min: 0, max: 10, help: 'the number' } },
     out: { out: (c) => `  return vec4f(${c.u('value')});` },
+    uses: ['one slider that steers five nodes', 'a fixed number into a Math'],
   },
   colour: {
     group: 'Generate', title: 'Colour', also: ['Constant', 'Color', 'Solid', 'Fill', 'Flat colour', 'Background'], help: 'One colour, the same everywhere.',
@@ -318,6 +326,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     types: { out: 'color' },
     params: { colour: { v: [1.0, 0.62, 0.3], help: 'the colour' } },
     out: { out: (c) => `  return vec4f(${c.u('colour')}, 1.0);` },
+    uses: ['a background', 'one accent colour shared by text and light'],
   },
   time: {
     moves: true,
@@ -335,6 +344,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
       day: (c) => `  let t: f32 = U.time + ${c.u('dayAt')};\n  return vec4f(t - floor(t / 86400.0) * 86400.0);`,
       left: (c) => `  return vec4f(max(${c.u('leftAt')} - U.time, 0.0));`,
     },
+    uses: ['the clock for a pattern that moves', 'the seconds into an expression'],
   },
   // Numbers that move by themselves, to shape what drives a parameter. Each
   // counts on the clock, or on what is wired into "time" (a Time, a Follow).
@@ -347,10 +357,10 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     types: { out: 'value' },
     params: {
       // "wander" is the Wander (fronts.js), with the sliders below; not for every point.
-      shape: { v: 'sine', choice: ['sine', 'triangle', 'square', 'saw', 'ramp', 'bounce', 'ease', 'wander'] },
+      shape: { v: 'sine', choice: ['sine', 'triangle', 'square', 'saw', 'ramp', 'bounce', 'ease', 'wander'], help: 'the way up and down: a smooth sine, straight lines, a jump, a slow rise and a fall at once (or the other way round), a bouncing ball, a triangle with soft ends, or "wander": a smooth random drift that never repeats (the Wander of before)' },
       speed: { v: 0.5, min: 0, max: 10, help: 'rounds per second' },
-      min: { v: 0, min: -100, max: 100, help: 'the lowest number it gives' },
-      max: { v: 1, min: -100, max: 100, help: 'the highest number it gives' },
+      min: { v: 0, min: -100, max: 100, help: 'the lowest number it gives', soft: [-2, 2] },
+      max: { v: 1, min: -100, max: 100, help: 'the highest number it gives', soft: [-2, 2] },
       phase: { v: 0, min: 0, max: 1, help: 'where in its round it starts' },
       width: { show: { shape: ['square'] }, v: 0.5, min: 0, max: 1, help: 'for "square": the part of a round it is high' },
       detail: { show: WANDER, when: WANDER, v: 0.3, min: 0, max: 1, help: 'for "wander": how much small, faster movement lies on top' },
@@ -367,6 +377,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
       return `  let ph: f32 = fract(${t} * ${c.u('speed')} + ${c.u('phase')});
   return vec4f(mix(${c.u('min')}, ${c.u('max')}, ${w}));`;
     } },
+    uses: ['a lamp that breathes', 'a camera that sways from side to side'],
   },
   // Since 25 December it is in the library as an Oscillator on "wander" (fronts.js): this is its engine, hidden.
   wander: {
@@ -378,8 +389,8 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     types: { out: 'value' },
     params: {
       speed: { v: 0.5, min: 0, max: 10, help: 'how fast it wanders: turns per second, roughly' },
-      min: { v: 0, min: -100, max: 100, help: 'the lowest number it gives' },
-      max: { v: 1, min: -100, max: 100, help: 'the highest number it gives' },
+      min: { v: 0, min: -100, max: 100, help: 'the lowest number it gives', soft: [-2, 2] },
+      max: { v: 1, min: -100, max: 100, help: 'the highest number it gives', soft: [-2, 2] },
       detail: { v: 0.3, min: 0, max: 1, help: 'how much small, faster movement lies on top' },
       seed: { v: 1, min: 0, max: 99, step: 1, help: 'another seed, another way' },
       loop: { v: 'off', choice: ['off', 'on'], help: 'on: after a number of turns it comes back to where it began, without a seam' },
@@ -423,8 +434,8 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
       hold: { v: 0, min: 0, max: 5, help: 'seconds it stays at the top' },
       release: { v: 0.8, min: 0, max: 10, help: 'seconds to die away' },
       curve: { v: 'smooth', choice: ['linear', 'smooth', 'exp'], help: 'the shape of the rise and the fall; "exp" starts fast and ends slowly' },
-      base: { v: 0, min: -100, max: 100, help: 'the number before and after' },
-      peak: { v: 1, min: -100, max: 100, help: 'the number at the top' },
+      base: { v: 0, min: -100, max: 100, help: 'the number before and after', soft: [-2, 2] },
+      peak: { v: 1, min: -100, max: 100, help: 'the number at the top', soft: [-2, 2] },
     },
     out: { out: (c) => {
       // F(x) goes from 1 to 0 as x goes from 0 to 1; the rise is 1 - F.
@@ -436,6 +447,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
   let e: f32 = (1.0 - ${F('u')}) * ${F('d')};
   return vec4f(mix(${c.u('base')}, ${c.u('peak')}, e));`;
     } },
+    uses: ['a flash after a click', 'a letter that swells when it is its turn'],
   },
   position: {
     group: 'Generate', title: 'Position', also: ['Canvas Info', 'Canvas size', 'Resolution', 'Width', 'Height', 'Aspect', 'UV', 'Coordinates'],
@@ -448,6 +460,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
       height: () => '  return vec4f(U.view.y);',
       aspect: () => '  return vec4f(U.view.x / max(U.view.y, 1.0));',
     },
+    uses: ['a gradient from left to right', 'the place of a pixel in a formula'],
   },
 
   checkerboard: {
@@ -464,6 +477,7 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('size')}, 0.5);
   let t: f32 = sin(3.14159265 * q.x / s) * sin(3.14159265 * q.y / s);
   let w: f32 = max(${c.u('edge')}, 0.05) * 3.14159265 / s;
   return vec4f(smoothstep(-w, w, t));` },
+    uses: ['a floor or a game board', 'a mask that switches every other tile'],
   },
   stripes, // Line Pattern (linepattern.js)
   tiles: {
@@ -491,6 +505,7 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('size')}, 0.5);
       out: (c) => (isOldWall(c) ? `  return vec4f(${tileAt(c)}(p).x);` : TILE_OUT.out(c)),
       id: (c) => (isOldWall(c) ? `  return vec4f(${tileAt(c)}(p).y);` : TILE_OUT.id(c)),
     },
+    uses: ['a brick wall', 'a number per tile, so every tile turns at its own moment'],
   },
   cellular: {
     moves: 'speed',
@@ -517,5 +532,6 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('size')}, 0.5);
       centre: (c) => `  return vec4f(${cellMore(c)}(p).xy * max(${sized(c, 'scale')}, 0.5) / U.grid, 0.0, 0.0);`,
       cells: (c) => `  return vec4f(${cellAt(c)}(p).z);`, // all of it on one wire (cells.js); seen by itself it is the id
     },
+    uses: ['cracks in dry earth', 'living cells that each have a colour'],
   },
 };

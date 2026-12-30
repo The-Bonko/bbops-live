@@ -22,7 +22,7 @@ export const PLACE_KNOBS = [
   { name: 'z', v: 0, min: -400, max: 400, soft: [-100, 100], tab: 'Place', help: 'how far the middle of the Model is towards you, in % of the canvas height' },
   { name: 'scale', v: 1, min: 0.01, max: 20, soft: [0.1, 4], tab: 'Place', help: 'how large one cm of the Model is on the canvas, in % of its height: 1 makes a part 30 cm tall 30 % of the canvas height, on every canvas' },
 ];
-const KNOB = new Set(PLACE_KNOBS.map((k) => k.name));
+const KNOB = new Set(PLACE_KNOBS.map((k) => k.name)), KNOB_NAMES = [...KNOB];
 
 // The kind of a number of a node: 'x' | 'y' | 'z' (places), 'h' (a size in % of the height), 'w' (in % of the width),
 // 'px' (in pixels), or null (a turn, an amount: as it is).
@@ -101,7 +101,7 @@ export const placeOf = (node) => Object.fromEntries(PLACE_KNOBS.map((k) => [k.na
 // The kind of what a knob of a Model feeds: that of the first slider inside it is wired into (a knob "shell" into the
 // shell of a Volume Deform is in pixels, so in cm in a Model in cm). wires and nodes: of the level of the knob.
 function knobKind(wires, nodes, from, library) {
-  for (const w of wires || []) if (w.from[0] === from[0] && w.from[1] === from[1] && w.to[1].startsWith(PORT)) { const k = w.to[1].slice(PORT.length), d = library[nodes[w.to[0]]?.type]; const kind = kindOf(k, d?.params?.[k], d?.params); if (kind) return kind; }
+  for (const w of wires || []) if (w.from[0] === from[0] && w.from[1] === from[1] && w.to[1].startsWith(PORT) && !nodes[w.to[0]]?.cmPlace) { const k = w.to[1].slice(PORT.length), d = library[nodes[w.to[0]]?.type]; const kind = kindOf(k, d?.params?.[k], d?.params); if (kind) return kind; }
   return null;
 }
 
@@ -154,15 +154,23 @@ export function toCanvas(graph, library, W, H) {
       return { ...w, range: r.map((v) => a * v + (add ? 0 : b)) }; // (added to its slider: the slider has the b already)
     });
     // its place and scale
-    const at = m.place;
-    if (!moved(at)) continue;
-    const ends = [['volume', 'transform', { x: at.x - 50, y: at.y - 50, z: at.z, scale: at.scale }, 'source'],
-      ['mesh', 'meshtransform', { x: (at.x - 50) * wh, y: at.y - 50, z: at.z, scale: at.scale }, 'mesh']];
-    for (const [port, type, params, input] of ends) {
+    // (keys on its place: the Transform plays them, so the Model moves, and what it hits knows how fast: voltransform.js)
+    // (motion: the place of a Model at the top follows its knobs, wired from them, so a drag or a wire moves it at every
+    // step without a new build, and what it hits knows how fast; at the middle with nothing wired it has none, as before)
+    const at = m.place, pk = m.placeKeys, knob = (k) => m.prefix + m.iid + SEP + k, follows = m.motion === 'always' && !outer;
+    const fed = follows && KNOB_NAMES.some((k) => nodes[knob(k)]?.type === 'null' || wires.some((w) => w.to[0] === knob(k)));
+    if (!moved(at) && !pk && !fed) continue;
+    const keysOf = (mesh) => pk && Object.fromEntries(Object.entries(pk).map(([k, list]) => [k, list.map((key) => ({ ...key, v: k === 'x' ? (+key.v - 50) * (mesh ? wh : 1) : k === 'y' ? +key.v - 50 : +key.v }))]));
+    const ends = [['volume', 'transform', { x: at.x - 50, y: at.y - 50, z: at.z, scale: at.scale }, 'source', keysOf(false)],
+      ['mesh', 'meshtransform', { x: (at.x - 50) * wh, y: at.y - 50, z: at.z, scale: at.scale }, 'mesh', keysOf(true)]];
+    for (const [port, type, params, input, keys] of ends) {
       const nul = m.prefix + m.oid + SEP + port, t = m.prefix + 'cm' + SEP + port;
       if (!nodes[nul] || !wires.some((w) => w.to[0] === nul)) continue;
-      nodes[t] = { type, params, cmPlace: true };
+      nodes[t] = { type, params: follows && type === 'transform' ? { ...params, motion: 'always' } : params, cmPlace: true, ...(keys && !follows ? { keys } : null) };
       wires = [...wires.map((w) => (w.to[0] === nul ? { ...w, to: [t, input] } : w)), { from: [t, 'out'], to: [nul, 'source'] }];
+      // (a knob gives the place in % of the canvas, 50 in the middle; the Transform moves from the middle, the Mesh Transform across in % of the height)
+      if (follows) for (const k of KNOB_NAMES) if (nodes[knob(k)]) { const across = type === 'meshtransform' ? wh : 1, range = k === 'x' ? [-50 * across, -49 * across] : k === 'y' ? [-50, -49] : null;
+        wires.push({ from: [knob(k), 'out'], to: [t, PORT + k], ...(range ? { range } : null) }); }
     }
   }
   return { ...graph, nodes, wires, cmSize: [W, H], cmKeys: said };
@@ -184,8 +192,11 @@ export function keysToCanvas(cmKeys, params, keyed = false) {
 
 // The Model node in cm, from what it is on a canvas of W by H CSS pixels (Convert to cm): its numbers inside, its place
 // and scale such that it stands where it stood. Inner Models that are in cm already stay as they are.
-export function modelToCm(node, library, W, H) {
+// renamed: filled with the knobs of its own that had the name of a place knob (x, y, z, scale), old name -> new one: they
+// keep what they do under the new name (and the wires into them outside are for the caller: edit.js modelInCm).
+export function modelToCm(node, library, W, H, renamed = {}) {
   if (node?.space === 'cm' || !node?.graph) return node;
+  node = ownKnobsAside(node, renamed);
   const m = { x: 50, y: 50, z: 0, scale: 1 }, wh = W / H;
   const graph = { ...node.graph, nodes: {} };
   for (const [id, n] of Object.entries(node.graph.nodes || {})) {
@@ -202,7 +213,7 @@ export function modelToCm(node, library, W, H) {
     const [iid, n] = inn, knobs = graph.nodes[iid].knobs.map((k) => {
       if (KNOB.has(k.name)) return k;
       const kind = knobKind(node.graph.wires, node.graph.nodes, [iid, k.name], library);
-      if (!kind || ['x', 'y', 'z'].includes(kind)) return k; // (a place fed by a knob: left as it is)
+      if (!kind) return k; // (a place fed by a knob is a place in cm as well: on a canvas that is not square x changes)
       if (params[k.name] !== undefined) params[k.name] = round(mapOne(kind, +params[k.name], m, wh, H, -1));
       const to = (v) => (typeof v === 'number' ? round(mapOne(kind, v, m, wh, H, -1)) : v);
       return { ...k, v: to(k.v), min: to(k.min), max: to(k.max), ...(k.soft ? { soft: k.soft.map(to) } : null), ...(kind === 'px' && k.help ? { help: k.help.replace(/in pixels/g, 'in cm') } : null) };
@@ -210,6 +221,19 @@ export function modelToCm(node, library, W, H) {
     graph.nodes[iid] = { ...n, knobs };
   }
   return { ...node, space: 'cm', graph, params: { ...params, ...Object.fromEntries(PLACE_KNOBS.map((k) => [k.name, m[k.name]])) } };
+}
+// A knob of the Model's own named x, y, z or scale (the names its place and scale take in cm): another name, with its
+// wires inside, its value and its keys.
+function ownKnobsAside(node, renamed) {
+  const inn = Object.entries(node.graph.nodes || {}).find(([, n]) => n.type === 'subin');
+  const clash = inn && (inn[1].knobs || []).filter((k) => KNOB.has(k.name));
+  if (!clash?.length) return node;
+  const [iid, n] = inn, taken = new Set((n.knobs || []).map((k) => k.name));
+  for (const k of clash) { let i = 2; while (taken.has(`${k.name}${i}`)) i++; renamed[k.name] = `${k.name}${i}`; taken.add(renamed[k.name]); }
+  const to = (name) => renamed[name] ?? name, move = (o) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [to(k), v])) : o);
+  const wires = (node.graph.wires || []).map((w) => (w.from[0] === iid && renamed[w.from[1]] ? { ...w, from: [iid, renamed[w.from[1]]] } : w));
+  const nodes = { ...node.graph.nodes, [iid]: { ...n, knobs: n.knobs.map((k) => (renamed[k.name] ? { ...k, name: renamed[k.name] } : k)) } };
+  return { ...node, graph: { ...node.graph, nodes, wires }, ...(node.params ? { params: move(node.params) } : null), ...(node.keys ? { keys: move(node.keys) } : null) };
 }
 // (a plain subnet inside a Model: its nodes are in the space of the Model too)
 function convertInside(n, library, m, wh, H) {

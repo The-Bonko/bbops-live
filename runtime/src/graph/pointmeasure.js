@@ -64,4 +64,5 @@ export const pointMeasureNode = {
   let hi: vec2f = ${c.grid}Raw(vec2i(1, 0)).xy;
   let many: f32 = a.z;
   return ${text};`; }])),
+  uses: ['a frame that fits around a text, for a list or a camera', 'the middle or the width of a set of points for a slider'],
 };

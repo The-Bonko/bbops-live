@@ -3,7 +3,7 @@
 //   <html data-live-feature="smoke" data-live-quality="auto"
 //         data-live-params="rise: 80; color: #88aaff">
 //
-// or with a preset file saved by the studio:
+// or with a preset file saved by the studio (a page that names neither shows nothing, and says so in the console):
 //
 //   <html data-live-src="hero.live.json">
 //   …
@@ -18,7 +18,7 @@ for (const part of (d.liveParams || '').split(';')) {
   if (i > 0) params[part.slice(0, i).trim()] = part.slice(i + 1).trim();
 }
 mount({
-  feature: d.liveFeature || 'flow',
+  feature: d.liveFeature, // (none and no data-live-src: an empty graph, index.js)
   quality: d.liveQuality,
   into: d.liveInto,
   layer: d.liveLayer,

@@ -12,6 +12,7 @@
 // the frame it hears from the runtime inside it (runtime/src/studio.js), in
 // messages; that also works when the page lives on another address.
 
+import { savedNodes } from './mynodes.js';
 import { chainFeelsClicks, feelsClicks } from '../runtime/src/graph/clicks.js';
 import { groupsUp } from '../runtime/src/graph/groups.js';
 import { readTable } from '../runtime/src/curves/table.js';
@@ -63,7 +64,7 @@ function rememberWork(name, p) {
 }
 try {
   const work = Object.values(JSON.parse(localStorage.getItem(MYWORK) || '{}')).flatMap((w) => w.graphs || []);
-  const saved = (JSON.parse(localStorage.getItem('bbops-live-studio:mynodes') || '[]') || []).map((e) => e?.graph).filter(Boolean);
+  const saved = savedNodes().map((e) => e.graph); // (mynodes.js)
   learnMine([...work, ...saved]);
 } catch { /* nothing of your own counted */ }
 import { arrangeExamples } from '../runtime/src/graph/tidy.js';
@@ -93,13 +94,15 @@ import { createWall } from './wall.js';
 import { screenByShape } from '../runtime/src/core/screens.js';
 import { createMasks } from './masks.js';
 import { MIX_SLOTS, blendCams, cameraFor, turned } from './view3d.js';
-import { createViewCam, viewCopy, cameraFor as cameraHere, VIEW_ID } from './viewcam.js';
+import { createViewCam, viewCopy, cameraHere, VIEW_ID } from './viewcam.js';
 import { createRamp } from './ramp.js';
 import { createPlane, paintPlane } from './plane.js';
 import { mixOf, outsOf, piecesOf, pointsOf, restOf, roomsOf, wandered } from '../runtime/src/graph/blendspace.js';
 import { spaceFor, spacePoints, stateAt } from '../runtime/src/graph/spaceedit.js';
 import { createModel, drawModels } from './model.js';
 import { createModelStrip } from './modelstrip.js';
+import { createVariants } from './modelvariants.js';
+import { saySentence } from './modelsay.js';
 import { createModelSpace } from './modelspace.js';
 import { createTrack, drawTracks } from './trackpanel.js';
 import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
@@ -115,13 +118,14 @@ import { createLibrary } from './library.js';
 import { createAsk } from './ask.js';
 import { createRenders, describe } from './renders.js';
 import { createKeep } from './keep.js';
+import { createKeptBar } from './keptbar.js';
 import { readSnapshot, writeSnapshot, signOf } from './snapshot.js';
 import { createProjects } from './projects.js';
 import { createAssets } from './assets.js';
 import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
 import { AGAIN, baseOf, blockList, blocksFor, blocksOf, classOf, hasTablet, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
-import { closeMenu as closeContext, menuOpen, onMenu, quietBrowserMenu, showMenu } from './menu.js';
+import { closeMenu as closeContext, menuOpen, onMenu, quietBrowserMenu, showMenu, typing } from './menu.js';
 import { popup, watchPicture, watchStudio } from './away.js';
 import { whoMade } from './pixelnode.js';
 import { picks, isMac } from './pickshape.js';
@@ -200,7 +204,12 @@ let costTimer = 0, costBytes = 0; // (the cost of the destination: drawCost, fur
 // Everything the canvas is told; the wall of formats (wall.js) hears it too.
 // posterNext: a still that the next mount shows until it is built, where the page has no picture yet (an example that the
 // address opens: its poster, tools/posters.mjs; a canvas kept in this browser: its snapshot). Sent once.
-const say = (type, data) => { if (type === 'mount' && data?.graph && (data.graph === S.graph || data.graph === viewedPlain)) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; if (m.bbopsLive === 'mount' && m.graph) { clearTimeout(viewLater); if (!m.graph.viewLive) viewUpgraded = false; if (!m.gently) S.viewUpgrading = false; } /* a graph sent without the switch of the view camera gets it again later (viewSoon) */ frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+// The switch of the view camera is in the first build of a graph with a Camera (?viewfirst=0: only in a quiet build after
+// its first picture, viewSoon). On WebGL2 it cost the first picture 0 to 3 % (jar, rock, softbox), and the quiet build
+// held up whatever came next, a workspace of 15 s (plan/model-webgl2-build-30-dec-2026.md).
+const VIEW_FIRST = !/[?&]viewfirst=0\b/.test(location.search);
+let viewFirstSent = null; // (what was asked when the studio put the switch into a first build: built again without it if that fails)
+const say = (type, data) => { if (type === 'mount' && data?.graph && (data.graph === S.graph || data.graph === viewedPlain)) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined, work: workId() } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; if (m.bbopsLive === 'mount' && m.graph && !m.gently) { if (!m.graph.viewLive && VIEW_FIRST && !viewRefused && !viewCam?.active && hasType(m.graph, VIEW_CAMS) && !m.graph.nodes?.[VIEW_ID]) { m.graph = { ...m.graph, viewLive: viewNumbers(null) }; viewUpgraded = true; } if (m.graph.viewLive && VIEW_FIRST && !viewCam?.active) { const { viewLive, ...plain } = m.graph; viewFirstSent = { ...data, graph: plain }; } else viewFirstSent = null; } /* the switch of the view camera in the first build (VIEW_FIRST) */  if (m.bbopsLive === 'mount' && m.graph) { clearTimeout(viewLater); if (!m.graph.viewLive) viewUpgraded = false; if (!m.gently) { S.viewUpgrading = false; S.lookQuiet = false; } if (!sendingGraph && !m.gently) looksSent = { at: null, looks: '' }; } /* a graph sent without the switch of the view camera gets it again later (viewSoon) */ frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
 let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
@@ -211,6 +220,8 @@ const isStage = () => !!S.url && new URL(S.url, location.href).pathname === STAG
 const fineByDefault = (g) => { if (g && !g.detail) g.detail = 'fine'; return g; };
 // What the canvas kept in this browser (keep.js): the graph and the project around it, read once when the studio opens.
 let keptNow = null, keptRead = false;
+// The bar of kept versions (keptbar.js), and the store it shows (keep.js).
+const { restoreKept, keepSaid, drawKept, markKept, offerKept } = createKeptBar({ S, $: (id) => $(id), el: (...a) => el(...a), keep: () => keep, setDoc: (d) => setDoc(d), save: (as) => save(as) });
 const keep = createKeep({ failed: (why) => keepSaid(why), kept: () => keepSaid('') });
 // … and the still of that canvas as it was last seen (snapshot.js): its poster while it builds. Never waited for long.
 let snapNow = null;
@@ -262,7 +273,7 @@ function load(text, keepFile = false) {
   $('address').hidden = isStage();
   if (!isStage()) showSize(bare()); // a page of your own is as it was made: in its own pixels, until you choose otherwise
   $('graphpane').hidden = $('split').hidden = $('nodefloat').hidden = $('pinfloat').hidden = $('viewing').hidden = true;
-  if (!keepFile) { S.handle = null; S.fileName = ''; }
+  if (!keepFile) { S.handle = null; S.fileName = ''; stops.clear(); }
   $('url').value = url;
   panel.hidden = true;
   showNote('<h1>Loading…</h1>');
@@ -273,11 +284,20 @@ function load(text, keepFile = false) {
 
 // Pages that answered before, newest first. An address is only remembered
 // once its page has answered, so a wrong one never comes back by itself.
-const RECENT = 'bbops-live-studio:recent';
-const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch { return []; } };
+// (Until 30 Dec 2026 they were kept under "bbops-live-studio:recent", which the palette of graph.js also used for the
+// node types added last: the addresses in it are taken over once, the names of node types left to the palette.)
+const RECENT = 'bbops-live-studio:pages', SHARED_BEFORE = 'bbops-live-studio:recent';
+const isAddress = (u) => typeof u === 'string' && /[/.:]/.test(u);
+const recent = () => {
+  try {
+    const kept = localStorage.getItem(RECENT);
+    if (kept !== null) return (JSON.parse(kept) || []).filter(isAddress);
+    return (JSON.parse(localStorage.getItem(SHARED_BEFORE)) || []).filter(isAddress).slice(0, 6);
+  } catch { return []; }
+};
 function remember(url) {
   if (isStage()) { history.replaceState(null, '', location.pathname); return; }
-  localStorage.setItem(RECENT, JSON.stringify([url, ...recent().filter((u) => u !== url)].slice(0, 6)));
+  try { localStorage.setItem(RECENT, JSON.stringify([url, ...recent().filter((u) => u !== url)].slice(0, 6))); } catch {} // (storage full or blocked: the page still opens)
   history.replaceState(null, '', '?page=' + encodeURIComponent(url));
 }
 // The way back to a page, shown on the start screen and when a page fails.
@@ -302,6 +322,9 @@ function startScreen() {
   else history.replaceState(null, '', location.pathname);
   showNote('<h1>Start</h1>' + choices(back));
 }
+// A hand on the studio (not on the canvas: the page sees that itself) is told to the page, at most twice a second: a
+// first visit that finds this device too slow waits with its build for the Web level until the hand is still (index.js actedAt).
+{ let told = 0; const acting = () => { const now = performance.now(); if (now - told > 500 && S.page?.mounted) { told = now; say('acting'); } }; for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(t, acting, { capture: true, passive: true }); }
 addEventListener('popstate', () => { if (!S.url && !history.state?.start) load(STAGE); });
 
 // Say hello until the page answers. The runtime in the page may start late
@@ -351,7 +374,9 @@ window.addEventListener('message', (e) => {
       S.building = false;
       // The build that put in the switch of the view camera could not be made: the work runs on as it was, and the view
       // camera builds a copy when it moves, as without the switch.
+      if (S.lookQuiet) S.lookQuiet = false; // (the quiet build of the first material: what is wrong is shown as for any build)
       if (S.viewUpgrading) { S.viewUpgrading = false; viewUpgraded = false; viewRefused = true; console.warn('bbops live: the view camera stays without live numbers:', m.message); break; }
+      if (viewFirstSent) { const again = viewFirstSent; viewFirstSent = null; viewUpgraded = false; viewRefused = true; console.warn('bbops live: the view camera stays without live numbers:', m.message); S.building = true; say('mount', again); break; } // (the same without the switch put in by the studio)
       // The canvas that was kept here could not be built (a loop, a node that
       // is gone). Show it anyway, with what is wrong, instead of losing it.
       if (S.booted && !S.page && isStage()) { S.broken = { graph: savedCanvas(), why: m.message.replace(/^bbops live: /, ''), nodes: m.nodes || [] }; say('hello'); break; }
@@ -431,14 +456,14 @@ function onState(m, origin) {
     // The canvas kept here shows the still of it that was taken last (snapshot.js), if that still is of this same graph.
     if (!opens && mine && snapNow?.sign === mineSign) S.posterNext = URL.createObjectURL(snapNow.blob);
     say('mount', { floor: UI.floor, graph: first, quality: 'auto', ...(opens ? { held: true } : null) });
-    offerKept();
+    if (!opens) offerKept(); // (another work opens at once: what was kept before is not its business)
     return;
   }
   // The page may tell about its own empty canvas once more while ours is on its way. Taken for the answer, it
   // would be shown, and kept in this browser over the canvas that was there.
   if (S.fresh && S.booted && !S.page && !S.broken && isStage() && !m.answered) return;
-  const quiet = S.viewUpgrading && !!m.graph; // (the answer to the quiet build of the switch: nothing else changed)
-  S.page = m; S.building = false; S.viewUpgrading = false;
+  const quiet = (S.viewUpgrading || S.lookQuiet) && !!m.graph; // (the answer to the quiet build of the switch: nothing else changed)
+  S.page = m; S.building = false; S.viewUpgrading = false; S.lookQuiet = false; viewFirstSent = null;
   // The answer to the quiet build that put in the switch of the view camera (viewSoon): the graph, its panels and its
   // errors are what they were, so only what the page now holds is taken. Drawing every panel again held the picture,
   // which runs in this same thread, for a moment.
@@ -455,7 +480,7 @@ function onState(m, origin) {
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: chosen, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: chosen, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); modelVariants.draw(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
   stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
@@ -467,7 +492,7 @@ function onState(m, origin) {
   say('timing', { on: !!UI.load }); if (masksAsked) say('masks', { on: true }); reader.again();
   if (S.mode === 'graph' && (S.fresh || !S.graph || !wasGraph)) {
     // The page came with a graph of its own (a preset made with nodes).
-    S.graph = S.broken?.graph || structuredClone(m.graph);
+    S.graph = S.broken?.graph || structuredClone(m.graph); delete S.graph.viewLive; // (the switch of the view camera is the studio's, never the work's)
     delete S.graph.viewLive; // (the studio's, never the work's)
     if (!S.project && m.style) { S.project = readProject({ graph: S.graph, style: m.style }); S.comp = S.project.main; }
     S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph);
@@ -762,24 +787,34 @@ function studioCommands() {
   return [['b-style', 'Style of the project', 'style colours colors type fonts space theme brand palette'], ['b-renders', 'Renders', 'render export film movie video picture sequence'],
     ['b-library', 'Library', 'library nodes browse'], ['g-share', 'Share a link', 'share link send url'], ['g-kept', 'Versions kept in this browser', 'versions history kept restore backup'],
     ['g-perpixel', 'Read fields per pixel', 'field per pixel map mapping falloff middle one number each'], ['g-assets', 'Files of the project', 'files package zip assets missing collect'], ['b-compare', 'Compare with a held picture', 'compare hold'], ['b-pick', 'Colour under the mouse', 'colour color pick picker eyedropper'],
-    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-full', 'Picture only', 'full screen fullscreen'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
+    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-full', 'Present', 'full screen fullscreen presentation present picture only canvas only'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
     ['b-player', 'Open in Player', 'player window show'], ['b-web', 'Export for web', 'export web zip site embed']]
     .map(([id, title, words]) => { const b = $(id); return b && { title, words, help: b.title, where: WHERE[b.closest('.drop2')?.id] || 'studio', off: b.hidden || b.disabled, run: () => b.click() }; }).filter(Boolean);
 }
 // Mesh Out (graph/meshout.js): the page makes the file, the studio saves it where you say.
-let meshAsked = null;
+const meshAsked = []; // (the asks that wait for their file, oldest first: the page answers them in turn)
 function askMeshFile(id, extra = {}) {
   const n = editor?.graph?.nodes?.[id];
   if (isModel(n)) return modelMeshFile(n, extra);
   say('meshfile', { id: editor.level.prefix + id, ask: { ...(n?.params || {}), ...extra } });
-  return new Promise((done) => { meshAsked = done; });
+  return new Promise((done) => { meshAsked.push(done); });
+}
+// The answer of the page (or of a Model made off screen: done is its own): saved where you say.
+async function gotMeshFile(m, done = meshAsked.shift()) {
+  if (m.wrong || !m.file) { done?.(false); alert('The mesh file could not be made: ' + (m.wrong || 'nothing came back')); return; }
+  done?.(true);
+  const { bytes, name, type } = m.file, blob = new Blob([bytes], { type }), ext = name.split('.').pop();
+  try {
+    if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ id: 'bbops-live-mesh', suggestedName: name, types: [{ description: ext === 'obj' ? 'OBJ mesh' : 'glTF binary', accept: { [type]: ['.' + ext] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 // A Model as a file ("Save as GLB" or "Save as OBJ" on it): the Model by itself with a Mesh Out on its mesh (model.js
 // modelFileGraph), built off screen on a canvas of the size of this one (a part placed in % of the width is as far out
 // as it is seen here), cooked, and written as a Mesh Out writes it: 1 cm of the Model is 1 cm in the file.
 async function modelMeshFile(n, extra) {
-  try { const file = await modelFile(n, extra); await gotMeshFile(file ? { file } : { wrong: 'its mesh was not made' }); return !!file; }
-  catch (e) { await gotMeshFile({ wrong: String(e?.message || e) }); return false; }
+  try { const file = await modelFile(n, extra); await gotMeshFile(file ? { file } : { wrong: 'its mesh was not made' }, null); return !!file; }
+  catch (e) { await gotMeshFile({ wrong: String(e?.message || e) }, null); return false; }
 }
 // The file itself: { bytes, name, type, triangles, w, h } (w, h: the canvas it was made on). Also for tools/modelasset.mjs.
 async function modelFile(n, extra = {}) {
@@ -873,7 +908,7 @@ function onStats(m) {
   // On the way to another time the page passes steps nobody asked to see.
   if (S.seeking !== null && m.frame >= S.seeking && m.frame < S.seeking + 60) S.seeking = null;
   // Unseen on its way to the start of the part that plays: the line waits there.
-  S.clock = { frame: S.seeking ?? m.catching ?? (m.frame || 0), at: performance.now(), paused: !!m.paused || !!m.still, stateless: !!m.stateless, held: m.catching != null && S.seeking === null };
+  S.clock = { frame: S.seeking ?? m.catching ?? (m.frame || 0), at: performance.now(), paused: !!m.paused || !!m.still, stateless: !!m.stateless, catchable: !!m.catchable, held: m.catching != null && S.seeking === null };
   S.cached = m.cached || [];
   // Play: the camera follows its animation again. (A step and the timeline say so themselves: see say() and seek(). The
   // frame is no sign of it: a graph with a Time in it may come back from its copy at another one.)
@@ -968,14 +1003,14 @@ function drawClock() {
 new ResizeObserver(() => { rulerW = ruler.clientWidth; rulerH = ruler.clientHeight; drawClock(); }).observe(ruler);
 
 let seekLate = 0;
-function seek(frame) {
+function seek(frame, live = false) { // live: a time under a drag, that the page goes to as far as it gets in a frame
   if (!S.page) return;
   letGo(); // the timeline: the camera follows its animation again
   frame = Math.max(0, Math.round(frame));
   const back = frame < S.clock.frame;
   S.seeking = frame;
   S.clock = { ...S.clock, frame, at: performance.now() };
-  if (S.mode === 'graph' || !back) say('seek', { frame });
+  if (S.mode === 'graph' || !back) say('seek', live ? { frame, live } : { frame });
   else say('mount', { feature: S.page.feature, quality: S.page.qualityAsked, params: currentParams(), seek: frame });
   clearTimeout(seekLate);
   seekLate = setTimeout(() => { S.seeking = null; }, 4000); // the page answers sooner than this, unless it could not
@@ -984,9 +1019,11 @@ function seek(frame) {
 }
 {
   const at = (e) => { const r = ruler.getBoundingClientRect(); return pageStart(frameNow() / 60) + Math.min(1, Math.max(0, (e.clientX - r.left - PADX) / (r.width - 2 * PADX))) * seconds(); };
-  // A graph without memory shows every time at once: the picture goes along with the drag.
+  // A graph without memory shows every time at once: the picture goes along with the drag. One with memory goes along
+  // too where its steps can be taken unseen (catchable): the page gets there as far as a frame allows, and on.
   let asked = 0;
-  const scrub = () => { if (S.clock.stateless && !asked) asked = requestAnimationFrame(() => { asked = 0; if (ghost != null) seek(ghost * 60); }); };
+  const along = () => S.clock.stateless || (S.clock.catchable && S.mode === 'graph');
+  const scrub = () => { if (along() && !asked) asked = requestAnimationFrame(() => { asked = 0; if (ghost != null) seek(ghost * 60, !S.clock.stateless); }); };
   // The grips of the part that plays: the bottom of the line, at both ends. Let go without a drag it is a click.
   let grip = null; // { end: 0 or 1, x, part }
   const gripAt = (e) => {
@@ -1246,7 +1283,7 @@ function atNow(id, node, prefix, g) {
 }
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== 'k' || e.ctrlKey || e.metaKey || e.altKey || S.mode !== 'graph' || UI.play || e.target.isContentEditable) return;
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.readOnly) return;
+  if (typing(e.target) && !e.target.readOnly) return;
   if (keys.keyUnder(mouseAt.x, mouseAt.y) || keys.keyNode()) { e.preventDefault(); e.stopPropagation(); }
 }, true); // before the field that has the focus keeps it to itself
 
@@ -1346,7 +1383,7 @@ function pickInPicture(win) {
   // X (the pick mode, gizmo.js) and Esc while it is on, pressed while the picture has the focus: the studio's (not in a
   // field of the work).
   const pass = (e) => {
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
+    if (typing(e.target)) return;
     if (e.key.toLowerCase() !== 'x' && !(e.key === 'Escape' && gizmos.picking)) return;
     const { key, code, repeat, ctrlKey, metaKey, altKey, shiftKey } = e;
     window.dispatchEvent(new KeyboardEvent(e.type, { key, code, repeat, ctrlKey, metaKey, altKey, shiftKey }));
@@ -1414,7 +1451,7 @@ function pictureItems(at, client) {
     { label: 'All formats', key: 'S', title: 'The work live in every format side by side', run: () => wall.toggle() },
   ] };
 }
-frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') && !e.target?.isContentEditable && floorKey(e)) e.preventDefault(); }); } catch { /* another address */ } });
+frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target) && floorKey(e)) e.preventDefault(); }); } catch { /* another address */ } });
 // What lies over the bottom of the work: the overview and the line with a mistake stay above it.
 { const over = new ResizeObserver(() => { work.style.setProperty('--tracks', $('t-tracks').offsetHeight + 'px'); work.style.setProperty('--mistake', $('g-error').offsetHeight + 'px'); }); over.observe($('t-tracks')); over.observe($('g-error')); }
 $('b-project').onclick = () => { S.drawer = !S.drawer; S.styling = false; syncLayout(); };
@@ -1440,7 +1477,7 @@ function wallFormats() {
 }
 $('layouts').onclick = () => { UI.layout = UI.layout === 'split' ? 'behind' : 'split'; keepUI(); syncLayout(); editor?.fit(); };
 addEventListener('keydown', (e) => {
-  if (S.mode !== 'graph' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (S.mode !== 'graph' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
   const key = e.key.toLowerCase();
   if (key === 'p' && e.shiftKey) { if (!pinHere() && !editor?.selected) return; togglePin(); }
   else if (key === 'h') flip('graph'); else if (key === 'p') flip('thumbs'); else if (key === 'o') flip('map');
@@ -1476,8 +1513,35 @@ function showViewing() {
 // top level a click on it renames it.
 let whyOpen = null, whyBox = null; // { id, focus }: the node whose note box "Add note" opened and is still empty; the box shown last (drawNodePanel)
 let pathNow = '', allNets = false;
+// Variants an agent offers for the Model that is open: pictures above the strip (modelvariants.js). Their sentences
+// (modelsay.js) are done on a copy for the picture, and for real on a click.
+const ownerAt = (g, path) => { let n = null; for (const id of path) { n = g?.nodes?.[id]; g = n?.graph; } return n; };
+function sayAll(root, path, text) {
+  const at = levelAt(root, path, S.page.library);
+  if (!at) throw new Error('no Model there');
+  const lvl = { g: at.g, library: S.page.library, owner: ownerAt(root, path) };
+  for (const line of (String(text).replace(/'/g, '"').match(/(?:"(?:\\.|[^"\\])*"|[^;\n"])+/g) || []).map((l) => l.trim()).filter(Boolean))
+    if (!saySentence(line, () => lvl)) throw new Error(`"${line}" is no sentence of a Model`);
+}
+const modelVariants = createVariants({ host: $('g-variants'), thumbs: { sheet: (...a) => thumbs.sheet(...a) }, io: { // (thumbs comes later in this file)
+  model: () => { if (!modelOpen() || !S.graph) return null; const path = editor.level.path, node = ownerAt(S.graph, path); return node ? { id: path.join(PATH), node } : null; },
+  job(text) {
+    const g = structuredClone(S.graph);
+    try { sayAll(g, editor.level.path, text); } catch { return null; }
+    const comps = JSON.stringify(g).includes('"type":"comp"') ? structuredClone(project().comps.filter((c) => c.id !== S.comp)) : undefined;
+    return { graph: g, comps, look: structuredClone(S.project?.style || undefined), seed: S.project?.seed };
+  },
+  size() { const [w, h] = canvasSize(); return [160, Math.max(60, Math.min(160, Math.round(160 * h / w)))]; },
+  use(i) {
+    const node = ownerAt(S.graph, editor.level.path), v = node?.variants?.[i];
+    if (!v) return;
+    try { sayAll(S.graph, editor.level.path, v.do); } catch (e) { showNote(`<p>That variant does not fit the Model as it is now: ${escapeHtml(e.message)}</p>`, true); return; }
+    delete node.variants; editor.set(S.graph, true); graphChanged({ rebuild: true }); modelVariants.draw();
+  },
+  clear() { const node = ownerAt(S.graph, editor.level.path); if (!node?.variants) return; delete node.variants; graphChanged({ rebuild: false }); modelVariants.draw(); },
+} });
 // Inside a Model: its steps as a strip along the lower edge of the graph (modelstrip.js).
-const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library, { set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } }, changed: () => { pushHistory(); drawExport(); editor.draw(); } });
+const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library, { set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } }, changed: () => { pushHistory(); drawExport(); editor.draw(); }, agent: () => agentStep });
 function drawPath() {
   const host = $('g-path');
   if (!editor || S.mode !== 'graph') { host.hidden = true; pathNow = ''; return; }
@@ -1529,6 +1593,7 @@ function drawPath() {
   graph.addEventListener('pointerdown', (e) => {
     press = !from && e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && behindNow() && empty(e.target) && inBox(e) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
   });
+  graph.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) press = null; }); // (a pan that comes back is no click)
   graph.addEventListener('pointerup', (e) => {
     const p = press; press = null;
     if (!p || e.button !== 0 || !behindNow() || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4 || performance.now() - p.t > 600) return;
@@ -1735,7 +1800,7 @@ window.addEventListener('message', (e) => {
   playerWindow.postMessage({ bbopsPlayer: 'work', text: presetText(), name: S.fileName || (S.scene ? S.scene + '.live.json' : '') }, location.origin);
 });
 addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() !== 'z' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  if (e.key.toLowerCase() !== 'z' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typing(e.target)) return;
   e.preventDefault(); wholeFull();
 });
 document.addEventListener('fullscreenchange', () => { const on = document.fullscreenElement === document.documentElement; $('b-zen').classList.toggle('on', on); $('b-zen').textContent = on ? 'Leave full studio' : 'Full studio'; });
@@ -1778,21 +1843,8 @@ function restart(quality = S.page.qualityAsked) {
 
 function drawSetup() {
   const p = S.page, graph = S.mode === 'graph';
-  const names = graph || p.features.includes(p.feature) ? p.features : [...p.features, p.feature];
-  $('features').replaceChildren(...names.map((name) => el('button', {
-    type: 'button', textContent: name, className: !graph && name === p.feature ? 'on' : '',
-    // Another feature has other parameters, so it starts from its own defaults.
-    onclick: () => { if (graph || name !== p.feature) remount(name, p.qualityAsked, {}); },
-  })));
-  $('features').hidden = isStage(); // the built-in features need a page with roles
-  if (editor) $('features').append(el('button', {
-    type: 'button', textContent: 'nodes', className: graph ? 'on' : '', title: 'Build your own from nodes',
-    onclick: () => {
-      if (graph) return;
-      if (!S.graph) S.graph = structuredClone(EXAMPLES.spread.graph);
-      say('mount', { floor: UI.floor, graph: S.graph, quality: p.qualityAsked });
-    },
-  }));
+  // (No row of built-in features any more: a page with roles and no graph gets an empty graph of its own (index.js), and
+  // a page that names a feature itself runs it; until 30 Dec 2026 the studio switched such pages between flow, smoke and spread.)
   $('b-reset').hidden = graph;
   // The target: what the project is made for. It is the quality of the runtime
   // (low, high, ultra), kept in the preset as "quality".
@@ -2224,7 +2276,24 @@ function sendGraph() {
   // building: until the page answers, a number goes along even when the page did not know its node yet.
   // was: a Drive that just became a node, so that what it remembers goes along.
   liveRoom?.changed();
-  graphTimer = setTimeout(() => { S.building = true; S.sent = (S.sent || 0) + 1; tintSent = tintNow(); say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
+  graphTimer = setTimeout(() => {
+    // The first material of a Model in its workspace makes the Work Light read the look of every part (looksOf), which
+    // builds a heavier Work Light: that build goes quietly beside the picture (gently, as the view switch did), the plain
+    // Work Light draws on meanwhile, and the material shows once it is there (plan/material-quiet-30-dec-2026.md).
+    // (only in the same workspace whose last build had the plain Work Light: opening a Model is built as before)
+    // The first dab of glow paint does the same (glowsOf: the Work Light reads the light of the parts), and so does the first
+    // brushed dab of a material: a Work Light that reads more than the last one built quietly ("l" the look, "h" the light).
+    const at = modelOpen() ? editor.level.path.join('/') : null, looks = !at ? '' : (looksOf(S.graph, editor.level.path) ? 'l' : '') + (glowsOf(S.graph, editor.level.path) ? 'h' : '');
+    const grew = !!looks && looks !== (looksSent.looks || '') && [...(looksSent.looks || '')].every((k) => looks.includes(k));
+    // (and a change in that workspace while the quiet build is on its way: it takes its place, quietly as well)
+    const quiet = !!looks && looksSent.at === at && (grew || S.lookQuiet) && !S.building && !!S.page?.mounted && S.page.backend !== 'none' && !S.renamed;
+    looksSent = { at, looks };
+    if (!quiet) S.building = true;
+    S.sent = (S.sent || 0) + 1; tintSent = tintNow();
+    sendingGraph = true; try { say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}), ...(quiet ? { gently: true } : null) }); } finally { sendingGraph = false; }
+    if (quiet) S.lookQuiet = true;
+    S.renamed = null;
+  }, 120);
 }
 // What is wrong with the graph: the line under it, the nodes that caused it in red, and the message in the
 // panel of such a node. In this order: the graph could not be built (S.stuck), a kernel does not compile
@@ -2421,13 +2490,13 @@ function seenThrough() {
 // The camera that the node id of this level is seen through, for what stands in space (view3d.js): { cam } with its
 // numbers at this moment (null: straight from the front), { lost } when a wire moves it and only the page knows where
 // it is, { flat } when nothing behind the node looks at depth. Inside a subnet the camera can be in a level around it.
-function viewOf(id) {
-  const v = cameraView(id), p = viewCam?.params();
+function viewOf(id, at) {
+  const v = cameraView(id, at), p = viewCam?.params();
   // The view camera: what stands in space is drawn where the viewport shows it (viewcam.js).
   return p && (v.cam || v.lost || (!v.flat && viewDeep())) ? { ...v, cam: p, lost: false } : v;
 }
-function cameraView(id) {
-  const lib = S.page.library, path = editor.level.path, parts = S.graph.view ? String(S.graph.view).split(PATH) : [];
+function cameraView(id, at) {
+  const lib = S.page.library, path = at || editor.level.path, parts = S.graph.view ? String(S.graph.view).split(PATH) : [];
   const levels = [{ g: S.graph, prefix: '', id: path[0] ?? id }];
   for (let i = 0; i < path.length; i++) { const { g, prefix } = levels[i]; levels.push({ g: insideOf(g.nodes[path[i]], lib), prefix: prefix + path[i] + SEP, id: path[i + 1] ?? id }); }
   const forced = parts.length === 1 && isCamShown(S.graph, lib) ? parts[0] : null, top = forced || (S.graph.nodes[S.graph.camera] ? S.graph.camera : null);
@@ -2500,7 +2569,7 @@ function viewed(g) {
   const focus = modelOpen() ? focusOf(g) : null, mats = modelOpen() ? editor.level.path : null;
   const under = camUnder(); wasUnder = under;
   // (without a hand, a view and a Model to shape or focus: the graph itself, with the switch of the view camera once it has it)
-  if (!byEye && !viewCam?.active && !shaping && !focus && !kinds && !under && !mats) return viewUpgraded && S.mode === 'graph' && hasType(g, VIEW_CAMS) ? (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) }) : g;
+  if (!byEye && !viewCam?.active && !shaping && !focus && !kinds && !under && !mats) return (viewUpgraded || VIEW_FIRST && !viewRefused) && S.mode === 'graph' && hasType(g, VIEW_CAMS) ? (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) }) : g;
   const copy = viewedLast = structuredClone(g);
   // In the workspace the picture outside the Model is dimmed: a Model Focus in front of the Output (modelfocus.js).
   if (focus) {
@@ -2521,7 +2590,7 @@ function viewed(g) {
     copy.nodes[vid] = { ...structuredClone(copy.nodes[focus.vs]), params: { ...copy.nodes[focus.vs].params, grid: workGrid(), dither: 'off' } };
     copy.wires = [...copy.wires.filter((w) => !(w.to[0] === fid && w.to[1] === 'source') && !(w.to[0] === fid && w.to[1] === 'hit')), { from: focus.from, to: [wid, 'source'] },
       ...copy.wires.filter((w) => w.to[0] === focus.vs).map((w) => ({ from: w.from, to: [vid, w.to[1]] })), { from: [vid, 'hit'], to: [fid, 'hit'] },
-      ...['color', 'normal', 'hit', 'facing'].map((k) => ({ from: [vid, k], to: [wid, k] })), { from: [wid, 'out'], to: [fid, 'source'] }];
+      ...['color', 'normal', 'hit', 'facing'].map((k) => ({ from: [vid, k], to: [wid, k] })), ...(looksOf(g, mats) ? [{ from: [vid, 'vlook'], to: [wid, 'look'] }] : []), ...(glowsOf(g, mats) ? [{ from: [vid, 'vheat'], to: [wid, 'heat'] }] : []), { from: [wid, 'out'], to: [fid, 'source'] }];
   }
   // In the workspace of a Model the joins of its parts stay rounded at a blend of 0 (volume.js, "shaping"): a hand that
   // takes a blend up from 0 then changes a number and builds nothing. Back out of it, the exact join comes back.
@@ -2550,7 +2619,7 @@ function viewed(g) {
   // first picture, in a quiet build of its own (viewSoon), and from then on in every build of that graph. The page puts
   // a switch only where a camera gives its parts to what draws with a depth.
   const cams = S.mode === 'graph' && hasType(g, VIEW_CAMS);
-  if (cams && (viewUpgraded || viewCam?.active)) { copy.viewLive = viewNumbers(viewCam?.active ? viewCam.params() : null); viewUpgraded = true; }
+  if (cams && (viewUpgraded || VIEW_FIRST && !viewRefused || viewCam?.active)) { copy.viewLive = viewNumbers(viewCam?.active ? viewCam.params() : null); viewUpgraded = true; }
   viewAssumed = cams && !!viewCam?.active && viewLiveNow();
   viewKeys = viewCam?.active && !viewAssumed ? viewCopy(copy, viewCam.params(), { mute: setMute, port: PORT, sep: SEP, deep: viewDeep() }) : [];
   return copy;
@@ -2770,7 +2839,7 @@ const gizmos = createGizmos($('gizmos'), {
   masks,
   frame: () => { const r = box.getBoundingClientRect(), v = canvasView(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: v.w, cssHeight: v.h }; },
   // How high the block of an HTML node is on the page, in CSS pixels of the canvas (its height is what its HTML needs)
-  htmlHeight: (id) => { try { return frame.contentDocument?.querySelector(`[data-live-html="${CSS.escape(id)}"]`)?.offsetHeight || 0; } catch { return 0; } },
+  htmlHeight: (id) => { try { return frame.contentDocument?.querySelector(`[data-live-html="${CSS.escape((editor?.level.prefix || '') + id)}"]`)?.offsetHeight || 0; } catch { return 0; } }, // (the page has the id of the flat graph: in a subnet with its prefix)
   node: () => gizmoNode(editor?.selected),
   // Any node of the level shown, as node() gives the selected one (for picking a shape in the picture: pickshape.js).
   nodeOf: (id) => gizmoNode(id),
@@ -2894,6 +2963,7 @@ let viewKeys = []; // the names of the numbers of the Cameras in the copy the pa
 let viewWaiting = null, viewAssumed = false;
 // viewUpgraded: the builds of this graph carry the switch of the view camera; viewRefused: the page could not build it.
 let viewUpgraded = false, viewRefused = false, viewLater = 0;
+let sendingGraph = false, looksSent = { at: null, looks: '' }; // (the workspace of the last graph sent, and what its Work Light read: 'l' the materials, 'h' the light of the parts; sendGraph)
 // A moment after the first picture of a graph with a camera, while nothing else is asked, the same graph is built once
 // more with the switch, beside the picture that runs (the page keeps it running until the new kernels are there, and
 // keeps what its blocks held). It hands the kernels to the browser one per picture (gently), and S.building stays as
@@ -2992,6 +3062,34 @@ const viewCam = createViewCam({
 // ---------------------------------------------------------------- the workspace of a Model (modelspace.js)
 // Open while a Model is the level shown, behind the nodes, with the nodes on and not playing.
 function modelOpen() { return S.mode === 'graph' && !!editor && editor.level.owner?.kind === 'model' && !editor.level.locked && !UI.play && UI.layout === 'behind' && !!UI.graph; }
+// Outside a Model (the studio as it is, the Model chosen on its level, the suite closed), its picture lets you pick a part,
+// slide it over the surface, size it with the wheel and blend it at the seam ring, and nothing more (the suite, choice A:
+// "minimal in the normal flow"); the panel stays the Model's, with "Open in Model". Everything else is inside (I).
+let liteSel = null;
+function modelLite() {
+  if (S.mode !== 'graph' || !editor || !S.page?.library || editor.level.locked || UI.play || UI.layout !== 'behind' || !UI.graph || modelOpen()) return null;
+  const id = editor.selected, n = id && editor.graph.nodes[id];
+  if (n?.kind !== 'model' || !n.graph || n.bypass) return null;
+  return { id, node: n, prefix: editor.level.prefix + id + SEP, path: [...editor.level.path, id] };
+}
+let liteOf = null, liteEd = null, liteId = null;
+// What the workspace reads as its editor there: the graph inside the Model, with a selection of its own (the studio's
+// stays the Model).
+function liteEditor(L) {
+  if (liteOf === L.node && liteEd) return liteEd;
+  if (liteId !== L.prefix) liteSel = null; // (another Model; the same one after an undo keeps its part)
+  liteOf = L.node; liteId = L.prefix;
+  return (liteEd = {
+    graph: L.node.graph, lite: true, shown: null, setView() {},
+    level: { path: L.path, prefix: L.prefix, owner: L.node, locked: false, titles: [] },
+    get selected() { return liteSel && liteOf?.graph?.nodes?.[liteSel] ? liteSel : null; },
+    select: (id) => { liteSel = id; }, deselect: () => { liteSel = null; },
+    def: (id) => defOf(liteOf.graph.nodes[id], S.page.library), isIdle: () => true,
+    // (a double click on a part: into the Model, that part chosen)
+    enter: (id) => openModelAt(id), leave: () => {},
+  });
+}
+function openModelAt(part) { const L = modelLite(); if (!L) return; editor.enter(L.id); if (part && editor.graph.nodes[part]) editor.select(part); }
 // Does a join inside the open Model have an op of its own at a blend of 0? Only then does the workspace draw another copy.
 // A choice of a part from the workspace (its kind, "oval", its material): another kind or "oval" is a number in the page
 // where it can be one; anything else is built again at once (a choice is no number of the page: it waited for the next
@@ -3062,6 +3160,20 @@ function liveMatOf(n) {
 // from the start: a Model without any made the first build of its workspace half as long again under WebGL2 (the jar,
 // 38.7 to 59.7 s), as the Shade then reads the materials of every part.
 const liveMats = new Set();
+// Does the Work Light read the materials (worklight.js "look")? Only once a part of the Model has one, or paint with one:
+// reading them made its own Volume Surface read the look of every part, and the first picture of the jar on a weak
+// laptop came 2.7 s later (5.1 to 7.8 s, WebGL2) for a Model that had none. The first material builds once, as it did.
+// … and the light of glow in paint (worklight.js "heat"): only once a part has a dab of it (paintglow).
+function glowsOf(g, path) {
+  if (!path) return false;
+  let at = g; for (const id of path) at = at?.nodes?.[id]?.graph;
+  return (function any(h) { return Object.values(h?.nodes || {}).some((n) => n.params?.paintglow === 'on' || (n.graph && any(n.graph))); })(at);
+}
+function looksOf(g, path) {
+  if (!path) return false;
+  let at = g; for (const id of path) at = at?.nodes?.[id]?.graph;
+  return matsLive(g, path) || (function any(h) { return Object.values(h?.nodes || {}).some((n) => n.params?.paintmat === 'on' || (n.graph && any(n.graph))); })(at);
+}
 function matsLive(g, path) {
   let at = g; for (const id of path) at = at?.nodes?.[id]?.graph;
   return liveMats.has(path.join('/')) || Object.values(at?.nodes || {}).some((n) => n.type === 'shape3d' && (n.params?.material ?? 'none') !== 'none');
@@ -3092,12 +3204,16 @@ function needsShaping() {
 let heldView = false, shapedCopy = false; // (the page has the rounded copy of the workspace)
 const modelSpace = createModelSpace({
   host: $('gizmos'), graph: $('graph'),
-  active: modelOpen, editor: () => editor, def: (n) => defOf(n, S.page.library), frame: () => gizmos.frame(),
-  view: (id) => viewOf(id), now: (id, n) => atNow(id, n),
+  active: () => modelOpen() || (modelLite() ? 'lite' : false),
+  editor: () => { const L = !modelOpen() && modelLite(); if (!L) { liteOf = liteEd = liteId = null; return editor; } return liteEditor(L); },
+  def: (n) => defOf(n, S.page.library), frame: () => gizmos.frame(),
+  view: (id) => { const L = !modelOpen() && modelLite(); return L ? viewOf(id, L.path) : viewOf(id); }, now: (id, n) => { const L = !modelOpen() && modelLite(); return L ? atNow(id, n, L.prefix, L.node.graph) : atNow(id, n); },
   clay: async (id) => { try { return await frame.contentWindow?.bbopsLive?.sculptClay?.(id); } catch { return null; } }, cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } },
-  set: (id, k, v) => gizmoSet(id, k, v), kind: (id, patch) => setKind(id, patch), done: (id) => gizmoDone(id), kept: () => { pushHistory(); drawExport(); editor.draw(); }, // (a stroke of Clay is one undo)
+  set: (id, k, v) => { const L = !modelOpen() && modelLite(); if (!L) return gizmoSet(id, k, v); const n = L.node.graph.nodes[id]; if (n) put(aim(id, k, L.prefix, L.node.graph), defOf(n, S.page.library).params[k] || {}, v, true); }, kind: (id, patch) => setKind(id, patch), done: (id) => gizmoDone(id), kept: () => { pushHistory(); drawExport(); editor.draw(); }, // (a stroke of Clay is one undo)
+  // (an agent at work on this file: one that follows it, ?follow=, and when it last looked or wrote)
+  agent: () => (S.handle?.address ? { at: Math.max(agentSaw, agentWrote) } : null),
   snapping: () => UI.shapeSnap !== false, // (the menu of the picture: "Stop snapping shapes")
-  wired: (id, k) => { const n = editor.graph.nodes[id]; return !n || editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k) || !!(n.drives?.[k] && !n.drives[k].add); },
+  wired: (id, k) => { const g = (!modelOpen() && modelLite()?.node.graph) || editor.graph, n = g.nodes[id]; return !n || g.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k) || !!(n.drives?.[k] && !n.drives[k].add); },
   nav: (m) => gizmos.nav({ ...m, h: box.offsetHeight }), building: () => !!S.building,
   changed: (on) => {
     // The view holds still while you shape: a Camera that turns by itself (a Drive on it) is taken over by the view
@@ -3113,7 +3229,7 @@ const modelSpace = createModelSpace({
     else if (!on && S.heldForModel) { S.heldForModel = false; if (S.paused) say('pause', { on: false }); }
     const need = on && (needsShaping() || !!focusOf(S.graph)); if (need || shapedCopy) sendGraph(); shapedCopy = need; gizmos.draw();
   },
-  redraw: () => gizmos.draw(), rebuild: () => sendGraph(),
+  redraw: () => gizmos.draw(), rebuild: () => sendGraph(), viewLabel: () => drawViewLabel(),
   addPart: (node, how) => editor.addPart(node, how),
   swapParts: (gone, list) => editor.swapParts(gone, list),
   mapPart: (part, type, params) => editor.mapPart(part, type, params),
@@ -3122,6 +3238,7 @@ const modelSpace = createModelSpace({
   // (the nodes of a behaviour: the graph beside the picture, the first of them chosen)
   openNodes: (ids) => { if (UI.layout !== 'split') { UI.layout = 'split'; keepUI(); syncLayout(); } editor.focus(ids[0]); editor.select(ids[0]); },
   play: () => { if (S.page && S.paused) say('pause', { on: false }); }, // (a recording of Move plays at once)
+  pause: () => { if (S.page && !S.paused) say('pause', { on: true }); }, paused: () => !!S.paused, // (Play and Stop in the list of the pins)
   addClay: () => editor.addClay(),
   workLock: (on) => say('work', { lock: !!on }), work: (m) => say('work', m),
   outer: () => { let g = S.graph; for (const id of editor.level.path.slice(0, -1)) g = g?.nodes?.[id]?.graph; return g; },
@@ -3152,8 +3269,12 @@ function focusOf(g) {
   if (path.length !== 1 || g?.nodes?.[m]?.kind !== 'model') return null;
   const from = (id) => wires.filter((w) => w.to[0] === id).map((w) => w.from[0]);
   const holds = (id, seen = new Set()) => id === m || (!seen.has(id) && (seen.add(id), from(id).some((k) => holds(k, seen))));
-  const vs = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'volumesurface' && !g.nodes[id].bypass && holds(id));
   const o = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'output'), w = o && wires.find((x) => x.to[0] === o && x.to[1] === 'source');
+  // (of the Volume Surfaces of the Model, the one the Output shows; else the first)
+  const shown = new Set(), at = w ? [w.from[0]] : [];
+  for (const id of at) if (!shown.has(id)) { shown.add(id); at.push(...from(id)); }
+  const all = Object.keys(g.nodes).filter((id) => g.nodes[id].type === 'volumesurface' && !g.nodes[id].bypass && holds(id));
+  const vs = all.find((id) => shown.has(id)) || all[0];
   return vs && w ? { m, vs, o, from: w.from } : null;
 }
 // Whether the view, as it is before you navigate, is flat.
@@ -3164,7 +3285,11 @@ function drawViewLabel() {
   const host = $('gizmos').getBoundingClientRect(), f = box.getBoundingClientRect();
   const locked = !!UI.viewLock && !!r, flat = viewCam.active ? !!viewCam.pose.flat : poseFlat();
   const name = viewCam.active ? 'View camera' : r ? (r.raw?.name || r.def?.title || 'Camera') : 'Front, no camera';
-  const sig = JSON.stringify([on, name, viewCam.active, locked, flat, !!r, Math.round(f.left - host.left), Math.round(f.top - host.top), Math.round(f.bottom), Math.round($('timeline')?.getBoundingClientRect().top || 0), f.width > 160]);
+  // (the strip of steps inside a Model, and a parameter panel over the left of the picture: the bar goes above and beside
+  // them, B on bbops.live, 30 Dec: it lay over the strip)
+  // (the strip of a Model, or in its Move the list of the pins in its place: the camera bar goes above it)
+  const strip = [...document.querySelectorAll('.modelstrip, .modeltakes')].find((e) => !e.hidden && e.offsetParent), sr = strip ? strip.getBoundingClientRect() : null;
+  const sig = JSON.stringify([on, name, viewCam.active, locked, flat, !!r, Math.round(f.left - host.left), Math.round(f.top - host.top), Math.round(f.bottom), Math.round($('timeline')?.getBoundingClientRect().top || 0), f.width > 160, sr && [Math.round(sr.top), Math.round(sr.left)], Math.floor(performance.now() / 500)]);
   if (sig === viewSaid) return;
   viewSaid = sig;
   viewBox.hidden = !on || f.width < 160 || f.height < 60;
@@ -3172,8 +3297,11 @@ function drawViewLabel() {
   // In the bottom left corner of the picture, over the timeline when that lies over the picture (behind the nodes, the top
   // left has the bars).
   const dock = $('timeline'), d = dock && !dock.hidden ? dock.getBoundingClientRect() : null;
-  const low = Math.min(f.bottom, d && d.height && d.top > f.top + 60 ? d.top : Infinity);
-  viewBox.style.left = Math.round(f.left - host.left + 8) + 'px'; viewBox.style.top = 'auto'; viewBox.style.bottom = Math.round(host.bottom - low + 8) + 'px';
+  let low = Math.min(f.bottom, d && d.height && d.top > f.top + 60 ? d.top : Infinity);
+  if (sr && sr.height && sr.top < low && sr.bottom > low - 60) low = Math.min(low, sr.top - 4);
+  let left = f.left + 8;
+  for (let x = left; x < f.left + f.width / 2; x += 8) { const e = document.elementFromPoint(x, low - 20); if (!e || viewBox.contains(e) || e.closest('#stage, #gizmos, #graph, .gizmos') && !e.closest('.modelstrip, .modeltakes')) { left = x; break; } }
+  viewBox.style.left = Math.round(left - host.left) + 'px'; viewBox.style.top = 'auto'; viewBox.style.bottom = Math.round(host.bottom - low + 8) + 'px';
   viewBox.classList.toggle('active', viewCam.active); viewBox.classList.toggle('locked', locked);
   const q = (c) => viewBox.querySelector('.' + c);
   q('vcname').textContent = name;
@@ -3213,7 +3341,7 @@ frame.addEventListener('load', () => {
     flyKeys(win);
     // F over the picture: the selected shape, or the whole work, in view (the graph has F for itself).
     win.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || UI.play || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
+      if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || UI.play || typing(e.target)) return;
       if (gizmos.canNav() && viewCam.frame()) e.preventDefault();
     });
   } catch { /* another address */ }
@@ -3318,7 +3446,7 @@ $('t-takeuse').onclick = (e) => {
 $('playing').onclick = () => setPlay(false);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && UI.play) setPlay(false);
-  else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && S.mode === 'graph' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable) { setPlay(!UI.play); e.preventDefault(); }
+  else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && S.mode === 'graph' && !typing(e.target)) { setPlay(!UI.play); e.preventDefault(); }
 });
 frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.play) setPlay(false); }); } catch { /* another address */ } });
 
@@ -3651,6 +3779,8 @@ function drawPanel(id, host, float) {
   if (node.type === 'subnet' && !level.locked) head.append(chip('Save', '', false, 'Keep this subnet under "My nodes" in the Tab search, in this browser', (e) => { const t = editor.saveMine(id); if (t) { e.target.textContent = 'Saved'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Save'; }, 1500); } }));
   const states = !end && !level.locked && canState(d).length ? statesOf(id, node, d) : null;
   if (states?.button) head.append(states.button);
+  // (a Model: its knobs here, and the way into its suite, where it is shaped in the picture: modelspace.js)
+  if (node.kind === 'model' && !level.locked && !end) head.append(chip('Open in Model', 'openmodel', false, 'Shape it in the picture: its parts, clay, paint and pins, with the studio out of the way (I, or a double click; Esc comes back)', () => editor.enter(id)));
   if (!end && !level.locked && !d.sink && genesFor(id, node, d)) head.append(chip('Variants', '', evolve.id === id, 'Twelve variants of the sliders of this node on a contact sheet: pick, breed, use', () => { evolve.open(id, editor.level.path.join(PATH)); drawNodePanel(); }));
   if (!d.sink && !end && !level.locked) head.append(keys.headControl(id));
   if (!d.sink && !end) head.append(chip('Bypass', 'byp', !!node.bypass, 'Pass the first input on unchanged (Q)', () => editor.toggleBypass([id])));
@@ -3723,8 +3853,9 @@ function drawPanel(id, host, float) {
       if (old || begins || sig !== spaceWas) { spaceWas = sig; sendGraph(); return; }
     }
     // The place and scale of a Model in cm: every number inside it stands elsewhere on the canvas (graph/modelcm.js), so it
-    // is built again (the same kernels, other numbers).
-    if (node.space === 'cm' && ['x', 'y', 'z', 'scale'].includes(k)) { sendGraph(); return; }
+    // is built again (the same kernels, other numbers). One whose place follows its knobs (motion, a new Model) changes the
+    // number of its knob once it has a place of its own, so what it hits knows how fast it is dragged (graph/modelcm.js).
+    if (node.space === 'cm' && ['x', 'y', 'z', 'scale'].includes(k) && !(node.motion === 'always' && key in S.page.values)) { sendGraph(); return; }
     if (node.type === 'layout') { // the blocks on the canvas go along
       gizmos.draw(); sketches?.refresh();
       // Another block has numbers of its own in the kernels: they are built again, with it.
@@ -4336,7 +4467,7 @@ $('g-example').onchange = () => {
 // or the small graph around a node made into one (openingOf).
 function openStart(pick, key = '') {
   if (!pick || !editor) return;
-  setExample(key);
+  setExample(key); setDoc(freshDoc(key ? 'example:' + key : 'new'));
   if (key && EXAMPLES[key]) S.posterNext = `demos/posters/${encodeURIComponent(key)}.webp`; // (shown only where the canvas has no picture yet)
   S.project = null; // an example is a project of its own
   S.graph = fineByDefault(structuredClone(pick.graph));
@@ -4369,7 +4500,7 @@ $('g-tidy').onclick = () => editor?.tidy();
 $('g-undo').onclick = () => travel(-1);
 $('g-redo').onclick = () => travel(1);
 addEventListener('keydown', (e) => {
-  if (S.mode !== 'graph' || !(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (S.mode !== 'graph' || !(e.ctrlKey || e.metaKey) || typing(e.target)) return;
   const key = e.key.toLowerCase();
   if (key === 'z') { travel(e.shiftKey ? 1 : -1); e.preventDefault(); }
   else if (key === 'y') { travel(1); e.preventDefault(); }
@@ -4427,7 +4558,7 @@ function keepCanvas() {
   const p = project();
   stillLater();
   keep.put(S.graph, isPlain(p) && !p.style && !p.seed && !p.fresh ? null
-    : { main: p.main, comp: S.comp, style: p.style, seed: p.seed, fresh: p.fresh, comps: p.comps.map((c) => (c.id === S.comp ? { ...c, graph: 0 } : c)) });
+    : { main: p.main, comp: S.comp, style: p.style, seed: p.seed, fresh: p.fresh, comps: p.comps.map((c) => (c.id === S.comp ? { ...c, graph: 0 } : c)) }, S.doc);
 }
 // A still of the canvas as it stands, kept with its graph's sign a few seconds after it was kept (snapshot.js), 960 wide:
 // the poster of this canvas when the studio opens it again. Only once the page has built this graph and drawn it.
@@ -4532,6 +4663,18 @@ function setScene(title) { S.scene = title || ''; try { localStorage.setItem(SCE
 const EXAMPLE = 'bbops-live-studio:example';
 try { S.exampleId = localStorage.getItem(EXAMPLE) || ''; } catch { S.exampleId = ''; }
 function setExample(key) { S.exampleId = key || ''; try { localStorage.setItem(EXAMPLE, S.exampleId); } catch { /* no storage */ } }
+// The work the canvas holds, as the versions kept in this browser name it (keep.js): a file by its name, an example or
+// anything else opened as a new work of its own. Versions of other works are never compared with this one.
+try { S.doc = localStorage.getItem('bbops-live-studio:doc') || ''; } catch { S.doc = ''; }
+// Which work the canvas shows, for the runtime (mount option work: what it keeps, it keeps for this work): the document
+// and its comp.
+function workId() { return S.doc ? `${S.doc}/${S.comp || ''}` : ''; }
+function setDoc(doc) {
+  // (another work: its "stop here" marks are not those of the one before, stops.js, nor is the dot of a version with more comps)
+  if ((doc || '') !== S.doc) { stops.clear(); if (S.keptMore || S.keptOpenId) { S.keptOpenId = null; S.keptMore = false; markKept(false); } }
+  S.doc = doc || '';
+  try { localStorage.setItem('bbops-live-studio:doc', S.doc); } catch { /* no storage */ } }
+function freshDoc(kind) { return `${kind}:${Date.now().toString(36)}`; }
 // The title of the example or recipe the canvas was opened with (kept, as the name is), for an emptied canvas.
 const START = 'bbops-live-studio:start';
 try { S.startTitle = localStorage.getItem(START) || ''; } catch { S.startTitle = ''; }
@@ -4648,6 +4791,8 @@ async function save(as) {
 // preset brings its own page along (the "page" note in the file).
 function applyPreset(p, name) {
   setExample(''); // (a file is no built-in example)
+  setDoc(name ? 'file:' + name : freshDoc('work'));
+  if (name) keep.anew();
   if (!p || typeof p !== 'object' || !p.feature) throw new Error('this is not a bbops live preset');
   if (!S.page) {
     if (!p.page) throw new Error('this preset does not say which page it belongs to; load the page first, then drop the file again');
@@ -4666,21 +4811,27 @@ function applyPreset(p, name) {
     const first = mainOf(S.project);
     for (const c of S.project.comps) { placeAll(c.graph, false, S.page.library); dressHere(c.graph, S.project.style); } // written by hand it may have no places
     S.graph = null; S.asked = first.graph; S.wasFit = false; showSize(first.format || bare());
+    viewCam.reset(); // (another work: the view of the one before is not its view)
     say('mount', { floor: UI.floor, graph: first.graph, quality: p.quality || 'auto' });
   }
   else remount(p.feature, p.quality || 'auto', p.params || {});
 }
 // The open file changed on disk (ondisk.js): the same project, with what is new in it. The view, the selection and the
 // comp you are in stay, and the change is one step to undo in every comp that has a past here.
+// What an agent changed in its last step, at the level shown (a file it wrote, taken over): the strip of a Model marks
+// those steps in lilac; Ctrl+Z takes the whole step back, as one.
+let agentStep = null;
+const nodesAt = (g, path) => { for (const id of path) g = g?.nodes?.[id]?.graph; return new Map(Object.entries(g?.nodes || {}).map(([id, n]) => [id, JSON.stringify(n)])); };
 function takeFile(p) {
   if (!p || typeof p !== 'object' || p.feature !== 'graph' || !(p.graph?.nodes || isProject(p))) throw new Error('there is no graph in it');
   if (p.quality && p.quality !== S.page.qualityAsked) { applyPreset(p, S.fileName); return; }
-  const next = readProject(p), here = compOf(next, S.comp) || mainOf(next);
+  const next = readProject(p), here = compOf(next, S.comp) || mainOf(next), lvl = editor.level.path.slice(), was = nodesAt(S.graph, lvl);
   for (const c of next.comps) { migrate(c.graph, S.page.library); placeAll(c.graph, false, S.page.library); dressHere(c.graph, next.style); }
   pushHistory();
   if (here.id !== S.comp) { pasts.set(S.comp, { list: past.list, at: past.at }); const was = pasts.get(here.id); past.list = was?.list || []; past.at = was?.at ?? -1; }
   S.project = next; S.comp = here.id; S.graph = here.graph;
   editor.set(S.graph, true); pushHistory();
+  { const now = nodesAt(S.graph, lvl); agentStep = new Set([...now].filter(([id, t]) => was.get(id) !== t).map(([id]) => id)); agentWrote = performance.now(); modelSpace.flash?.([...agentStep]); modelStrip.draw(); }
   showSize(here.format || (here === mainOf(next) && bare())); sendGraph(); drawLine(); showViewing(); drawNodePanel(); gizmosSoon(); // (handles of the new numbers, also where an id stays)
   S.baseline = presetText(); drawExport();
 }
@@ -4688,7 +4839,8 @@ function takeFile(p) {
 const bare = () => (S.size === 'x1080' ? 'fit' : '');
 const follow = createFollow({
   host: $('filebar'), handle: () => S.handle, take: takeFile,
-  ready: () => !!S.page && S.mode === 'graph' && !!S.graph && !!editor && !S.fresh && !S.pending, dirty: () => presetText() !== S.baseline,
+  // (not while a hand is on the Model: the step of an agent waits until the drag is over, then lights what it changed)
+  ready: () => !!S.page && S.mode === 'graph' && !!S.graph && !!editor && !S.fresh && !S.pending && !modelSpace.busy?.(), dirty: () => presetText() !== S.baseline,
 });
 async function open() {
   try {
@@ -4815,7 +4967,7 @@ const projects = createProjects({
     open: (p, name, handle) => { S.handle = handle; if (handle) handle.getFile().then((f) => follow.opened(f)).catch(() => {}); applyPreset(p, name); },
     adopt: (handle, name) => { const was = sceneName(); S.handle = handle; S.fileName = name; setScene(''); floats?.renamed(was, sceneName()); },
     save: () => save(false),
-    kept: () => keep.versions(), restore: async (id) => { try { await keep.restore(id); location.reload(); } catch (e) { keepSaid('Could not open that version: ' + e.message); } },
+    kept: () => keep.versions(), restore: (id) => restoreKept(id),
     said: (html) => showNote(html, true),
     destination: () => S.page?.qualityAsked || 'auto', destine: (q) => { if (S.page && q !== S.page.qualityAsked) restart(q); },
   },
@@ -4825,29 +4977,6 @@ $('g-projects').onclick = () => (projects.shown ? projects.hide() : projects.sho
 // ---------------------------------------------------------- kept versions
 // The bar that says when this browser could not keep the canvas (keep.js), and the versions it kept, to go back to one.
 // A version opens as the studio opens: the page is loaded again on it, and what was open stays one of the versions.
-function keepSaid(why) { S.keepTrouble = why; if (why || !$('keepbar').hidden) drawKept(!!S.keptOpen); }
-const whenKept = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const sizeKept = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB');
-async function drawKept(list, why = '') {
-  const bar = $('keepbar'), out = [];
-  S.keptOpen = list;
-  if (S.keepTrouble) out.push(el('span', { textContent: S.keepTrouble }), el('button', { type: 'button', className: 'go', textContent: 'Save the file', title: 'Save the project as a file on your computer (Ctrl+S)', onclick: () => save(false) }));
-  if (list) {
-    const versions = await keep.versions();
-    out.push(el('span', { textContent: why || (versions.length ? 'Versions kept in this browser:' : 'This browser has kept no version yet.') }));
-    for (const v of versions) {
-      out.push(el('button', {
-        type: 'button', className: v.open ? 'on' : '', disabled: v.open, textContent: `${whenKept(v.at)} · ${v.comps} comp${v.comps === 1 ? '' : 's'} · ${sizeKept(v.size)}`,
-        title: v.open ? 'This is what is open now' : 'Open this version. What is open now stays one of the versions',
-        onclick: async () => { try { await keep.restore(v.id); location.reload(); } catch (e) { keepSaid('Could not open that version: ' + e.message); } },
-      }));
-    }
-  }
-  if (!out.length) { bar.hidden = true; return; }
-  out.push(el('button', { type: 'button', textContent: '✕', title: 'Close', onclick: () => { S.keptOpen = false; bar.hidden = true; } }));
-  bar.classList.toggle('wrong', !!S.keepTrouble);
-  bar.replaceChildren(...out); bar.hidden = false;
-}
 // The files of the project (assets.js): Package, and Missing files to link again.
 const assets = createAssets({
   bar: $('assetbar'), get: () => preset(), base: () => new URL(S.url || STAGE, location.href).href,
@@ -4871,13 +5000,11 @@ $('g-perpixel').onclick = () => {
   showNote(ids.length ? S.told : '<p><b>Nothing to change.</b> No node reads a field at the middle of the canvas where it could read it at every pixel.</p>', true);
 };
 $('g-assets').onclick = () => { if (!$('assetbar').hidden) $('assetbar').hidden = true; else assets.check(); };
-$('g-kept').onclick = () => { if (!$('keepbar').hidden && S.keptOpen) { S.keptOpen = false; drawKept(false); } else drawKept(true); };
-// On open: a word when the last time could not keep everything, or when an earlier version has more comps than this one.
-async function offerKept() {
-  const versions = await keep.versions(), now = versions.find((v) => v.open);
-  if (keep.trouble && keep.trouble !== 'now') drawKept(true, 'Last time this browser could not keep everything. Versions kept:');
-  else if (now && versions.some((v) => v.comps > now.comps)) drawKept(true, 'An earlier version has more comps than the one that opened:');
-}
+$('g-kept').onclick = () => {
+  if (!$('keepbar').hidden && S.keptOpen) { S.keptOpen = false; drawKept(false); return; }
+  drawKept(true, S.keptMore ? 'An earlier version of this work has more comps:' : '');
+  markKept(false, true);
+};
 addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); }
   // The destination with one key: Alt+1 Web, Alt+2 Screen, Alt+3 Render, Alt+0 Auto.
@@ -5063,13 +5190,14 @@ function canvasNow() {
     return c;
   } catch { return null; }
 }
-let seeing = false;
+let seeing = false, agentSaw = 0, agentWrote = 0;
 setInterval(async () => {
   const path = S.handle?.address && decodeURIComponent(S.handle.address);
   if (!path || seeing || !S.page || document.hidden && !S.lastStats) return;
   seeing = true;
   try {
     const { want } = await (await fetch('/see?path=' + encodeURIComponent(path), { cache: 'no-store' })).json();
+    if (want) agentSaw = performance.now();
     if (!want) return;
     const c = canvasNow(), m = S.lastStats || {}, sel = S.mode === 'graph' && editor?.selected, node = sel && S.graph?.nodes?.[sel];
     let png = null, size = null;
@@ -5087,6 +5215,7 @@ setInterval(async () => {
       wire: wireNow ? (Array.isArray(wireNow) ? wireNow.join('.') : wireNow) : null,
       problems: (S.problems || []).map((p) => (p.node ? p.node + ': ' : '') + (p.message || p)).slice(0, 12),
       unsaved: presetText() !== S.baseline, hidden: document.hidden,
+      model: (() => { const m2 = modelSpace.pointing(); return m2 && { ...m2, view: viewCam.active ? viewCam.pose : null }; })(),
     };
     await fetch('/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, id: want, state, png }) });
   } catch { /* a server that is not serve.py of this checkout: nothing to see through */ } finally { seeing = false; }
@@ -5233,7 +5362,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, UI, shelves, modelFile, viewCam, modelSpace, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
+window.studio = { S, UI, setDoc: (d) => setDoc(d), markKept: (on) => markKept(on), drawNodePanel: () => drawNodePanel(), takeFile: (p) => takeFile(p), shelves, modelFile, viewCam, modelSpace, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

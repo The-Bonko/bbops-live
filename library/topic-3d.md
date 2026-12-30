@@ -160,6 +160,7 @@
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Softbox: a cube with round edges in a studio that is not there": shape3d, cameraview, volumesurface, shade
 - "Flask: a drink that stays level in a swinging flask of glass": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along": subnet, cameraview, lightsrc, volumesurface, shade, shape3d, smoke3d, volumerender, pattern
 - "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender": text, scatter, noise, pointstyle, fluid3d, cameraview, fluidsurface, shade
 - "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender": shape, scatter, image, fluid3d, fluidsurface, shade
 - "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender": text, shape, scatter, pointmerge, pointattribute, idlepointer, shape3d, volumecombine, fluid3d

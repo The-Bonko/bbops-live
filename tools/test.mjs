@@ -14,7 +14,8 @@
 // (python serve.py) must be running.
 
 import { spawn } from 'node:child_process';
-import { gpuSlot, PACE, owe, rested, lowerChrome, inTime, CALL } from './gpulock.mjs';
+import { gpuSlot, PACE, rested, lowerChrome } from './gpulock.mjs';
+import { connect, pageOf } from './cdp.mjs';
 import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,43 +52,9 @@ const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu-shader-disk-cache
   '--enable-unsafe-webgpu', '--enable-gpu', `--use-angle=${ANGLE}`, '--hide-scrollbars', '--no-first-run',
   `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' }); lowerChrome(chrome.pid);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function target() {
-  for (let i = 0; i < 50; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      const page = list.find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch {}
-    await sleep(200);
-  }
-  throw new Error('Chrome did not start');
-}
-
 let failed = 0;
 try {
-  const ws = new WebSocket(await target());
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let id = 0; const waiting = new Map(); let errors = [];
-  ws.onmessage = (m) => {
-    const d = JSON.parse(m.data);
-    if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
-    if (d.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(d.params.type)) errors.push(d.params.args.map((a) => a.value ?? a.description).join(' '));
-    if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
-    // (not a file of models/ that is not there: the runtime asks the local copy first and then fetches it from its CDN, models.js;
-    // a checkout without models/manifold/ failed every example with a cooked mesh on that alone, with the right checksum)
-    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/\/models\/[^?#]+$/.test(d.params.entry.url || '')) errors.push(d.params.entry.text);
-  };
-  ws.onclose = () => { for (const [, f] of waiting) f({ error: { message: 'the browser went away' } }); waiting.clear(); };
-  const send = (method, params = {}) => inTime(new Promise((res, rej) => { // (it has to answer in time: gpulock.mjs)
-    const n = ++id;
-    waiting.set(n, (d) => d.error ? rej(new Error(method + ': ' + d.error.message)) : res(d.result));
-    ws.send(JSON.stringify({ id: n, method, params }));
-  }), method === 'Runtime.evaluate' ? 'evaluate ' + String(params.expression).replace(/\s+/g, ' ').slice(0, 80) : method, CALL);
-  const evaluate = async (expression) => {
-    await rested(); const t0 = Date.now(), r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); owe(Date.now() - t0); // (gpulock.mjs)
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-    return r.result.value;
-  };
+  const { ws, send, evaluate, errors } = await connect(await pageOf(PORT, 50)); // (cdp.mjs)
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'); if (PACE) await send('Page.addScriptToEvaluateOnNewDocument', { source: PACE }); // (room for the rest of the machine: gpulock.mjs)
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   mkdirSync('out', { recursive: true });
@@ -170,7 +137,7 @@ try {
   }
 
   for (const feature of FEATURES) for (const backend of BACKENDS) {
-    errors = [];
+    errors.length = 0;
     try {
       const a = await once(feature, backend);
       const b = await once(feature, backend);

@@ -8,6 +8,7 @@ import { codeBody } from '../codebody.js';
 import { fromShadertoy } from '../shadertoy.js';
 import { ON } from '../perpoint.js';
 import { unitPct } from '../box.js';
+import { LUMA } from '../../core/colour.js';
 import { NONE, floodPass } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
 
 // A Remap that moves a range, or one that does what Levels did (fronts.js).
@@ -18,7 +19,7 @@ const HEIGHT = { mode: ['height'] };
 // front of them (compile.js, keptInputs), so a long chain is worked out once per cell instead of once per read.
 const KEPT_INPUT = (n) => ({ tab: 'Advanced', v: 'off', choice: ['off', 'full', 'fine'],
   help: `off reads the input ${n} times at every pixel, so a long chain in front is worked out ${n} times. "full" keeps it once in a grid of the canvas first (much quicker to build and run, a little softer); "fine" keeps it twice as sharp (four times the memory)` });
-const heightOf = (c, k, v) => (c.typeOf(k) === 'color' ? `dot(${v}.rgb, vec3f(0.299, 0.587, 0.114))` : `${v}.x`);
+const heightOf = (c, k, v) => (c.typeOf(k) === 'color' ? `dot(${v}.rgb, ${LUMA})` : `${v}.x`);
 function heightWhich(c, a, b) {
   const k = `clamp(${c.in('mask')}.x, 0.0, 1.0) * ${c.u('amount')}`;
   if (c.choice('mode') !== 'height') return k;
@@ -108,7 +109,7 @@ export const ADJUST = {
     perPoint: {},
     group: 'Adjust', title: 'Math', also: ['Modulo', 'Mod', 'Remainder', 'Arithmetic', 'Multiply', 'Add', 'Subtract', 'Divide', 'Min', 'Max', 'Pow', 'Power', 'Minimum', 'Maximum'],
     help: 'Combines two fields. With nothing wired into b it uses the number. "brighten" is a × (1 + b), "cut" is a × (1 − b), "mod" is what is left of a after the whole times b: with b = 3 a count runs 0, 1, 2, 0, 1, 2. Wire into c and d as well and the same operation goes on with them, so three Adds in a row are one.',
-    in: [{ name: 'a' }, { name: 'b', default: (c) => `vec4f(${c.u('value')})`, help: 'the number below when nothing is wired in' },
+    in: [{ name: 'a', help: 'the first number or picture' }, { name: 'b', default: (c) => `vec4f(${c.u('value')})`, help: 'the number below when nothing is wired in' },
       { name: 'c', help: 'a third one, combined in the same way (optional)' }, { name: 'd', help: 'a fourth one (optional)' }],
     grow: { names: ['a', 'b', 'c', 'd'], min: 2 }, // the editor shows c once b is wired, d once c is
     types: { out: { widest: ['a', 'b', 'c', 'd'] } },
@@ -138,12 +139,13 @@ export const ADJUST = {
   r = ${op};
 `).join('') + '  return r;';
     } },
+    uses: ['two masks multiplied', 'a number per point turned into seconds'],
   },
   // Since 25 December it is in the library as a Blend on "mix" (fronts.js): this is its engine, hidden.
   mix: {
     hidden: true,
     group: 'Combine', title: 'Mix', also: ['Lerp', 'Crossfade', 'Interpolate', 'Matte', 'Key'], help: 'Blends from a to b. "by" says how far, per place; without it the amount does.',
-    in: [{ name: 'a' }, { name: 'b' }, { name: 'by', type: 'mono', default: (c) => `vec4f(${c.u('amount')})` }],
+    in: [{ name: 'a', help: 'what you see at 0' }, { name: 'b', help: 'what you see at 1' }, { name: 'by', type: 'mono', default: (c) => `vec4f(${c.u('amount')})`, help: 'how far from a to b, per place; it takes the place of the amount' }],
     types: { out: { widest: ['a', 'b'] } },
     params: { amount: { v: 0.5, min: 0, max: 1, help: 'how far towards b, when nothing is wired into "by"' } },
     out: { out: (c) => `  return mix(${c.in('a')}, ${c.in('b')}, clamp(${c.in('by')}.x, 0.0, 1.0));` },
@@ -153,7 +155,7 @@ export const ADJUST = {
     hidden: true,
     perPoint: {},
     group: 'Adjust', title: 'Levels', help: 'Stretches the values between low and high to 0…1, then bends them with gamma. Of a picture it changes the colour and leaves the coverage alone.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the values to stretch' }],
     types: { out: { from: 'source' } },
     params: {
       low: { v: 0, min: 0, max: 1, help: 'this value becomes 0' },
@@ -183,6 +185,7 @@ ${straight(c, 's', 'v')}  let t: vec4f = clamp((v - ${c.u('low')}) / max(${c.u('
 ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'filmic' ? '  let y: vec3f = clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), vec3f(0.0), vec3f(1.0));' : curve === 'soft' ? `  let w: f32 = max(${c.u('white')}, 1.0);
   let y: vec3f = clamp(x * (1.0 + x / (w * w)) / (1.0 + x), vec3f(0.0), vec3f(1.0));` : '  let y: vec3f = x;'}
   return vec4f(${linear ? 'toScreen(y)' : 'y'}, s.a);`; } },
+    uses: ['bright fire without white spots', 'a whole scene with light, made soft at the top'],
   },
   ramp: {
     group: 'Adjust', title: 'Colour ramp', panel: 'ramp',
@@ -261,8 +264,9 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
       }
       const mono = c.choice('output') === 'mono';
       return at + rampStops(c, 'clamp(f, 0.0, 1.0)', mono ? '' : 'cov', true) +
-        (mono ? '  return vec4f(dot(col, vec3f(0.299, 0.587, 0.114)));' : '  return vec4f(col * cov, cov);');
+        (mono ? `  return vec4f(dot(col, ${LUMA}));` : '  return vec4f(col * cov, cov);');
     } },
+    uses: ['a sky at dusk', 'a mask that fades a picture to one side'],
   },
   remap: {
     perPoint: {},
@@ -270,7 +274,7 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
     help: 'Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion. ' +
       'With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone. ' +
       'With "as" on "levels" it stretches the values between "low" and "high" to 0…1 and bends them with "gamma" (Levels); with "ends: auto" it finds the darkest and the brightest of the picture by itself (Auto Levels, Normalize).',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the values to move' }],
     types: { out: { from: 'source' } },
     params: {
       fromLow: { show: RANGE, v: 0, min: -2, max: 2, help: 'this value becomes "to low"' },
@@ -295,12 +299,13 @@ ${straight(c, 's', 'v')}  let span: f32 = ${c.u('fromHigh')} - ${c.u('fromLow')}
   let r: vec4f = mix(vec4f(${c.u('toLow')}), vec4f(${c.u('toHigh')}), ${k});
   return ${covered(c, 's', 'r')};`;
     } },
+    uses: ['sound from 0 to 1 turned into pixels', 'depth turned into an amount of blur'],
   },
   clamp: {
     perPoint: {},
     group: 'Adjust', title: 'Clamp', also: ['Limit', 'Min max', 'Bound', 'Saturate'],
     help: 'Keeps values between low and high: anything below becomes low, anything above becomes high. Of a picture it changes the colour and leaves the coverage alone.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the values to keep in' }],
     types: { out: { from: 'source' } },
     params: {
       low: { v: 0, min: -2, max: 2, help: 'the lowest value that comes out' },
@@ -309,6 +314,7 @@ ${straight(c, 's', 'v')}  let span: f32 = ${c.u('fromHigh')} - ${c.u('fromLow')}
     out: { out: (c) => `  let s: vec4f = ${c.in('source')};
 ${straight(c, 's', 'v')}  let r: vec4f = clamp(v, vec4f(min(${c.u('low')}, ${c.u('high')})), vec4f(max(${c.u('low')}, ${c.u('high')})));
   return ${covered(c, 's', 'r')};` },
+    uses: ['a slider that may not go past an edge', 'points that may not get too large'],
   },
   function: {
     perPoint: {},
@@ -316,11 +322,11 @@ ${straight(c, 's', 'v')}  let r: vec4f = clamp(v, vec4f(min(${c.u('low')}, ${c.u
     help: 'A simple function of every value. "low" and "high" are what the function needs: the edge of step, the two edges of smoothstep, ' +
       'the frequency (cycles per 1.0) and phase (in cycles) of sin and cos, which come out between 0 and 1. The others ignore them. ' +
       '"above" and "below" are a threshold (Compare): 1 where a value is above (or below) "value" and 0 elsewhere, with an edge as wide as "softness".',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the values it works on' }],
     types: { out: { from: 'source' } },
     params: {
       // "above" and "below" are the Compare (fronts.js), with "value" and "softness".
-      mode: { v: 'abs', choice: ['abs', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'square', 'sign', 'sin', 'cos', 'step', 'smoothstep', 'exp', 'above', 'below'] },
+      mode: { v: 'abs', choice: ['abs', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'square', 'sign', 'sin', 'cos', 'step', 'smoothstep', 'exp', 'above', 'below'], help: 'which function; "above" and "below" give 1 where the values are above or below "value" (the Compare of before)' },
       low: { show: { mode: ['step', 'smoothstep', 'sin', 'cos', 'exp'] }, v: 0.5, min: -5, max: 5, help: 'step: the edge. smoothstep: where it starts. sin, cos: the frequency. exp: times what (-3 is a decay that is near 0 at 1)' },
       high: { show: { mode: ['smoothstep', 'sin', 'cos'] }, v: 1, min: -5, max: 5, help: 'smoothstep: where it ends. sin, cos: the phase' },
       value: { show: { mode: ['above', 'below'] }, when: { mode: ['above', 'below'] }, v: 0.5, min: -2, max: 2, help: 'above, below: the value to compare with' },
@@ -341,13 +347,14 @@ ${straight(c, 's', 'v')}  let r: vec4f = clamp(v, vec4f(min(${c.u('low')}, ${c.u
 ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   return ${covered(c, 's', 'r')};`;
     } },
+    uses: ['a sine over a distance, for rings', 'an ease on a mask'],
   },
   hsv: {
     perPoint: { only: 'colour' },
     group: 'Adjust', title: 'HSV Adjust', also: ['HSV', 'Hue', 'Saturation'],
     help: 'Changes a colour as hue, saturation and value: "hue" turns the colours round the wheel (in degrees), "saturation" 0 is grey and 2 twice as vivid, ' +
       '"value" is the brightness. A number coming in is first made white. The coverage is left alone. "drive" changes the hue shift per place.',
-    in: [{ name: 'source', type: 'color' }, DRIVE_IN('the hue shift')],
+    in: [{ name: 'source', type: 'color', help: 'the picture to colour' }, DRIVE_IN('the hue shift')],
     types: { out: 'color' },
     params: {
       hue: { v: 0, min: -180, max: 180, help: 'degrees round the colour wheel' },
@@ -360,12 +367,13 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   let hsv: vec3f = rgb2hsv(plain);
   let r: vec3f = hsv2rgb(hsv.x + ${driven(c, 'hue')} / 360.0, clamp(hsv.y * ${c.u('saturation')}, 0.0, 1.0), hsv.z * ${c.u('value')});
   return vec4f(r * s.a, s.a);`; } },
+    uses: ['a photo in another hue', 'sparks that each have a slightly different colour'],
   },
   contrast: {
     perPoint: {},
     group: 'Adjust', title: 'Contrast',
     help: 'Pushes values away from "pivot" (above 1) or towards it (below 1): the light gets lighter and the dark darker. Of a picture it changes the colour and leaves the coverage alone.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the picture or the values to change' }],
     types: { out: { from: 'source' } },
     params: {
       amount: { v: 1.5, min: 0, max: 5, help: '1 leaves it, 0 makes everything the pivot' },
@@ -374,6 +382,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     out: { out: (c) => `  let s: vec4f = ${c.in('source')};
 ${straight(c, 's', 'v')}  let r: vec4f = (v - vec4f(${c.u('pivot')})) * ${c.u('amount')} + vec4f(${c.u('pivot')});
   return ${covered(c, 's', 'r')};` },
+    uses: ['a dull film made stronger', 'a depth map with a clearer front and back'],
   },
   // Since 25 December it is in the library as a Function on "above" or "below" (fronts.js): this is its engine, hidden.
   compare: {
@@ -381,10 +390,10 @@ ${straight(c, 's', 'v')}  let r: vec4f = (v - vec4f(${c.u('pivot')})) * ${c.u('a
     perPoint: {},
     group: 'Adjust', title: 'Compare', also: ['Threshold', 'Key', 'Matte', 'Mask from brightness', 'Cutoff', 'Above', 'Below'],
     help: 'Gives 1 where a value is above (or below) "value" and 0 elsewhere: a threshold. "softness" makes the edge gradual instead of hard. Of a picture it works on the colour and leaves the coverage alone.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the values to compare' }],
     types: { out: { from: 'source' } },
     params: {
-      mode: { v: 'above', choice: ['above', 'below'] },
+      mode: { v: 'above', choice: ['above', 'below'], help: 'gives 1 above the value, or below it' },
       value: { v: 0.5, min: -2, max: 2, help: 'the value to compare with' },
       softness: { v: 0, min: 0, max: 1, help: 'the width of the edge: 0 is hard' },
     },
@@ -404,12 +413,12 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${c.choice('mode') === 'below' ? `vec4f
 ` },
     group: 'Adjust', title: 'Quantize', also: ['Posterize', 'Snap to Grid', 'Snap', 'Grid', 'Round'],
     help: 'Rounds values to a number of steps between 0 and 1: 2 levels is black and white, 4 gives four greys. Of a picture it changes the colour and leaves the coverage alone. With Points wired in, "on: place" puts every point on the nearest crossing of a grid (Snap to Grid).',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'the values to round' }],
     types: { out: { from: 'source' } },
     params: {
       step: { points: true, when: { on: ['place'] }, port: true, late: true, v: 40, min: 1, max: 1000, soft: [4, 200], px: true, help: 'for "on: place": how far the lines of the grid are apart, in pixels. One of them goes through the middle of the canvas' },
       levels: { show: { on: ON }, v: 4, min: 2, max: 64, step: 1, help: 'how many different values are left' },
-      rounding: { v: 'nearest', choice: ['nearest', 'down', 'up'] },
+      rounding: { v: 'nearest', choice: ['nearest', 'down', 'up'], help: 'to the nearest step, always down, or always up' },
     },
     out: { out: (c) => {
       const n = `max(floor(${c.u('levels')} + 0.5), 2.0)`;
@@ -422,6 +431,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${c.choice('mode') === 'below' ? `vec4f
 ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   return ${covered(c, 's', 'r')};`;
     } },
+    uses: ['a poster with four tones', 'a movement that goes in steps, like a clock'],
   },
   falloff: {
     group: 'Adjust', title: 'Falloff', also: ['Influence', 'Weight', 'Soft spot', 'Radial falloff', 'Linear falloff', 'Field', 'Soft mask', 'Vignette', 'Ripples', 'Rings', 'Ragged edge', 'Grow', 'Falloff 3D', '3D falloff', 'Sphere falloff', 'Wipe', 'Falloff in space'], gizmo: { kind: 'falloff', inSpace: 'in' },
@@ -504,14 +514,16 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   let a: f32 = (1.0 - exp(-peak * 1.4)) * U.ink;
   return vec4f(mix(1.0 - exp(-col * 1.4), col / max(peak, 0.0001) * a, U.ink), a);`,
     },
+    uses: ['one picture that works on a dark and a light page', 'a simulation shown as light'],
   },
   invert: {
     perPoint: {},
     group: 'Adjust', title: 'Invert', also: ['Negate', 'One minus', 'Reverse'], help: 'One minus the input: what was 1 becomes 0. Of a picture it inverts the colour and leaves the coverage alone.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what to turn round' }],
     types: { out: { from: 'source' } },
     out: { out: (c) => `  let s: vec4f = ${c.in('source')};
   return ${c.typeOf('source') === 'color' ? 'vec4f(vec3f(s.a) - s.rgb, s.a)' : 'vec4f(1.0) - s'};` },
+    uses: ['a negative', 'a mask that keeps the outside instead of the inside'],
   },
   blend: {
     group: 'Combine', title: 'Blend', also: ['Composite', 'Over', 'Add', 'Multiply', 'Screen', 'Layer', 'Merge', 'Comp', 'Darken', 'Min', 'Mix', 'Lerp', 'Crossfade', 'Interpolate', 'Height Blend', 'Height mix', 'Height merge'],
@@ -524,7 +536,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     types: { out: { widest: ['a', 'b'] }, which: { type: 'mono', label: 'mask' } },
     params: {
       // "mix" is the Mix (fronts.js), with "mask" as its "by".
-      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix', 'height', 'normals'] },
+      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix', 'height', 'normals'], help: 'how b comes on top of a; "mix" fades from a to b by the amount, or per place by what is wired into "mask" (the Mix of before); "height" lays b where it stands higher than a (Height Blend)' },
       amount: { v: 1, min: 0, max: 1, help: 'how much of b' },
       offset: { late: true, when: HEIGHT, show: HEIGHT, v: 0, min: -1, max: 1, help: 'height: lifts b above a (above 0) or sinks it (below 0), so more or less of it comes through' },
       contrast: { late: true, when: HEIGHT, show: HEIGHT, v: 0.9, min: 0, max: 1, help: 'height: how hard the border is where b comes through a. 0 is a soft fade over the whole range of heights, 1 a sharp edge' },
@@ -538,6 +550,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   let b: vec4f = top * k;
   return ${BLEND[c.choice('mode')] || BLEND.over};`; },
     which: (c) => `  return vec4f(${heightWhich(c)});` },
+    uses: ['a glow added to a picture', 'a title over a film'],
   },
   transform: {
     group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' }, also: ['Move', 'Rotate', 'Scale', 'Translate', 'Offset', 'Transform points', 'Move points', 'Tilt', 'Lay flat', 'Curve Transform', 'Move curves', 'Transform curves'],
@@ -545,7 +558,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
       'around the middle of the canvas, and has "z", "spin" and "tilt" besides. And Points: every point goes along, with its home, its speed and its turn, and "z", "spin" and "tilt" move and turn them in space (a tilt of 90 lays a flat grid down on the floor). ' +
       'And curves (an SVG In, a Draw): they stay lines, so nothing gets soft, and "around" says which middle they turn around (Curve Transform).',
     // With curves in it the engine is the Curve Transform (fronts.js).
-    in: [{ name: 'source', takes: ['volume', 'points', 'curves'] }],
+    in: [{ name: 'source', takes: ['volume', 'points', 'curves'], help: 'what to move' }],
     types: { out: { from: 'source' } },
     params: {
       x: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas width' },
@@ -557,33 +570,38 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
       z: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'a volume or points: move towards you (above 0) or away, in % of the canvas height' },
       spin: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: turn around the upright axis, in degrees' },
       tilt: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: tilt forwards or backwards, in degrees' },
+      // (a Transform made in the editor says how fast it moves however it moves; one of a graph from before only by keys: voltransform.js)
+      motion: { volume: true, late: true, v: 'keys', choice: ['keys', 'always'], help: 'a volume: how a Point Collide, a Point Force, a Smoke 3D or a Fluid 3D knows how fast this Transform moves it, so a wall that moves pushes and drags what it meets. "keys": only while keys on its sliders move it. "always": also while you drag it by hand or a wire drives it (a Drive, an Oscillator, a Pointer): from where it was one step ago' },
       around: { onType: ['curves'], v: 'canvas', choice: ['canvas', 'all', 'each shape'], help: 'curves: the middle they turn and scale around: that of the canvas, of everything together, or each shape its own' },
       // (Safe Transform and Make It Tile of Substance Designer, 28 Dec: plan/atomics-28-dec-2026.md)
       edges: { offType: ['volume', 'points', 'curves'], late: true, v: 'hold', choice: ['hold', 'wrap', 'seamless'], help: 'what comes in where the input is moved away: "hold" repeats its edge, "wrap" brings in what went out at the other side, so a pattern that tiles is moved and turned without a seam (Safe Transform). "seamless" also hides the seams of a picture that does not tile, by fading it into itself half a canvas further on (Make It Tile): a texture of your own that repeats' },
       seam: { when: { edges: ['seamless'] }, offType: ['volume', 'points', 'curves'], late: true, v: 0.2, min: 0.02, max: 0.5, help: '"seamless": how wide the fade along each seam is, as a part of the canvas: wider hides more, and blurs more of the picture into itself' },
     },
+    fresh: { motion: 'always' },
     out: { out: (c) => `  let mid: vec2f = U.grid * 0.5;
   let v: vec2f = p - mid - vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;
 ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TURN(c, 'v', c.u('turn'))}${EDGES(c, `mid + q / max(${c.u('scale')}, 0.001)`)}` },
+    uses: ['a logo moved and turned', 'a noise zoomed in to'],
   },
   warp: {
     group: 'Filter', title: 'Warp', also: ['Distort', 'Displace', 'Distortion', 'Offset by noise', 'Ripple'], help: 'Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.',
-    in: [{ name: 'source' }, { name: 'by', type: 'vector', label: 'direction', help: 'a direction (x, y), for example from Slope' }],
+    in: [{ name: 'source', help: 'what to push aside' }, { name: 'by', type: 'vector', label: 'direction', help: 'a direction (x, y), for example from Slope' }],
     types: { out: { from: 'source' } },
     params: { amount: { v: 40, min: 0, max: 400, px: true, perPixel: true, help: 'how far, in pixels, for a direction of length 1. A field wired into it is read at every pixel: a Falloff pushes only where it counts' }, fieldat: FIELD_AT },
     fresh: { fieldat: 'each' },
     out: { out: (c) => `  let by: vec4f = ${c.in('by')};
   return ${c.in('source', `p + by.xy * ${c.u('amount')}`)};` },
+    uses: ['heat haze over a photo', 'a straight pattern made to look like wood'],
   },
   slope: {
     group: 'Filter', title: 'Slope',
     help: 'The direction in which a field rises (x, y), per 100 pixels. "curl" turns that a quarter: a flow that goes around the hills instead of up.',
-    in: [{ name: 'source', type: 'mono' }],
+    in: [{ name: 'source', type: 'mono', help: 'the heights' }],
     types: { out: { type: 'vector', label: 'direction' } },
     params: {
-      mode: { v: 'gradient', choice: ['gradient', 'curl'] },
+      mode: { v: 'gradient', choice: ['gradient', 'curl'], help: '"gradient" points up the hill, "curl" goes around it' },
       reach: { v: 6, min: 1, max: 60, px: true, help: 'how far apart it compares' },
-      gain: { v: 1, min: 0, max: 500, help: 'strength' },
+      gain: { v: 1, min: 0, max: 500, help: 'strength', soft: [0, 20] },
       kept: KEPT_INPUT('four'),
     },
     out: { out: (c) => `  let e: f32 = max(${c.u('reach')}, 0.5);
@@ -591,15 +609,16 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let dy: f32 = ${c.in('source', 'p + vec2f(0.0, e)')}.x - ${c.in('source', 'p - vec2f(0.0, e)')}.x;
   let g: vec2f = vec2f(dx, dy) / (2.0 * e * U.cell) * 100.0 * ${c.u('gain')};
   return vec4f(${c.choice('mode') === 'curl' ? 'g.y, -g.x' : 'g.x, g.y'}, 0.0, 0.0);` },
+    uses: ['the direction water runs off a relief', 'a flow around a shape, for points'],
   },
   blur: {
     group: 'Filter', title: 'Blur', also: ['Gaussian', 'Soften', 'Defocus', 'Smooth'],
     help: 'Softens the input. It keeps its result in a grid of its own, so it asks the input once per cell however wide it is. ' +
       'For a very wide blur choose half or quarter: that is faster and smoother. "drive" changes the radius per place.',
-    in: [{ name: 'source' }, { name: 'drive', type: 'mono', help: 'how much of the radius, per place (see Drive)' }],
+    in: [{ name: 'source', help: 'what to soften' }, { name: 'drive', type: 'mono', help: 'how much of the radius, per place (see Drive)' }],
     types: { out: { from: 'source' } },
     params: {
-      radius: { v: 12, min: 0, max: 300, px: true, perPixel: true, help: 'how soft, in pixels (or in % of the canvas: "unit"). A field wired into it is read at every pixel: a Falloff blurs only where it counts' },
+      radius: { v: 12, min: 0, max: 300, px: true, perPixel: true, help: 'how soft, in pixels (or in % of the canvas: "unit"). A field wired into it is read at every pixel: a Falloff blurs only where it counts', soft: [0, 100] },
       unit: unitPct('"radius"'),
       drive: { v: 1, min: -2, max: 2, help: 'how strongly "drive" steers the radius: 0 is off, 1 is radius times drive, negative turns it around' },
       fieldat: FIELD_AT,
@@ -616,18 +635,19 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
       ],
     },
     out: { out: (c) => `  return ${c.grid}At(p);` },
+    uses: ['a background out of focus', 'a hard mask with a soft edge'],
   },
   sdfblend: {
     group: 'Combine', title: 'SDF Blend', also: ['SDF Combine', 'Union', 'Intersect', 'Subtract'],
     help: 'Joins two distance fields (a Shape\'s "distance", or Mono to SDF): "union" is both shapes, "intersect" only where they overlap, ' +
       '"subtract" is a without b. "smooth" is a union that rounds the join over "radius" pixels.',
     in: [
-      { name: 'a', type: 'mono', label: 'distance', default: `vec4f(${UNREACHED})` },
-      { name: 'b', type: 'mono', label: 'distance', default: `vec4f(${UNREACHED})` },
+      { name: 'a', type: 'mono', label: 'distance', default: `vec4f(${UNREACHED})`, help: 'the first distance field' },
+      { name: 'b', type: 'mono', label: 'distance', default: `vec4f(${UNREACHED})`, help: 'the second distance field' },
     ],
     types: { out: { type: 'mono', label: 'distance' } },
     params: {
-      mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth'] },
+      mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join' },
       radius: { show: { mode: ['smooth'] }, v: 30, min: 0.5, max: 400, help: 'smooth: how far from the join it rounds, in pixels' },
     },
     out: { out: (c) => {
@@ -639,6 +659,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let b: f32 = ${c.in('b')}.x;
   return vec4f(${f});`;
     } },
+    uses: ['two drops that melt together', 'a hole cut out of a shape'],
   },
   sdfadjust: {
     group: 'Adjust', title: 'SDF Adjust', also: ['SDF Offset', 'Grow', 'Shrink', 'Outline'],
@@ -646,8 +667,8 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     in: [{ name: 'source', type: 'mono', label: 'distance', default: `vec4f(${UNREACHED})`, help: 'a distance, in pixels' }],
     types: { out: { type: 'mono', label: 'distance' } },
     params: {
-      mode: { v: 'offset', choice: ['offset', 'shell', 'invert'] },
-      offset: { show: { mode: ['offset'] }, v: 20, min: -300, max: 300, help: 'offset: pixels to grow (shrink when negative)' },
+      mode: { v: 'offset', choice: ['offset', 'shell', 'invert'], help: 'move the edge, keep only an outline, or swap inside and outside' },
+      offset: { show: { mode: ['offset'] }, v: 20, min: -300, max: 300, help: 'offset: pixels to grow (shrink when negative)', soft: [-100, 100] },
       thickness: { show: { mode: ['shell'] }, v: 20, min: 0, max: 300, help: 'shell: the width of the outline, in pixels' },
     },
     out: { out: (c) => {
@@ -655,6 +676,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
       return `  let d: f32 = ${c.in('source')}.x;
   return vec4f(select(${f}, d, d >= ${UNREACHED} * 0.5));`;
     } },
+    uses: ['an outline around letters', 'a shape that grows evenly'],
   },
   monosdf: {
     group: 'Filter', title: 'Mono to SDF', also: ['SDF', 'Jump flood', 'Distance field', 'Signed distance'],
@@ -698,11 +720,12 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
       ]),
     },
     out: { out: (c) => (c.choice('edge') === 'smooth' ? smoothAt(c) : `  return ${c.grid}At(p);`), colour: nearestColour },
+    uses: ['a drawn mask that gets rounded corners', 'the distance to letters, for rings around them'],
   },
   edge: {
     group: 'Filter', title: 'Edge Detect', also: ['Edges', 'Sobel'],
     help: 'Finds edges: 0 where the input is flat, bright where it changes quickly. A picture is first made a number (its brightness).',
-    in: [{ name: 'source', type: 'mono' }],
+    in: [{ name: 'source', type: 'mono', help: 'where to look for edges' }],
     types: { out: 'mono' },
     params: {
       reach: { v: 2, min: 0.5, max: 40, px: true, help: 'how far apart it compares: wider finds thicker edges' },
@@ -716,6 +739,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let gy: f32 = (${at(-1, 1)} + 2.0 * ${at(0, 1)} + ${at(1, 1)}) - (${at(-1, -1)} + 2.0 * ${at(0, -1)} + ${at(1, -1)});
   return vec4f(length(vec2f(gx, gy)) * 0.25 * ${c.u('strength')});`;
     } },
+    uses: ['a line drawing from a photo', 'a mask of the places where something changes'],
   },
   sharpedge: {
     group: 'Filter', title: 'Sharp Edge', also: ['Edge', 'Threshold', 'Crisp', 'Step', 'Cut', 'Hard edge', 'Antialias'],
@@ -729,11 +753,12 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     },
     out: { out: (c) => (c.lib('valueedge'), `  let v: f32 = ${c.in('source')}.x;
   return vec4f(clamp(0.5 - (${c.u('level')} - v) / (valueEdge(v) * (1.0 + max(${c.u('soft')}, 0.0))), 0.0, 1.0));`) },
+    uses: ['a soft trail cut sharp again', 'blobs from a simulation with crisp outlines'],
   },
   sharpen: {
     group: 'Filter', title: 'Sharpen',
     help: 'Makes edges crisper: adds what the input has more than its surroundings. Of a picture it changes the colour and leaves the coverage alone.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what to make crisper' }],
     types: { out: { from: 'source' } },
     params: {
       amount: { v: 1, min: 0, max: 5, help: 'how much to add' },
@@ -747,14 +772,15 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let r: vec4f = s + (s - around) * ${c.u('amount')};
   return ${c.typeOf('source') === 'color' ? 'vec4f(max(r.rgb, vec3f(0.0)) * min(s.a, 1.0), s.a)' : 'r'};`;
     } },
+    uses: ['a soft film made crisper', 'a simulation with clearer threads'],
   },
   dilate: {
     group: 'Filter', title: 'Dilate Erode', also: ['Dilate', 'Erode', 'Grow', 'Shrink'],
     help: 'Makes the bright parts wider ("dilate") or narrower ("erode"). It looks at about fifty places around every place, so put a Cache in front of it when its input is a long chain. "drive" changes the radius per place.',
-    in: [{ name: 'source' }, DRIVE_IN('the radius')],
+    in: [{ name: 'source', help: 'what to make wider or narrower' }, DRIVE_IN('the radius')],
     types: { out: { from: 'source' } },
     params: {
-      mode: { v: 'dilate', choice: ['dilate', 'erode'] },
+      mode: { v: 'dilate', choice: ['dilate', 'erode'], help: 'make the bright parts wider, or narrower' },
       radius: { v: 12, min: 0, max: 200, px: true, help: 'how far, in pixels' },
       drive: DRIVE('"radius"'),
     },
@@ -770,15 +796,16 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   }
   return best;`;
     } },
+    uses: ['letters made bolder', 'small holes in a mask closed'],
   },
   mirror: {
     group: 'Filter', title: 'Mirror', gizmo: { kind: 'mirror' }, also: ['Tile', 'Repeat', 'Kaleidoscope'],
     help: 'Mirrors the input across a line, or repeats it side by side ("tile"). "x" shows the right side mirrored onto the left, "y" the lower side onto the upper, "both" does both. ' +
       '"flip" mirrors the other way round. "kaleido" cuts the picture in wedges around the point x, y and mirrors every wedge onto the next, as in a kaleidoscope.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what to mirror' }],
     types: { out: { from: 'source' } },
     params: {
-      mode: { v: 'x', choice: ['x', 'y', 'both', 'tile', 'kaleido'] },
+      mode: { v: 'x', choice: ['x', 'y', 'both', 'tile', 'kaleido'], help: 'mirror left and right, up and down, both, or repeat it side by side' },
       x: { show: { mode: ['x', 'both', 'kaleido'] }, v: 50, min: 0, max: 100, help: 'the mirror line, in % of the canvas width' },
       y: { show: { mode: ['y', 'both', 'kaleido'] }, v: 50, min: 0, max: 100, help: 'the mirror line, in % of the canvas height' },
       flip: { show: { mode: ['x', 'y', 'both'] }, v: 'no', choice: ['no', 'yes'], help: 'mirror the other side' },
@@ -806,11 +833,12 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let m: vec2f = vec2f(${mode === 'y' ? 'd.x' : `${sign}abs(d.x)`}, ${mode === 'x' ? 'd.y' : `${sign}abs(d.y)`});
   return ${c.in('source', 'mid + m')};`;
     } },
+    uses: ['a kaleidoscope', 'a texture repeated over a wall'],
   },
   crop: {
     group: 'Filter', title: 'Crop', gizmo: { kind: 'crop' }, also: ['Rectangle'],
     help: 'Keeps a rectangle of the input and clears the rest. "edge" softens the sides.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what to cut' }],
     types: { out: { from: 'source' } },
     params: {
       x: { v: 50, min: 0, max: 100, help: 'the middle of the rectangle, in % of the canvas width' },
@@ -824,15 +852,16 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let d: vec2f = half2 - abs(p - mid);
   let e: f32 = max(${c.u('edge')}, 0.05);
   return ${c.in('source')} * (clamp(d.x / e, 0.0, 1.0) * clamp(d.y / e, 0.0, 1.0));` },
+    uses: ['a film in another format', 'an effect that stays in one half of the canvas'],
   },
   polar: {
     group: 'Filter', title: 'Polar', gizmo: { kind: 'polar' }, also: ['UV to Polar', 'Polar to UV'],
     help: '"unwrap" lays a ring of the input out as a rectangle (the angle runs along the width, the distance from the middle up the height, so the bottom of the picture is the middle of the ring); ' +
       '"wrap" bends a rectangle into a ring. "radius" is the size of the ring.',
-    in: [{ name: 'source' }],
+    in: [{ name: 'source', help: 'what to bend' }],
     types: { out: { from: 'source' } },
     params: {
-      mode: { v: 'wrap', choice: ['wrap', 'unwrap'] },
+      mode: { v: 'wrap', choice: ['wrap', 'unwrap'], help: 'a rectangle into a ring, or a ring into a rectangle' },
       x: { v: 50, min: 0, max: 100, help: 'the middle, in % of the canvas width' },
       y: { v: 50, min: 0, max: 100, help: 'the middle, in % of the canvas height' },
       radius: { v: 50, min: 1, max: 200, help: 'the size of the ring, in % of the canvas height' },
@@ -849,6 +878,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   let r: f32 = clamp(length(d) / ${rad}, 0.0, 1.0);
   return ${c.in('source', 'vec2f(ang * U.grid.x, (1.0 - r) * U.grid.y)')};`;
     } },
+    uses: ['a bar graph bent into a ring', 'a tunnel from a flat pattern'],
   },
   kernel: {
     moves: true,
@@ -860,10 +890,10 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
       '(the x, y and pos of a Pointer), and U.grid.x / U.grid.y is its shape. U.view is the canvas in CSS pixels, U.render in pixels of the picture. ' +
       'U.pointer is the mouse in cells, U.pointerDown 1 while it is pressed, U.dt the seconds of one step. A colour comes in with its coverage multiplied in (premultiplied). ' +
       'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range: every number somebody may want to move gets a name, and nobody has to read the code to tune it. As inputs for a wire they are "p:n1", "p:n2" ... in the order the code names them. Give the node a "title" that says what it makes.',
-    in: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }],
+    in: [{ name: 'a', help: 'a in your code, and A(q) at another place' }, { name: 'b', help: 'b in your code, and B(q) at another place' }, { name: 'c', help: 'c in your code, and C(q) at another place' }, { name: 'd', help: 'd in your code, and D(q) at another place' }],
     types: { out: { param: 'gives' } },
     params: {
-      code: { v: 'return a;', code: true },
+      code: { v: 'return a;', code: true, help: 'the lines of WGSL; the last one returns a vec4f' },
       language: { v: 'wgsl', choice: ['wgsl', 'shadertoy'], help: 'how the code is written: wgsl (the lines of a kernel), or shadertoy (GLSL with mainImage(out vec4 fragColor, in vec2 fragCoord), iTime, iResolution, iMouse, and texture(iChannel0, uv) for the input a). What it cannot carry over is said on the node: a struct, an array, out parameters, switch, iDate, texelFetch, the other buffers' },
       gives: { v: 'color', choice: ['color', 'mono', 'vector'], help: 'what your code returns: a picture, one number (in all four), or a direction (x, y)' },
       slots: { v: '', hidden: true, code: true, help: 'which slot each slider of the code is kept in ("radius:n1 tint:nc1"): written by bbops when the code changes, so a tuned value, a wire or a key stays with its name. A graph without it keeps its sliders by order' },
@@ -905,5 +935,6 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   }
   return acc / n;`;
     } },
+    uses: ['a formula that no node has', 'an old shader brought in'],
   },
 };

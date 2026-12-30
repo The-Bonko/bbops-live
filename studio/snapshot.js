@@ -9,14 +9,10 @@
 //   dropSnapshot()                        forget it (the canvas became another graph)
 //   signOf(graph)                         a short sign of a graph, the same for the same text
 
+import { openDB } from '../runtime/src/core/idb.js';
 const DB = 'bbops-live-studio-snapshot', STORE = 'one', KEY = 'last';
 let opened = null;
-const db = () => (opened ||= new Promise((ok, no) => {
-  if (!globalThis.indexedDB) { no(new Error('no IndexedDB')); return; }
-  const r = indexedDB.open(DB, 1);
-  r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('busy'));
-}));
+const db = () => (opened ||= openDB(DB, [STORE]));
 const ask = (mode, fn) => db().then((d) => new Promise((ok) => {
   const t = d.transaction(STORE, mode), q = fn(t.objectStore(STORE));
   t.oncomplete = () => ok(q.result ?? null); t.onerror = t.onabort = () => ok(null);

@@ -72,4 +72,5 @@ export const idlePointerNode = {
   let down: f32 = mix(${realDown}, ${path(c).down}, w);
   return mkPoint(vec3f(at, 0.0), 0.0, vec3f(mix(U.pointerVel, ${path(c).speed} * U.grid, w), 0.0), 0.0, vec4f(${c.u('colour')}, 1.0), ${c.u('size')} * down, 0.0, 0.0, 0.0);`,
   },
+  uses: ['a wall that paints itself until a visitor takes the brush', 'a hint that fades in when nobody has touched the screen for a while'],
 };

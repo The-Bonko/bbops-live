@@ -4,7 +4,7 @@
 // Built with the surface area heuristic over 16 bins of the middles of the triangles, at most 4 triangles a leaf, and
 // laid out depth first with a "skip" per node: the node to go on with when a ray misses this one (or is done with its
 // leaf). So a ray walks the tree without a stack, which keeps the kernel free of arrays (WebGL2, the D3D compiler).
-// Measured first in tools/bvhproto.mjs (plan/geometry-27-dec-2026.md). Pure: no browser in it.
+// Measured first in tools/measure/bvhproto.mjs (plan/geometry-27-dec-2026.md). Pure: no browser in it.
 
 import { TRI_CELLS, TRI_ACROSS, OBJ_CELLS, OBJ_ACROSS } from './meshtris.js';
 

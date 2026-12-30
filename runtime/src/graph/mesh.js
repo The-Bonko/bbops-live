@@ -345,13 +345,13 @@ export const renderMesh = {
   },
   out: {
     // With one soft lamp: what the colour is, times how much it faces that lamp.
-    out: (c) => { c.read(c.grid + '_s'); if (asksGlow(c)) c.read(c.grid + '_g'); return `  let col: vec4f = ${c.grid}At(p);
+    out: (c) => { c.read(c.grid + '_s'); if (asksGlow(c)) { c.read(c.grid + '_g'); c.lib('linear'); } return `  let col: vec4f = ${c.grid}At(p);
   let s: vec4f = ${c.grid}_sAt(p);
   let m: vec2f = s.xy / max(s.w, 0.0001);
   let n: vec3f = vec3f(m, sqrt(max(1.0 - dot(m, m), 0.0)));
   let lit: f32 = select(1.0, 0.35 + 0.65 * max(dot(n, normalize(${LAMP})), 0.0), s.w > 0.001);${asksGlow(c) ? `
   let g: vec3f = max(${c.grid}_gAt(p).rgb, vec3f(0.0));
-  return vec4f(col.rgb * lit + pow(g, vec3f(1.0 / 2.2)), col.a);` : `
+  return vec4f(col.rgb * lit + toScreen(g), col.a);` : `
   return vec4f(col.rgb * lit, col.a);`}`; },
     surface: surfaceOut.surface, depth: surfaceOut.depth, normal: surfaceOut.normal,
     // the number of the object, and in y the number of the copy (from 1; 0 when it is not one of Copy to Points)

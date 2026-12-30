@@ -3,11 +3,11 @@
 // Both are the same three blocks: a Strands makes them, a Points block with a Hold Together lets them swing, and a Render
 // Lines draws them. Hair adds a body and light; Hanging Letters puts a letter at the end of every strand.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 import { PORT } from './types.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 const portsOf = (def) => def.in.map((i) => ({ name: i.name, help: i.help }));
 
 export const HAIR = {

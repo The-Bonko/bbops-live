@@ -27,7 +27,6 @@ const rgba = (c, a) => `rgba(${c.slice(0, 3).map((x) => Math.round(Math.min(1, M
 // words stay the same everywhere and only their colour differs. A text without such a part is written as it always was.
 const PART = /\[(#[0-9a-fA-F]{3,8})\]([\s\S]*?)(?:\[\/\]|$)/g;
 export const hasParts = (text) => typeof text === 'string' && /\[#[0-9a-fA-F]{3,8}\]/.test(text);
-export const withoutParts = (text) => (hasParts(text) ? text.replace(PART, '$2') : text);
 function write(el, text) {
   if (!hasParts(text)) { if (el.textContent !== text) el.textContent = text; delete el.dataset.parts; return; }
   if (el.dataset.parts === text) return;

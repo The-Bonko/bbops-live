@@ -9,6 +9,7 @@
 // the same device as the kernels (see gpu() in webgpu.js), so a picture never leaves the card. For hands, faces and bodies it
 // is MediaPipe, which works on the processor in a worker (see trackers.js), so it also does without WebGPU.
 
+import { openDB } from './idb.js';
 const MB = 1 << 20;
 export const ENGINE = {
   title: 'ONNX Runtime Web', version: '1.31.1', licence: 'MIT',
@@ -78,11 +79,7 @@ export function depthSize(quality, w, h) {
 export const DEPTH_SIDE = (quality) => Math.max(...SHAPES.flatMap((a) => depthSize(quality, a * 1000, 1000)));
 
 // ---------------------------------------------------------------- the files
-const OPEN = () => new Promise((done, fail) => {
-  const r = indexedDB.open('bbops-live-models', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('files');
-  r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
-});
+const OPEN = () => openDB('bbops-live-models', ['files']);
 async function ask(mode, what) {
   const db = await OPEN();
   try {

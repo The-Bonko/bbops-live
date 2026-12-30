@@ -17,6 +17,7 @@
 //      transform, three passes): never longer than the true one, as a ray needs it, and at most half a cell shorter
 //
 // Pure: no browser in it, so the tests run it in Node.
+import { toLight, fromLight } from './colour.js';
 
 export const atlasOf = (n) => { const cols = Math.ceil(Math.sqrt(n)); return { n, cols, size: [cols * n, Math.ceil(n / cols) * n] }; };
 const BAND = 2; // cells around the surface where the distance and the colour are exact
@@ -205,8 +206,6 @@ function nearest(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz, hit) {
   return qx * qx + qy * qy + qz * qz;
 }
 
-const toLight = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const fromLight = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 const LIGHT = Float32Array.from({ length: 256 }, (_, i) => toLight(i / 255));
 // The colour of the surface at hit: the colours of the corners times its picture, in linear light, given as a colour of the graph.
 function colourAt(rgb, hit, ia, ib, ic, colors, uvs, look, pic) {

@@ -4,11 +4,11 @@
 // Look puts that on a floor in soft light. So anything that gives points becomes goop: a Pattern, letters as points, the
 // points of a simulation.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 // (The names of the materials are written out here: importing volume.js would close a circle of imports through subnet.js.)
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 
 export const GOOP = {
   group: 'Recipes', title: 'Goop', also: ['Metaballs', 'Blobs', 'Melt', 'Lava lamp', 'Slime', 'Liquid shape', 'Soft shapes', 'Womp', 'Smooth union', 'Metaball'],

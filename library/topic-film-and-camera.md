@@ -47,6 +47,7 @@
 - "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
+- "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips": camerain, facetracker, handtracker, pointcode, pointmerge, modulate, event, envelope, pointsbegin
 - "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns": text, edgeflow, stripes, colour, blend
 - "Exact shapes: seven solids, each with a material of its own, under one lamp": shape3d, volumecombine, cameraview, volumesurface, shade, depthoffield
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen

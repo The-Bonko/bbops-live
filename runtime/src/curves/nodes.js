@@ -206,6 +206,7 @@ export const CURVE_NODES = {
       return inFrame(c, c.file.shapes, c.file.w, c.file.h);
     } },
     out: none,
+    uses: ['a logo that draws itself', 'a map whose roads are walls'],
   },
   trace: {
     traces: true,
@@ -283,20 +284,21 @@ export const CURVE_NODES = {
     help: 'How curves are painted: a fill, a line along them, or both. "keep" leaves what they had.',
     in: [CURVES], types: { out: 'curves' },
     params: {
-      fill: { tab: 'Fill', v: 'colour', choice: ['keep', 'colour', 'off'] },
+      fill: { tab: 'Fill', v: 'colour', choice: ['keep', 'colour', 'off'], help: 'keep the fill there was, give it a colour, or take it off' },
       fillcolour: { show: { fill: ['colour'] }, tab: 'Fill', v: [1.0, 0.62, 0.3], help: 'the colour inside' },
       fillalpha: { show: { fill: ['colour'] }, tab: 'Fill', v: 1, min: 0, max: 1, help: 'how much the fill covers' },
-      line: { tab: 'Line', v: 'keep', choice: ['keep', 'colour', 'off'] },
+      line: { tab: 'Line', v: 'keep', choice: ['keep', 'colour', 'off'], help: 'keep the line there was, give it a colour and a width, or take it off' },
       linecolour: { show: { line: ['colour'] }, tab: 'Line', v: [1.0, 1.0, 1.0], help: 'the colour of the line' },
       linealpha: { show: { line: ['colour'] }, tab: 'Line', v: 1, min: 0, max: 1, help: 'how much the line covers' },
       width: { show: { line: ['colour'] }, tab: 'Line', v: 4, min: 0, max: 500, soft: [0, 40], help: 'thickness of the line, in pixels' },
       ends: { show: { line: ['colour'] }, tab: 'Line', v: 'round', choice: ['round', 'butt', 'square'], help: 'how an open line ends' },
-      corners: { show: { line: ['colour'] }, tab: 'Line', v: 'round', choice: ['round', 'miter', 'bevel'] },
+      corners: { show: { line: ['colour'] }, tab: 'Line', v: 'round', choice: ['round', 'miter', 'bevel'], help: 'how two pieces of a line meet' },
     },
     curves: { out: (c) => c.in('curves').map((s) => ({ ...s,
       fill: { keep: s.fill, colour: [...c.colour('fillcolour'), c.num('fillalpha')] }[c.choice('fill')] || null,
       line: { keep: s.line, colour: { colour: [...c.colour('linecolour'), c.num('linealpha')], width: c.num('width'), cap: c.choice('ends'), join: c.choice('corners') } }[c.choice('line')] || null })) },
     out: none,
+    uses: ['an icon as an outline', 'a drawing with other colours per version'],
   },
   // Since 25 December it is in the library as a Transform with curves in it (fronts.js): this is its engine, hidden.
   curvetransform: {
@@ -305,7 +307,7 @@ export const CURVE_NODES = {
     help: 'Moves, turns and scales curves. They stay lines, so nothing gets soft. "around" says which middle they turn around: that of the canvas, of everything together, or each shape its own.',
     in: [CURVES], types: { out: 'curves' },
     params: {
-      around: { v: 'canvas', choice: ['canvas', 'all', 'each shape'] },
+      around: { v: 'canvas', choice: ['canvas', 'all', 'each shape'], help: 'the middle it turns and scales around' },
       x: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas width' },
       y: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas height' },
       turn: { v: 0, min: -3600, max: 3600, soft: [-180, 180], help: 'degrees' },
@@ -330,7 +332,7 @@ export const CURVE_NODES = {
     types: { out: 'curves' },
     fresh: { change: 'per copy' }, // an older graph keeps "at the last"
     params: {
-      pattern: { v: 'ring', choice: ['grid', 'ring', 'line', 'curve', 'points'] },
+      pattern: { v: 'ring', choice: ['grid', 'ring', 'line', 'curve', 'points'], help: 'where the copies stand' },
       columns: { show: { pattern: ['grid'] }, v: 5, min: 1, max: 200, soft: [1, 30], step: 1, help: 'copies next to each other' },
       rows: { show: { pattern: ['grid'] }, v: 3, min: 1, max: 200, soft: [1, 30], step: 1, help: 'copies below each other' },
       count: { show: { pattern: ['ring', 'line', 'curve'] }, v: 12, min: 1, max: MOST, soft: [1, 100], step: 1, help: 'how many copies' },
@@ -369,6 +371,7 @@ export const CURVE_NODES = {
       });
     } },
     out: none,
+    uses: ['a rosette from one petal', 'a grid of icons'],
   },
   curvehit: hitNode,
   curvetrim: {
@@ -414,6 +417,7 @@ export const CURVE_NODES = {
       });
     } },
     out: none,
+    uses: ['a signature that writes itself', 'a progress ring'],
   },
   curveresample: {
     group: 'Curves', title: 'Curve Resample', also: ['Points', 'Simplify', 'Polygon', 'Smooth'],
@@ -428,6 +432,7 @@ export const CURVE_NODES = {
       return [c.choice('between') === 'smooth' ? smooth(pts, q.closed) : polyline(pts, q.closed)];
     }) },
     out: none,
+    uses: ['even points along a logo', 'a smooth line made angular'],
   },
   curvemorph: {
     group: 'Curves', title: 'Curve Morph', also: ['Blend', 'Interpolate', 'Tween', 'Shape to shape'],
@@ -440,13 +445,14 @@ export const CURVE_NODES = {
     },
     curves: { out: (c) => morph(c.in('a'), c.in('b'), c.num('by'), Math.max(3, Math.round(c.num('points')))) },
     out: none,
+    uses: ['one icon that becomes another', 'a blob that keeps changing'],
   },
   curvedeform: {
     group: 'Curves', title: 'Curve Deform', also: ['Noise', 'Wave', 'Wiggle', 'Twist', 'Bulge', 'Distort'],
     help: 'Pushes the lines out of shape: "noise" wobbles them, "wave" runs a wave through them, "twist" turns them more the further they are from the middle of the canvas, "bulge" pushes them away from that middle.',
     in: [CURVES], types: { out: 'curves' },
     params: {
-      type: { v: 'noise', choice: ['noise', 'wave', 'twist', 'bulge'] },
+      type: { v: 'noise', choice: ['noise', 'wave', 'twist', 'bulge'], help: 'the way the lines are pushed' },
       amount: { show: { type: ['noise', 'wave'] }, v: 20, min: -1000, max: 1000, soft: [0, 100], help: 'how far, in pixels' },
       degrees: { show: { type: ['twist'] }, v: 90, min: -3600, max: 3600, soft: [-360, 360], help: 'how far it is turned at the distance "scale"' },
       strength: { show: { type: ['bulge'] }, v: 0.5, min: -1, max: 5, soft: [-1, 2], help: 'above 0 pushes out, below 0 pulls in' },
@@ -469,6 +475,7 @@ export const CURVE_NODES = {
       return onPaths(c.in('curves'), (q) => [move(divide(q, c.num('detail')), f)]);
     } },
     out: none,
+    uses: ['a flag that waves', 'a hand drawn look for straight lines'],
   },
   rasterize: {
     group: 'Curves', title: 'Rasterize', also: ['Curves to picture', 'Draw curves', 'Vector to raster', 'Curves to SDF', 'Feather', 'Soft edge', 'Feathered edge', 'Ink bleed', 'Wet edge', 'Paper cut', 'Flat shapes'],
@@ -491,6 +498,7 @@ export const CURVE_NODES = {
       // A Mono to SDF of its own does the work (put there by resolveDistances in run.js, when someone asks).
       distance: (c) => `  return ${c.wired('sdf') ? c.in('sdf') : 'vec4f(1000000.0)'};`,
     },
+    uses: ['flat cut-paper shapes, razor sharp, whose edges go soft and feathered like ink in wet paper', 'a drawing as a mask'],
   },
   gridroute: {
     asks: ['starts', 'targets'],
@@ -523,6 +531,7 @@ export const CURVE_NODES = {
       return [{ paths: got.paths, rule: 'nonzero', fill: null, line: { colour: [1, 1, 1, 1], width: 2, cap: 'round', join: 'round' } }];
     } },
     out: none,
+    uses: ['letters that march to another sentence without bumping', 'lines like the tracks on a circuit board'],
   },
   pointstocurves: {
     group: 'Curves', title: 'Points to Curves', also: ['Connect points', 'Join the dots', 'Constellation', 'Points to lines', 'Web', 'Network', 'Polyline'],
@@ -569,6 +578,7 @@ export const CURVE_NODES = {
       return [{ paths, rule: 'nonzero', fill: null, line }];
     } },
     out: none,
+    uses: ['a constellation web between stars', 'a sharp line through the letters of a headline'],
   },
   curvestopoints: {
     group: 'Curves', title: 'Curves to Points', also: ['Points on Curve', 'Scatter along', 'Path to points', 'Outline to points'],
@@ -582,7 +592,7 @@ export const CURVE_NODES = {
       turn: { v: 'along', choice: ['along', 'none'], help: '"along" turns every point the way its path runs (you see it with a stamp)' },
       size: { tab: 'Point', v: 4, min: 0, max: 200, soft: [0.5, 20], help: 'radius of a point, in pixels' },
       paint: { tab: 'Point', v: 'of the curve', choice: ['of the curve', 'one colour'], help: 'the colour of a point' },
-      colour: { show: { paint: ['one colour'] }, tab: 'Point', v: [1.0, 1.0, 1.0] },
+      colour: { show: { paint: ['one colour'] }, tab: 'Point', v: [1.0, 1.0, 1.0], help: 'the colour of the points' },
     },
     count: (get) => Math.min(Math.max(1, Math.round(get('count'))), POINTS_MAX),
     names: () => [{ name: 'along', slot: 'a' }, { name: 'path', slot: 'b' }],
@@ -595,5 +605,6 @@ export const CURVE_NODES = {
   r.nrm = vec3f(sin(own.w), -cos(own.w), 0.0); // across the path, out of a shape that is drawn clockwise
   return r;`;
     } },
+    uses: ['sparks along a logo', 'letters that stand on a path'],
   },
 };

@@ -2,8 +2,9 @@
 // same picture comes out as it would look on film, on a tape, on an old screen, or broken on purpose. Each one is a
 // function of the place and the step, so it composes like any Filter and plays back the same every time.
 // (After the bbops suite of Houdini COPs: the idea and the settings, not the code.)
+import { LUMA } from '../core/colour.js';
 
-const W = 'vec3f(0.2126, 0.7152, 0.0722)';
+const W = LUMA;
 const TAU = '6.28318531';
 
 export const filmfinish = {

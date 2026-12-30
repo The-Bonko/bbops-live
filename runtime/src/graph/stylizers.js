@@ -5,8 +5,9 @@
 // The letters of ASCII are a small font of five by six dots that lives in the kernel (a ramp from empty to dense), so there is
 // no atlas to carry along and it looks the same on both backends. For letters in the font of a project use a Text with
 // Render Type and Point Style: those are real, sharp text.
+import { LUMA } from '../core/colour.js';
 
-const W = 'vec3f(0.2126, 0.7152, 0.0722)';
+const W = LUMA;
 
 // A glyph is six rows of five dots, the top row first. In the number the top row sits highest: dot (row, column) is the bit
 // 5 * (5 - row) + (4 - column).
@@ -97,6 +98,7 @@ ${c.choice('invert') === 'on' ? '  l = 1.0 - l;\n' : ''}  let i: i32 = min(i32(f
 ${paper === 'none' ? '  let a1: f32 = g * cov;\n  return vec4f(ink * a1, a1);' : paper === 'colour' ? `  return vec4f(mix(${c.u('ground')}, ink, g), 1.0);` : '  return vec4f(mix(rgb * 0.18, ink, g), 1.0);'}`;
     },
   },
+  uses: ['a film that is shown as letters', 'a portrait that is made of text, the colour of the picture under every letter'],
 };
 
 // ---------------------------------------------------------------------------------------------------------- Halftone
@@ -154,6 +156,7 @@ ${c.choice('background') === 'clear' ? '  return vec4f(ink * cov0, cov0);' : `  
   return vec4f(col, 1.0);`;
     },
   },
+  uses: ['a photo as a newspaper print', 'a poster in four screens of ink that you can turn'],
 };
 
 // ------------------------------------------------------------------------------------------------------------ Dither
@@ -201,6 +204,7 @@ ${c.choice('palette') === 'duotone' ? `  let v: f32 = floor(dot(col, ${W}) * n +
   return vec4f(out3 * s.a, s.a);`;
     },
   },
+  uses: ['a clip as a game of 1 bit', 'a gradient that does not show steps, in two colours'],
 };
 
 export const STYLIZER_NODES = { ascii, halftone, dither };

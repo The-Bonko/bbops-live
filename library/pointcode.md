@@ -23,5 +23,6 @@ Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.p
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Veins: points that follow their own trail into veins"
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
 - example "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes"
 - example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"

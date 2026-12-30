@@ -9,6 +9,7 @@
 //   m         that flow times how much there is to hold on to, spread around: a bare wall follows what is beside it
 //
 // GAP is two steps, a thirtieth of a second: a film of 25 or 30 pictures a second then moves in every step.
+import { LUMA } from '../core/colour.js';
 
 const GAP = 2;
 const SIDES = { fast: 256, normal: 384, fine: 640 };
@@ -98,7 +99,7 @@ const opticalFlow = {
       const list = [
         { to: 'seen', size: box(0), body: (x) => `  let k: f32 = ${STEP(x)};
   let p: vec2f = min((vec2f(c) + 0.5) * k, U.view / U.cell - 0.5);
-  let l: f32 = 0.25 * dot(${['-0.25, -0.25', '0.25, -0.25', '-0.25, 0.25', '0.25, 0.25'].map((o) => x.in('source', `(p + vec2f(${o}) * k)`) + '.rgb').join(' + ')}, vec3f(0.299, 0.587, 0.114));
+  let l: f32 = 0.25 * dot(${['-0.25, -0.25', '0.25, -0.25', '-0.25, 0.25', '0.25, 0.25'].map((o) => x.in('source', `(p + vec2f(${o}) * k)`) + '.rgb').join(' + ')}, ${LUMA});
   let s: vec4f = ${x.grid}_seenRaw(c);
   return select(vec4f(l, s.xyz), vec4f(l), U.frame < 0.5);` },
         ...[1, 2, 3].map((n) => ({ to: `s${n}`, size: box(n), body: (x) => half(x, n) })),

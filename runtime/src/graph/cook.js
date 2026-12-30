@@ -16,6 +16,7 @@ import { COOK_CELLS, COOK_ACROSS, FIELD_ACROSS } from '../core/cookgeo.js';
 import { triCount } from './mesh.js';
 import { madeParams } from './groups.js';
 
+import { toLight } from '../core/colour.js';
 const COOK = { sop: true, cook: true, rule: 'verb', added: '2026-12-28', topics: ['3D'], group: 'Points' };
 const MESH = (name, help) => ({ name, type: 'mesh', help });
 const CURVES = (name, help) => ({ name, type: 'curves', help });
@@ -31,7 +32,7 @@ const LOOK = {
 // The look as the cook takes it: a colour in linear light, rough and metal.
 export function lookOf(p) {
   const m = p.material, own = m === 'own', c = Array.isArray(p.colour) ? p.colour : [0.85, 0.85, 0.85];
-  return { col: [...c.map((x) => Math.max(x, 0) ** 2.2), 1], look: own ? [Math.min(Math.max(p.rough, 0.05), 1), Math.min(Math.max(p.metal, 0), 1)] : MATERIALS[m] ? [MATERIALS[m][1], MATERIALS[m][2]] : [0.5, 0] };
+  return { col: [...c.map(toLight), 1], look: own ? [Math.min(Math.max(p.rough, 0.05), 1), Math.min(Math.max(p.metal, 0), 1)] : MATERIALS[m] ? [MATERIALS[m][1], MATERIALS[m][2]] : [0.5, 0] };
 }
 
 // The output "mesh" of a cooked node: the triangles in its grid. Slot 0 holds how many there are.

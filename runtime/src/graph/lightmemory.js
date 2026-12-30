@@ -63,8 +63,11 @@ const spot = (c) => c.fn('spot', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
 const raw = (c, g) => `  return ${g}Raw(clamp(vec2i(floor(p)), vec2i(0), vec2i(U.cells) - vec2i(1)));`;
 const hidden = { hidden: true, group: 'Utility', params: {} };
 
+// settles: light that settles (compile.js): once nothing it reads from outside has changed for SETTLED steps, its passes are
+// left out until something changes. clock: a clock of the memory (Light Eye, Light Pass, Light Still) that goes on then, so
+// the light takes up again as if it had run.
 export const lightEye = {
-  ...hidden, title: 'Light Eye', help: 'Remembers the camera of one step ago.', in: [], types: { out: 'value' },
+  ...hidden, clock: true, title: 'Light Eye', help: 'Remembers the camera of one step ago.', in: [], types: { out: 'value' },
   state: {
     prec: 'f32', size: [5, 2], light: true,
     step: (c) => `  if (c.y > 0) { return ${c.grid}Raw(vec2i(c.x, 0)); }
@@ -96,7 +99,7 @@ const drawn = (c) => `${c.in('eye', 'vec2f(4.5, 0.5)')}.w`;
 const whole = (c) => c.level === 'ultra';
 
 const hold = (title, help, prec) => ({
-  ...hidden, title, help, in: [{ name: 'source' }], types: { out: 'value' },
+  ...hidden, settles: true, title, help, in: [{ name: 'source' }], types: { out: 'value' },
   hold: { prec, scale: () => 1, steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }] },
   out: { out: (c) => raw(c, c.grid) },
 });
@@ -121,7 +124,7 @@ export const lightSum = {
 // to time adds up: the place on a lamp that a shadow ray goes to (rays.js). Later times count for more, as what the
 // light memory gives is itself a mean that gets better.
 export const lightWhole = {
-  ...lightSum, title: 'Light Whole', help: 'The mean of the pictures of a Render.',
+  ...lightSum, settles: true, title: 'Light Whole', help: 'The mean of the pictures of a Render.',
   hold: {
     prec: 'f32', scale: () => 1,
     steps: [
@@ -138,7 +141,7 @@ export const lightWhole = {
 // block of four by four went to another place on the lamp), and here the mean over such a block, of the pixels that lie
 // on the same surface. Nothing is kept over time, so nothing trails.
 export const lampSoft = {
-  ...hidden, title: 'Lamp Soft', help: 'The soft shadow of the lamps of a Shade, as the mean over neighbouring pixels.', in: [{ name: 'source' }], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Lamp Soft', help: 'The soft shadow of the lamps of a Shade, as the mean over neighbouring pixels.', in: [{ name: 'source' }], types: { out: 'value' },
   hold: {
     prec: 'f32', scale: () => 1,
     steps: [
@@ -164,7 +167,7 @@ export const lampSoft = {
 // lamp that the pixels of such a block go to at full size (rays.js, lampTurn). Each pixel takes the mean of the block of
 // half pixels around it that lie on its surface; where that is another surface (w differs), the Shade sends a ray of its own.
 export const lampSoftHalf = {
-  ...hidden, title: 'Lamp Soft Half', help: 'The soft shadow of the lamps of a Shade at half the size, as the mean over neighbouring pixels.', in: [{ name: 'source' }], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Lamp Soft Half', help: 'The soft shadow of the lamps of a Shade at half the size, as the mean over neighbouring pixels.', in: [{ name: 'source' }], types: { out: 'value' },
   hold: {
     prec: 'f32', scale: () => 1,
     steps: [
@@ -211,7 +214,7 @@ export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f1
 // What the one ray of a place met that goes the same way in every picture (the parts "...Probe" of a Shade). w: below 0
 // where that is not what it met one picture ago.
 export const lightProbe = {
-  ...hidden, title: 'Light Probe', help: 'Tells where the light of a Shade changed.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Probe', help: 'Tells where the light of a Shade changed.', in: [], types: { out: 'value' },
   state: {
     // (one probe for every two by two cells, at the middle of them: Light Moved looks 16 cells around anyway)
     prec: 'f32', light: true, scale: () => 2,
@@ -236,7 +239,7 @@ const AGAIN_NEAR = '0.002'; // how near the light of a probe sent again has to b
 // Where the probe of bounced light went from, in the space of the world, one picture ago (the parts "bouncedSpot" and
 // "bouncedSpotN" of a Shade): "b" keeps the last picture's place while the grid takes this one.
 export const lightSpot = {
-  ...hidden, title: 'Light Spot', help: 'Where a probe of a Shade was sent from one picture ago.', in: [{ name: 'source' }], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Spot', help: 'Where a probe of a Shade was sent from one picture ago.', in: [{ name: 'source' }], types: { out: 'value' },
   hold: {
     prec: 'f32', scale: () => 2,
     steps: [
@@ -248,7 +251,7 @@ export const lightSpot = {
 };
 // That probe sent again from there (the part "bouncedAgain"): w -2 when the camera did not move, -1 where there was no place.
 export const lightAgain = {
-  ...hidden, title: 'Light Again', help: 'A probe of a Shade sent again from where it went one picture ago.', in: [{ name: 'source' }], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Again', help: 'A probe of a Shade sent again from where it went one picture ago.', in: [{ name: 'source' }], types: { out: 'value' },
   hold: { prec: 'f32', scale: () => 2, steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }] },
   out: { out: (c) => `  return ${c.grid}Raw(clamp(vec2i(floor(p * 0.5)), vec2i(0), vec2i(ceil(U.grid * 0.5)) - vec2i(1)));` },
 };
@@ -260,7 +263,7 @@ const near = (dir, read) => `  var moved: f32 = 0.0;
 ${read}  }
   return vec4f(moved);`;
 export const lightMoved = {
-  ...hidden, title: 'Light Moved', help: 'Where the light of a Shade changed, or near there.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Moved', help: 'Where the light of a Shade changed, or near there.', in: [], types: { out: 'value' },
   hold: {
     prec: 'f16', scale: () => 1,
     steps: [
@@ -319,7 +322,7 @@ ${four(each)}`);
 const fresh = (c) => `${ALONE} || ${c.in('eye', 'vec2f(4.5, 0.5)')}.z < 0.5`;
 
 export const lightFront = {
-  ...hidden, title: 'Light Front', help: 'How far a surface is and was, and how long its light is kept.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Front', help: 'How far a surface is and was, and how long its light is kept.', in: [], types: { out: 'value' },
   params: { after: { label: 'after a change', v: 'long', choice: ['long', 'short'], help: `over how many pictures light is kept while something changed near it: "long" ${KEPT}, "short" ${SHORT} (bounced light, which is not held to the rays around, so what it kept wears off sooner)` } },
   state: {
     prec: 'f32', light: true,
@@ -353,7 +356,7 @@ ${before(c, 'face.w', 'n', `    let was: vec4f = ${c.grid}Raw(vec2i(cell));
 // xyz: where it lands; w: how far that place is from here, in steps of 1/32 cell (x + 4096 y, 2048 is no distance),
 // -1 when it was not found, -2 without such rays.
 export const lightMet = {
-  ...hidden, title: 'Light Met', help: 'Where what a mirror or glass shows was one step ago.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Met', help: 'Where what a mirror or glass shows was one step ago.', in: [], types: { out: 'value' },
   // key "own": the source may hold a place on a shape with a space of its own (x past OWN_SIDE, see landsOwn of rays.js),
   // and has in w how far the ray went. So what is seen of a shape that moves is found back on that shape.
   params: { key: { v: 'world', choice: ['world', 'own'] } },
@@ -495,7 +498,7 @@ ${four(`    let far: f32 = ${c.in('front', 'cell')}.y;
 // that, over the last pictures; z: over how many pictures its light is kept; w: the grain of it, as a spread.
 const LUM = 'vec3f(0.3, 0.5, 0.2)';
 export const lightGrain = {
-  ...hidden, title: 'Light Grain', help: 'How much grain kept light still has.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Grain', help: 'How much grain kept light still has.', in: [], types: { out: 'value' },
   state: {
     prec: 'f32', light: true,
     step: (c) => `  let now: vec4f = ${c.in('rays')};
@@ -562,7 +565,7 @@ const sharp = (c) => c.fn('sharp', 'vec4f', () => { const part = c.fn('part', 'f
   return max(sum, vec4f(0.0));`; }, ', q: vec2f');
 
 export const lightMemory = {
-  ...hidden, title: 'Light Memory', help: 'The mean of the rays over the last steps.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Memory', help: 'The mean of the rays over the last steps.', in: [], types: { out: 'value' },
   params: { clip: { v: 'tight', choice: ['tight', 'none'], help: 'after a change: "tight" holds the kept light to what the rays around say now (a mirror, glass), "none" lets it wear off by itself (bounced light)' } },
   state: {
     prec: 'f32', light: true,
@@ -669,7 +672,7 @@ ${asLight(c) ? '' : `  if (front.w >= ${KEPT}.0) { sigma = clamp(${wide} / max($
 // Is what is kept an amount of light (a Shade with "tone"), or a colour of the screen?
 const asLight = (c) => c.choice('kind') === 'light';
 const softer = (wide) => ({
-  ...hidden, title: 'Light Soft', help: 'Smooths kept light along a surface.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light Soft', help: 'Smooths kept light along a surface.', in: [], types: { out: 'value' },
   params: { kind: { v: 'screen', choice: ['screen', 'light'], help: 'what it smooths: colours of the screen, or amounts of light' } },
   hold: {
     prec: 'f16', scale: () => 1,
@@ -767,7 +770,7 @@ ${done ? `${c.wired('quiet') ? `  // (with "denoise" of the Shade below 1 the ba
   return vec4f(mean.rgb, floor(clamp(mean.w, 0.0, 1.0) * 1023.0 + 0.5) + min(after / (after + 1.0), 0.999));`}`;
 };
 export const lightAtrous = {
-  ...hidden, title: 'Light A-Trous', help: 'Smooths bounced light along a surface and not across an edge of its light.', in: [], types: { out: 'value' },
+  ...hidden, settles: true, title: 'Light A-Trous', help: 'Smooths bounced light along a surface and not across an edge of its light.', in: [], types: { out: 'value' },
   hold: {
     prec: 'f32', scale: () => 1,
     steps: (c) => { const last = (ATROUS[c.level] || ATROUS.high) - 1;

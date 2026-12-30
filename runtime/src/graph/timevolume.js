@@ -17,8 +17,9 @@ import { UNIT } from './box.js';
 import { turnedTo, PLACE } from './volume.js';
 import { ring, ringTile, ringStep, RING_PARAMS } from './timefield.js';
 import { stripRead } from './slitstrip.js';
+import { LUMA } from '../core/colour.js';
 
-const W = 'vec3f(0.2126, 0.7152, 0.0722)';
+const W = LUMA;
 
 // Kernel text: from a place in the world (p) to "L", the same place in the room of the block (as if it lay unturned on the
 // canvas, now at z = depth / 2), with "k" the scale. A distance in that room times k is one in the world.

@@ -40,6 +40,7 @@ export const ORDER_NODES = {
     rowOf: (c) => `  if (i >= ${ORDER_MOST}u) { return i; }\n  let came: f32 = ${cell(c.order(), 'i')}.x;\n  if (came < 0.5) { return i; }\n  return u32(came - 0.5);`,
     rowBack: (c) => `  if (i < 0) { return i; }\n  return i32(${cell(c.order(), 'u32(i)')}.y + 0.5) - 1;`,
     out: { out: (c) => `  return ${c.pts('points')}(${c.rowOf('i')});` },
+    uses: ['letters that leave from the middle in every node behind it', 'the photo nearest to a place on top of the others'],
   },
   pointmatch: {
     reorders: true, rowsFrom: 'who', // as many points as go there
@@ -64,5 +65,6 @@ export const ORDER_NODES = {
       c.lib('nopoint');
       return `  if (i >= ${ORDER_MOST}u) { return noPoint(i); }\n  if (${cell(c.order(), 'i')}.x < 0.5) { return noPoint(i); } // no place for this one\n  return ${c.pts('points')}(${c.rowOf('i')});`;
     } },
+    uses: ['a sentence that becomes another made of the same letters', 'a cloud of dots that forms a logo without crossing ways'],
   },
 };

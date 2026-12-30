@@ -19,6 +19,7 @@
 // Gives { el, values(), set(values), show(on), destroy() }. H on the keyboard hides and shows it. Nothing here builds a
 // kernel by itself: a slider is a uniform (mount().set), so dragging it never holds up the picture.
 
+import { typing } from './menu.js';
 import { randomValues } from '../runtime/src/graph/published.js';
 
 const CSS = `
@@ -189,7 +190,7 @@ export function controls({ panel, set = () => {}, build = null, into = document.
   const differs = Object.keys(now).filter((k) => !same(now[k], start[k]));
   if (differs.some((k) => !list.find((c) => c.name === k).builds)) { const run = {}; for (const k of differs) { const c = list.find((x) => x.name === k); if (!c.builds) run[c.key] = c.kind === 'colour' ? toHex(now[k]) : now[k]; } set(run); }
 
-  const key = (e) => { if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { box.hidden = !box.hidden; e.preventDefault(); } };
+  const key = (e) => { if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target)) { box.hidden = !box.hidden; e.preventDefault(); } };
   addEventListener('keydown', key);
   return {
     el: box,

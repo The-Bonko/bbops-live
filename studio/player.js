@@ -16,6 +16,8 @@
 // often as it takes. When the frames stop it starts again too. When something cannot be shown, the screen says
 // what and why, instead of staying black. window.bbopsPlayer is there for tools/soak.mjs.
 
+import { openDB } from '../runtime/src/core/idb.js';
+import { typing } from './menu.js';
 import { mount } from '../runtime/src/index.js';
 import { readPackage, rebase, assetsIn } from '../runtime/src/core/package.js';
 import { isLocal, localName, hasFile } from '../runtime/src/core/files.js';
@@ -73,7 +75,7 @@ async function play() {
   const url = URL.createObjectURL(P.work); // (the runtime knows a package by its type, application/zip)
   let api;
   try {
-    const opts = { src: url, onLost };
+    const opts = { src: url, onLost, varsKey: location.pathname + '#' + (P.name || '') }; // (the kept values of this work, not of every work the Player opened: graph/vars.js)
     if (P.format) opts.format = P.format;
     if (P.into) opts.into = P.into;
     if (P.poster) { opts.poster = P.poster; $('cover').hidden = true; } // (a demo: its still stands there until its kernels are built, not a card)
@@ -334,11 +336,7 @@ addEventListener('message', (e) => {
 
 // The last work that was opened by hand stays, so a screen that starts again (a reboot, a crash of the browser)
 // plays it again. In IndexedDB of its own, not in localStorage: a work with pictures in it is large.
-const db = () => new Promise((ok, no) => {
-  const r = indexedDB.open('bbops-live-player', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('last');
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-});
+const db = () => openDB('bbops-live-player', ['last']);
 async function keepLast(blob, name) {
   try { const d = await db(); d.transaction('last', 'readwrite').objectStore('last').put({ blob, name, at: Date.now() }, 'work'); }
   catch (e) { note('could not keep the work for next time: ' + e.message); toast('This work is not kept for next time (the browser has no room). It plays now.'); }
@@ -441,7 +439,7 @@ function drawInfo() {
 }
 setInterval(drawInfo, 500);
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === 'f') { P.wantFull = !document.fullscreenElement; if (P.wantFull) full(); else document.exitFullscreen(); }
   else if (k === 'o') $('file').click();

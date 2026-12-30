@@ -9,14 +9,11 @@
 // They are kept per film (with the size, the file of the model and the video card): a film that was not used for the
 // longest time goes first when there are too many.
 
+import { openDB } from './idb.js';
 const MB = 1 << 20;
 export const LIMITS = { memory: 256 * MB, disk: 1024 * MB, waiting: 64 * MB }; // (a test makes them smaller)
 
-const OPEN = () => new Promise((done, fail) => {
-  const r = indexedDB.open('bbops-live-depths', 1);
-  r.onupgradeneeded = () => { r.result.createObjectStore('depths'); r.result.createObjectStore('films'); };
-  r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
-});
+const OPEN = () => openDB('bbops-live-depths', ['depths', 'films']);
 let opened = null; // stays open: it is asked for at every picture
 const base = () => (opened ||= OPEN().then((db) => { db.onclose = db.onversionchange = () => { db.close(); opened = null; }; return db; }, (e) => { opened = null; throw e; }));
 const ended = (t) => new Promise((done, fail) => { t.oncomplete = () => done(); t.onerror = t.onabort = () => fail(t.error || new Error('the storage of this browser is full')); });

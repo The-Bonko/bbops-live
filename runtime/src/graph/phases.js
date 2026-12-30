@@ -106,4 +106,5 @@ ${code}${list.map((p, k) => (p.rest ? '' : `  q.${c.slot(p.name)} = ph_${k};\n`)
       return k === undefined ? '  return vec4f(0.0);' : `${code}  return vec4f(ph_${k});`;
     }])),
   },
+  uses: ['a letter that turns, stretches and comes to rest', 'a click that plays a few movements in a row'],
 };

@@ -44,7 +44,6 @@ const FLOWING = {
   hexagon: ['max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 3.4641016', 'max(${w}, 1.0) * 0.5'],
   triangle: ['max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 3.4641016', 'max(${w}, 1.0) * 0.5'],
 };
-export const FLOW_LAYOUTS = Object.keys(FLOWING);
 const flowed = (c) => c.wired('flow') && FLOWING[c.choice('layout')];
 // The turned place q, as every layout sees it.
 const place = (c, at = 'p') => {

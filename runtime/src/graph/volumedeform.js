@@ -191,4 +191,5 @@ export const volumeDeform = {
     sdf: (c) => (!c.wired('volume') ? `  return vec4f(${FAR});` : warps(c) ? `${warpText(c)}  let v: vec4f = ${handed(c, 'warped', plainSdf(c))};\n  return vec4f(v.x / wsteep, v.y * wsteep, v.z, v.w);` : plainSdf(c)),
     color: row('color'), density: row('density'), id: row('id'), heat: row('heat'), own: row('own'), ownb: row('ownb'), velocity: row('velocity'), look: row('look'),
   },
+  uses: ['a word that lies round a ring', 'a bar that is wrung like a cloth'],
 };

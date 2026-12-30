@@ -36,3 +36,4 @@ What the camera of this computer or phone sees, live. The browser asks for permi
 - example "Face Tracker: lines of light on your face, brighter when you open your mouth"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

@@ -38,3 +38,4 @@ Finds hands in a picture and gives their joints as points. Wire "points" into Re
 - recipe "Paint with your hand in front of the camera"
 - example "Hand Tracker: a light that you hold between your fingers"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

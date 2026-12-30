@@ -64,4 +64,5 @@ export const cacheIn = {
   let size: f32 = mix(pa.w, pb.w, m) * unit * max(${c.u('dot')}, 0.0);
   return mkPoint(mid + qRot(turned, at) * unit, 0.0, goes, 0.0, select(vec4f(0.0), vec4f(col.rgb * col.a, col.a), there), select(0.0, size, there), 0.0, f32(i), 0.0);`;
   } },
+  uses: ['a heavy simulation from Houdini or Warp that plays on a phone', 'physics worked out for hours once, scrubbed on the timeline like a film'],
 };

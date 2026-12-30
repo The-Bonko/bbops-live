@@ -15,6 +15,9 @@
 //   quietBrowserMenu(doc)  the menu of the browser never shows, except in a text field (J)
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+// Is the user typing into t? A letter shortcut asks this (a slider, a checkbox or a button that has the focus after a
+// click does not keep the letters to itself); a key that such a control uses itself (arrows, space, Delete, Tab) asks
+// for every INPUT, TEXTAREA and SELECT instead.
 export const typing = (t) => !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !/^(button|checkbox|radio|range|color|file)$/.test(t.type || '') || !!t.isContentEditable);
 
 let off = null;

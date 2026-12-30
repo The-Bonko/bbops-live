@@ -8,7 +8,8 @@
 //   pics.problems()                         [[id, text]] for the pictures that could not be loaded
 //
 // In a comp every instance has a createPics of its own, so each can show another picture (instances.js); a file is read and
-// scaled once for all of them (read below), and each instance puts it on its own sheet.
+// scaled once for all of them (read below), and the instances that show the same file read one texture on the video
+// card (backend.shareSheet, given back when the last of them shows another file or goes).
 
 // A file read and scaled down to max texels on its longest side: a canvas, once per page for every instance that asks it.
 const KEEP = 24, read = new Map();
@@ -40,7 +41,8 @@ export function createPics(list, { backend, opt, max = 2048, changed = () => {},
     try {
       const c = await canvasOf(src, max);
       if (gone() || x.at !== src) return;
-      backend.uploadSheet(x.texture, c, c.width, c.height);
+      if (backend.shareSheet) backend.shareSheet(x.texture, max + ' ' + src, c, c.width, c.height);
+      else backend.uploadSheet(x.texture, c, c.width, c.height);
       opt[x.id + '_iw'] = c.width; opt[x.id + '_ih'] = c.height;
       changed();
     } catch (e) {
@@ -54,6 +56,8 @@ export function createPics(list, { backend, opt, max = 2048, changed = () => {},
     has: (key) => !!of(key),
     load: (key, src) => load(of(key), src),
     loaded: () => Promise.all([...all.values()].map((x) => x.load)),
+    // (its sheets were given back, a comp that starts again: the pictures go up again, from what was read already)
+    forget() { for (const x of all.values()) if (x.at) load(x, x.at); },
     problems: () => [...all.values()].filter((x) => x.wrong).map((x) => [x.id, x.wrong]),
   };
 }

@@ -11,6 +11,14 @@ const rad = (d) => ((+d || 0) * Math.PI) / 180;
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
+// The rows of a camera that turns, tilts and rolls (degrees): right on the screen, down on the screen, and back (towards
+// you). The same as the kernels (cameraParts in shade.js); the view camera (viewcam.js) uses them too.
+export function rowsOf({ turn, tilt, roll }) {
+  const y = rad(turn), x = rad(tilt), z = rad(roll), { sin, cos } = Math;
+  const a = [cos(y), 0, sin(y)], b = [sin(y) * sin(x), cos(x), -cos(y) * sin(x)];
+  return [plus(a.map((q) => q * cos(z)), b, -sin(z)), plus(a.map((q) => q * sin(z)), b, cos(z)), [-sin(y) * cos(x), sin(x), cos(y) * cos(x)]];
+}
+
 // cam: the parameters of a Camera, or null: straight from the front, without a vanishing point.
 // to(P) gives { at, s }: the place on the screen and how large one unit is there; null behind the camera.
 // ray(at) gives { o, d }: the line in space that is seen as that one place on the screen.
@@ -18,9 +26,7 @@ export const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b
 export function eyeOf(cam) {
   const c = { mode: 'orbit', turn: 0, tilt: 0, roll: 0, distance: 200, zoom: 1, projection: 'flat', right: 0, up: 0, back: 200, lens: 200, ...cam };
   const free = c.mode === 'free', flat = free ? c.ortho === 'on' : c.projection === 'flat', zoom = Math.max(+c.zoom, 0.0001);
-  const y = rad(c.turn), x = rad(c.tilt), z = rad(c.roll), { sin, cos } = Math;
-  const a = [cos(y), 0, sin(y)], b = [sin(y) * sin(x), cos(x), -cos(y) * sin(x)];
-  const rows = [plus(a.map((q) => q * cos(z)), b, -sin(z)), plus(a.map((q) => q * sin(z)), b, cos(z)), [-sin(y) * cos(x), sin(x), cos(y) * cos(x)]];
+  const rows = rowsOf(c);
   const from = free ? [+c.right, -c.up, +c.back] : [0, 0, 0], far = Math.max(free ? +c.lens : +c.distance, 1);
   const stands = free ? 0 : far; // the z of the camera in its own space
   const back = (v) => [0, 1, 2].map((i) => rows[0][i] * v[0] + rows[1][i] * v[1] + rows[2][i] * v[2]);

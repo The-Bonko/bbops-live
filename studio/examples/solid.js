@@ -21,6 +21,18 @@ const CLAY = [
   clayStroke('smooth', 9, 0.7, Array.from({ length: 7 }, (_, i) => onLump(-45 + i * 15, 30))), // the brow softer
 ].join('\n');
 
+// The skeleton of the figure of "sweep3d" (places in % of the canvas height from its middle, y down): hips, chest and
+// head, an arm held out on each side from shoulder to hand, a leg on each side; it holds at the hips, chest, head and
+// feet. The two hands play a recording each, a loop of 2.4 seconds that flaps up and a little forward, then down and
+// back; the left one half a loop later.
+const FIGURE_PLACES = [[0, 18, 0], [0, 2, 0], [0, -19, 0], [12, -4, 0], [22, -4, 0], [33, -4, 0], [-12, -4, 0], [-22, -4, 0], [-33, -4, 0], [6, 20, 0], [6, 33, 0], [-6, 20, 0], [-6, 33, 0]];
+const FIGURE_JOINS = [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [1, 6], [6, 7], [7, 8], [0, 9], [9, 10], [0, 11], [11, 12]];
+const FIGURE_BONES = [...FIGURE_PLACES.map((p) => `p ${p.join(' ')} body`), ...FIGURE_JOINS.map(([i, j]) => `e ${i} ${j}`), 'h 0 1 2 10 12'].join('\n');
+const STILL_FIGURE = [...FIGURE_PLACES.map((p) => `${p.join(' ')} ${p.join(' ')} 0 0 0 1`), ...FIGURE_JOINS.map(([i, j]) => `e ${i} ${j}`)].join('\n');
+const FIGURE_PINS = ['0 18 0 1 0 18 0', '33 -4 0 0 33 -4 0', '-33 -4 0 0 -33 -4 0', '6 33 0 1 6 33 0', '-6 33 0 1 -6 33 0'].join('\n');
+const SWEEP = Array.from({ length: 72 }, (_, k) => { const f = (k / 72) * 2 * Math.PI; return [31 - 3 * Math.cos(2 * f), -4 - 21 * Math.sin(f), 10 * Math.cos(f)].map((v) => Math.round(v * 100) / 100); }); // (30 places a second)
+const FIGURE_TRACKS = [`r 1 2.4 1 0 0 0 ${SWEEP.flat().join(' ')}`, `r 2 2.4 1 0 1.2 0 ${SWEEP.map(([x, y, z]) => [-x, y, -z]).flat().join(' ')}`].join('\n');
+
 export const EXAMPLES = {
   lamp: {
     title: 'Light: cut shapes under a lamp that follows the pointer',
@@ -996,4 +1008,63 @@ export const EXAMPLES = {
   softbox: {"title":"Softbox: a cube with round edges in a studio that is not there","short":"Softbox","added":"2026-12-25","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"superquadric","square":0.86,"width":44,"height":44,"depth":44,"turn":32,"tilt":24,"colour":[0.06,0.06,0.07],"material":"own","gloss":1.6,"rough":0.12,"metal":0,"clear":0}},"c":{"type":"cameraview","x":40,"y":300,"params":{"turn":0,"tilt":-8,"distance":160,"fog":0}},"v":{"type":"volumesurface","x":300,"y":40,"params":{"steps":"128","grid":"picture","glowWidth":10,"glowAmount":0.5}},"h":{"type":"shade","x":560,"y":40,"params":{"tone":"film","gloss":1.2,"rough":0.15,"fresnel":1.2,"reflections":1,"environment":[0.5,0.55,0.65],"ambient":0.15,"intensity":0,"backdrop":"softbox","softbox":5,"softboxSize":0.4,"edges":"smooth"}},"o":{"type":"output","x":820,"y":40}},"wires":[{"from":["s","out"],"to":["v","volume"]},{"from":["c","out"],"to":["v","camera"]},{"from":["v","surface"],"to":["h","surface"]},{"from":["s","out"],"to":["h","world"]},{"from":["h","out"],"to":["o","source"]}]},"tips":[{"at":"s","text":"shape superquadric: one slider, \"square\", goes from a ball to a box. Here it is the rounded cube in between."},{"at":"h","text":"There is no lamp. Tab Environment, \"backdrop\" on softbox: the surface mirrors a round soft light above, walls and a dark floor that cost nothing to draw."}]},
   flask: {"title":"Flask: a drink that stays level in a swinging flask of glass","short":"Flask","added":"2026-12-25","graph":{"format":2,"detail":"fine","ground":"#dcd6d0","nodes":{"floor":{"type":"shape3d","x":40,"y":40,"params":{"shape":"box","y":86,"width":600,"height":6,"depth":600,"colour":[0.86,0.83,0.8]}},"flask":{"type":"shape3d","x":40,"y":200,"params":{"shape":"sphere","x":50,"y":58,"z":0,"width":42,"height":42,"depth":42,"colour":[0.95,0.98,1],"material":"glass","ownIndex":1.45},"drives":{"x":{"source":"time","shape":"expression","expr":"50 + 14 * sin(t * 1.7)"}}},"neck":{"type":"shape3d","x":40,"y":360,"params":{"shape":"cylinder","x":50,"y":33,"z":0,"width":9,"height":16,"depth":9,"colour":[0.95,0.98,1],"material":"glass","ownIndex":1.45},"drives":{"x":{"source":"time","shape":"expression","expr":"50 + 14 * sin(t * 1.7) + 25 * sin(0.3 * cos(t * 1.7))"},"y":{"source":"time","shape":"expression","expr":"58 - 25 * cos(0.3 * cos(t * 1.7))"},"roll":{"source":"time","shape":"expression","expr":"17 * cos(t * 1.7)"}}},"drink":{"type":"shape3d","x":40,"y":520,"params":{"shape":"cut sphere","cut":0.05,"x":50,"y":58,"z":0,"width":38,"height":38,"depth":38,"tilt":180,"colour":[0.95,0.3,0.12],"material":"glass","ownIndex":1.52},"drives":{"x":{"source":"time","shape":"expression","expr":"50 + 14 * sin(t * 1.7 - 0.12)"},"roll":{"source":"time","shape":"expression","expr":"5 * cos(t * 1.7 - 0.5)"}}},"bar":{"type":"shape3d","x":40,"y":680,"params":{"shape":"box","x":50,"y":60,"z":-70,"width":160,"height":10,"depth":4,"colour":[0.12,0.12,0.14]}},"all":{"type":"volumecombine","x":300,"y":200},"c":{"type":"cameraview","x":300,"y":520,"params":{"turn":0,"tilt":-24,"distance":165,"fog":0}},"v":{"type":"volumesurface","x":560,"y":200,"params":{"steps":"128","grid":"picture","rays":"exact"}},"l":{"type":"lightsrc","x":560,"y":520,"params":{"kind":"sun","angle":-50,"elevation":50,"intensity":2.5,"softness":0.1}},"h":{"type":"shade","x":820,"y":200,"params":{"tone":"film","ambient":0.5,"environment":[0.8,0.82,0.9],"edges":"smooth","glass":"real","index":1.45,"worldRays":"exact","reach":90}},"o":{"type":"output","x":1080,"y":200}},"wires":[{"from":["floor","out"],"to":["all","a"]},{"from":["flask","out"],"to":["all","b"]},{"from":["neck","out"],"to":["all","c"]},{"from":["drink","out"],"to":["all","d"]},{"from":["bar","out"],"to":["all","e"]},{"from":["all","out"],"to":["v","volume"]},{"from":["c","out"],"to":["v","camera"]},{"from":["v","surface"],"to":["h","surface"]},{"from":["all","out"],"to":["h","world"]},{"from":["l","light"],"to":["h","light"]},{"from":["h","out"],"to":["o","source"]}]},"tips":[{"at":"drink","text":"A shape inside a shape. Each has its own \"index\" (tab Material), so the ray through them knows what it is in: it bends at every face between the two and takes the colour of the drink by how far it goes through it."},{"at":"flask","text":"The flask swings on an expression on its x. The drink follows a moment later and does not turn with it: its flat top stays level."},{"at":"h","text":"Tab Rays, \"rays\" on exact: needed for shapes in shapes. \"reach\" is how far light gets through a colour."}]},
   shafts: {"title":"Shafts: light from behind the letters, found in the picture","short":"Shafts","added":"2026-12-28","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"t1":{"type":"text","x":40,"y":80,"params":{"text":"bbops","size":36,"weight":800}},"n2":{"type":"extrude","x":300,"y":80,"params":{"depth":5,"round":1,"grid":"fine","edge":"smooth","x":50,"y":50,"colour":[0.06,0.07,0.06]}},"c1":{"type":"cameraview","x":300,"y":420,"params":{"tilt":-4,"distance":230,"fog":0},"drives":{"turn":{"source":"time","shape":"expression","expr":"12 * sin(t * 0.3)"}}},"n3":{"type":"volumesurface","x":560,"y":80,"params":{"steps":"128","grid":"fine"}},"g1":{"type":"lightsrc","x":560,"y":420,"params":{"x":50,"y":46,"height":-40,"radius":70,"colour":[0.867,1,0.459],"intensity":3,"softness":0.05},"drives":{"x":{"source":"time","shape":"expression","expr":"50 + 18 * sin(t * 0.45)"},"y":{"source":"time","shape":"expression","expr":"46 + 6 * cos(t * 0.35)"}}},"n5":{"type":"shade","x":820,"y":80,"params":{"tone":"film","gloss":0.9,"rough":0.3,"environment":[0.3,0.36,0.3],"ambient":0.25}},"f1":{"type":"fog","x":1080,"y":80,"params":{"mode":"screen","tone":"film","amount":0.4,"colour":[0.04,0.05,0.04],"reach":40,"shafts":0.5,"length":80}},"n6":{"type":"output","x":1340,"y":80}},"wires":[{"from":["t1","out"],"to":["n2","distance"]},{"from":["n2","out"],"to":["n3","volume"]},{"from":["c1","out"],"to":["n3","camera"]},{"from":["n3","surface"],"to":["n5","surface"]},{"from":["n3","color"],"to":["n5","source"]},{"from":["n2","out"],"to":["n5","world"]},{"from":["g1","light"],"to":["n5","light"]},{"from":["n5","out"],"to":["f1","source"]},{"from":["n5","depth"],"to":["f1","depth"]},{"from":["g1","light"],"to":["f1","light"]},{"from":["f1","out"],"to":["n6","source"]}]},"tips":[{"at":"f1","text":"mode screen: every place looks along the picture towards the lamp and counts how much of that way is open sky. Shafts is how bright the beams are, length how far each place looks."},{"at":"g1","text":"The lamp stands behind the letters: drag it, or give it another colour, and the beams follow."},{"at":"t1","text":"Type your own word: the light comes through between its letters."}]},
+  sweep3d: {
+    title: 'Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along',
+    short: 'Sweep', added: '2026-12-30',
+    // One Model (double click it, 4 Move): a lime figure whose hands play two recordings, one on each side, half a loop
+    // apart. A Pose at the end of the Model bends it, and because something reads how fast it moves, it also says that:
+    // its row "velocity" is worked out from its skeleton now and one step ago, nothing is stored. The same volume goes
+    // into "world" of a Smoke 3D, which rises from below and is shoved aside by the arms, and into a Point Force ("drag")
+    // and a Point Collide ("carry") of a cloud of sparks that stand still until a hand goes through them: they are thrown
+    // and pulled along in its wake, and a Point Target brings them slowly home.
+    ledger: { technique: 'moving collider velocity, smoke walls, particle carry', ground: 'blue', composition: 'one figure', motion: 'arms sweep', input: 'none' },
+    tips: [
+      { at: 'm', text: 'A Model in the mode Move: two pins on the hands play recordings. Double click it and press 4 to drag or record your own.' },
+      { at: 'co', text: '"carry": points near the moving figure take its speed. A figure that moves always pushes what it hits; this also pulls a wake behind the hands.' },
+      { at: 'fo', text: '"drag" (tab Volume) does the same from a little further away, softly. Without a Model that moves it does nothing.' },
+      { at: 'sm', text: 'The figure is the "world" of the smoke: its arms push the smoke as fast as they move.' },
+    ],
+    graph: {
+      format: 2, duration: 12, detail: 'fine', ground: '#3b5bff',
+      nodes: {
+        m: { type: 'subnet', kind: 'model', title: 'Figure', x: 40, y: 80, graph: {
+          nodes: {
+            in: { type: 'subin', x: -300, y: 0, ports: [], knobs: [] },
+            body: { type: 'shape3d', x: 0, y: 0, params: { shape: 'capsule', x: 50, y: 56, width: 21, height: 30, depth: 17, colour: [0.867, 1, 0.459] } },
+            head: { type: 'shape3d', x: 0, y: 200, params: { shape: 'sphere', x: 50, y: 31, width: 21, colour: [0.867, 1, 0.459] } },
+            arm: { type: 'shape3d', x: 0, y: 400, params: { shape: 'capsule', x: 62.4, y: 46, width: 6.5, height: 24, depth: 6.5, roll: 90, colour: [1, 0.36, 0.2] } },
+            leg: { type: 'shape3d', x: 0, y: 600, params: { shape: 'capsule', x: 53.4, y: 76, width: 7.5, height: 17, depth: 7.5, colour: [1, 0.36, 0.2] } },
+            eye: { type: 'shape3d', x: 0, y: 800, params: { shape: 'sphere', x: 52.6, y: 29, z: 8.6, width: 4, colour: [1, 1, 1] } },
+            join: { type: 'volumecombine', x: 300, y: 0, params: { opb: 'union', blendb: 3, opc: 'union', blendc: 2, opd: 'union', blendd: 2, ope: 'union', blende: 0.6 } },
+            shape: { type: 'volumedeform', x: 560, y: 0, params: { twist: 0, mirror: 'x' } },
+            ps: { type: 'pose', x: 820, y: 0, params: { pose: STILL_FIGURE, bones: FIGURE_BONES, pins: FIGURE_PINS, tracks: FIGURE_TRACKS } },
+            mesh: { type: 'volumetomesh', x: 1080, y: 220 },
+            out: { type: 'subout', x: 1340, y: 0, ports: [{ name: 'volume' }, { name: 'mesh' }] },
+          },
+          wires: [w('body', 'out', 'join', 'a'), w('head', 'out', 'join', 'b'), w('arm', 'out', 'join', 'c'), w('leg', 'out', 'join', 'd'), w('eye', 'out', 'join', 'e'),
+            w('join', 'out', 'shape', 'volume'), w('shape', 'out', 'ps', 'volume'), w('ps', 'out', 'out', 'volume'), w('ps', 'out', 'mesh', 'volume'), w('mesh', 'mesh', 'out', 'mesh')],
+        } },
+        c1: { type: 'cameraview', x: 40, y: 480, params: { tilt: -8, distance: 240, fog: 0 }, drives: { turn: { source: 'time', shape: 'expression', expr: '25 * sin(t * 0.25)' } } },
+        l1: { type: 'lightsrc', x: 40, y: 640, params: { x: 30, y: -10, height: 120, radius: 260, colour: [1.0, 0.97, 0.92], intensity: 2.2, softness: 0.3 } },
+        vs: { type: 'volumesurface', x: 300, y: 80, params: { steps: '128', grid: 'fine', stop: 'skin', grain: 'blue', rays: 'exact' } },
+        sh: { type: 'shade', x: 560, y: 80, params: { tone: 'film', gloss: 0.3, rough: 0.45, environment: [0.8, 0.85, 1], ambient: 0.5, rayLook: 'surface', matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked', smokeLight: 'map' } },
+        src: { type: 'shape3d', x: 300, y: 480, params: { shape: 'sphere', oval: 'on', x: 50, y: 104, width: 60, height: 12, depth: 40, zero: 'nothing' } },
+        sm: { type: 'smoke3d', x: 560, y: 480, params: { resolution: '64', amount: 1.6, rise: 380, curl: 3, fade: 1.6, eddies: 300, push: 1, height: 120 } },
+        vr: { type: 'volumerender', x: 820, y: 80, params: { density: 1.1, colour: [0.86, 0.88, 1], shadow: 1.5, scatter: 0.3, environment: [0.45, 0.55, 1], ambient: 0.2, steps: '64', height: 120, tone: 'film', dither: 'settle', grain: 'blue' } },
+        cl: { type: 'pattern', x: 300, y: 760, params: { pattern: 'random 3d', count: 14000, x: 50, y: 46, width: 150, height: 80, depth: 30, size: 1.3, colour: [1, 0.56, 0.24], seed: 7 } },
+        pb: { type: 'pointsbegin', block: 'pe', x: 560, y: 760, params: { number: 'as source', life: 0, stagger: 0, speed: 0 } },
+        fo: { type: 'pointforce', x: 820, y: 760, params: { y: 0, attract: 0, drag: 10 } },
+        co: { type: 'pointcollide', x: 1080, y: 760, params: { bounce: 0.3, carry: 0.8, reach: 70 } },
+        ho: { type: 'pointtarget', x: 1340, y: 760, params: { to: 'home', how: 'spring', stiffness: 0.3, damping: 0.6 } },
+        pe: { type: 'pointsend', x: 1600, y: 760, params: { drag: 0.6, fade: 0 } },
+        rp: { type: 'renderpoints', x: 1860, y: 760, params: { gain: 1.4, grid: 'picture' } },
+        ad: { type: 'math', x: 1860, y: 80, params: { op: 'add' } },
+        out: { type: 'output', x: 2120, y: 80, params: { denoise: 'on' } },
+      },
+      wires: [w('m', 'volume', 'vs', 'volume'), w('c1', 'out', 'vs', 'camera'), w('vs', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'),
+        w('src', 'out', 'sm', 'source'), w('m', 'volume', 'sm', 'world'), w('sm', 'out', 'vr', 'volume'), w('sh', 'out', 'vr', 'behind'), w('vs', 'depth', 'vr', 'depth'), w('m', 'volume', 'vr', 'world'), w('c1', 'out', 'vr', 'camera'), w('l1', 'light', 'vr', 'light'),
+        w('cl', 'out', 'pb', 'source'), w('pb', 'out', 'fo', 'points'), w('m', 'volume', 'fo', 'volume'), w('fo', 'out', 'co', 'points'), w('m', 'volume', 'co', 'volume'), w('co', 'out', 'ho', 'points'), w('ho', 'out', 'pe', 'points'),
+        w('pe', 'out', 'rp', 'points'), w('c1', 'out', 'rp', 'camera'), w('vr', 'out', 'ad', 'a'), w('rp', 'out', 'ad', 'b'), w('ad', 'out', 'out', 'source')],
+    },
+  },
 };

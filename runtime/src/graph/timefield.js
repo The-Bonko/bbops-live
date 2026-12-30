@@ -93,6 +93,7 @@ export const timeField = {
   return v;`;
     },
   },
+  uses: ['a film where the left of the picture is a second older than the right', 'water of time that ripples around the pointer'],
 };
 
 // ----------------------------------------------------------------------------------------------------- Contour Lines
@@ -119,6 +120,7 @@ export const contourLines = {
   out: {
     lines: (c) => lineBody(c, 'lines'), level: (c) => lineBody(c, 'level'), distance: (c) => lineBody(c, 'distance'),
   },
+  uses: ['a topographic map of a noise that drifts', 'rings around a shape that grow outwards, with every fifth ring thicker'],
 };
 function lineBody(c, what) {
   return `  let e: f32 = max(${c.u('reach')}, 0.25);

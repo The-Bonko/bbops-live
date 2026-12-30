@@ -41,7 +41,7 @@
 // Volume Render looks at the row "density" instead: smoke, which has no surface.
 
 import { outlineSdf, BEAN } from './outline.js';
-import { paintColour } from './partpaint.js';
+import { paintColour, paintLook, paintGlowAt } from './partpaint.js';
 import { LENS, NOTHING, TONE, VIEW_PARTS, lightOf, linear, litLamps, onScreen, onScreenOver } from './shade.js';
 import { UNIT, boxOf } from './box.js';
 import { EDGE } from './smoothedge.js';
@@ -293,6 +293,13 @@ const shapeMedium = (c) => {
   const m = c.choice('material'), clear = m === 'own' ? `clamp(${c.u('clear')}, 0.0, 1.0)` : num(MATERIALS[m]?.[3] ?? 0);
   return `  return vec4f(${c.has('colour') ? c.u('colour') : 'vec3f(1.0)'}, select(-1.0, ${c.has('ownIndex') ? `max(${c.u('ownIndex')}, 0.0)` : '0.0'}, ${clear} > 0.01));`;
 };
+// The row "heat" of a shape with glow in its paint (partpaint.js paintGlowAt): the strongest of its own glow and its glow
+// dabs where it is, gone two cells out as a glow is; the mist in y as glowRow has it.
+const paintedHeat = (c) => {
+  const L = local(c), t = shape3d.volume.sdf(c), body = t.startsWith(L) ? t.slice(L.length) : t;
+  const own = c.has('glow') ? `max(${c.u('glow')}, 0.0)` : '0.0', mist = c.has('mist') ? `select(0.0, clamp(${c.u('mist')}, 0.0, 1.0), glowd.x < 0.5)` : '0.0';
+  return (t.startsWith(L) ? L : '') + (t.startsWith(L) ? paintGlowAt(c.painted(), own) : '') + body.replace(/return vec4f\(([^;]*)\);/g, (_, d) => `{ let glowd: vec4f = vec4f(${d});${t.startsWith(L) ? '' : `\n${paintGlowAt(c.painted(), own)}`} return vec4f(pglow * clamp(1.0 - glowd.x / 2.0, 0.0, 1.0), ${mist}, 0.0, 0.0); }`);
+};
 const shape3d = {
   // gizmo.handles: the parameter that picks the handles of its size in the picture (SHAPE_HANDLES, studio/gizmo.js "sides")
   group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space', handles: 'shape' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Ring', 'Donut', 'Bagel', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid', 'Cone', 'Pyramid', 'Octahedron', 'Diamond', 'Box frame', 'Chain link', 'Dome'],
@@ -321,6 +328,8 @@ const shape3d = {
     colour: { tab: 'Shape', ...COLOUR },
     holewall: { tab: 'Material', late: true, v: 'off', choice: ['off', 'on'], help: 'when this shape cuts a hole (subtract in a Volume Combine): "on" gives the wall of the hole the colour of this shape, as a cut through a painted shell shows what is inside' },
     paint: { tab: 'Shape', wakes: true, late: true, hidden: true, text: true, asset: true, v: '', help: 'the paint on it, from the mode Paint of a Model: a dab a line, "x y z size red green blue soft", the place in its own space over its half sizes (-1 to 1 across it), so the paint goes along when it moves, turns or grows. Soft 0 is a hard edge, 1 soft; 2 more rubs out' },
+    paintmat: { tab: 'Shape', late: true, hidden: true, v: 'off', choice: ['off', 'on'], help: 'whether the paint carries materials as well (a dab of metal, gloss, glass or matte on it): the mode Paint of a Model sets it with the first such dab, so a shape without one stays as it was built.' },
+    paintglow: { tab: 'Shape', late: true, hidden: true, v: 'off', choice: ['off', 'on'], help: 'whether the paint gives light as well (a dab of glow on it, with "paintmat" on): the mode Paint of a Model sets it with the first such dab, so a shape without one stays as it was built.' },
     ...MATERIAL,
     glow: GLOW,
     mist: MIST,
@@ -330,10 +339,11 @@ const shape3d = {
   out: { out: () => '' },
   // "at size 0" on nothing: a shape that is 0 wide, high and deep is far from everything, so it casts no shadow either (a
   // point is near a ray to a lamp, and the soft shadow of one ray made a blot of it).
-  volume: { sdf: (c) => { const s = +c.choice('livekind') > 0 ? liveSdf : SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: paintedColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
+  volume: { sdf: (c) => { const s = +c.choice('livekind') > 0 ? liveSdf : SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: paintedColour, look: (c) => (c.has('paint') && c.choice('paintmat') === 'on' ? local(c) + paintLook(c.painted(), ownLook(c)) : ownLook(c)), heat: (c) => (c.has('paint') && c.choice('paintmat') === 'on' && c.choice('paintglow') === 'on' ? paintedHeat(c) : glowRow((c2) => shape3d.volume.sdf(c2), true)(c)),
     own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId,
     // Where a ray meets it, and a place on it when it glows (exact.js).
     hit: shapeHit, lamp: shapeLamp, medium: shapeMedium, lampable: (param) => !(+param('livekind') > 0) && !(param('shape') === 'sphere' && param('oval') === 'on') && lampable(String(param('shape'))) },
+  uses: ['a solid ball in smoke', 'the glass that holds water'],
 };
 
 // An Extrude is put in space as a Shape 3D is, around the middle of the canvas its flat shape lies in. These numbers only
@@ -387,6 +397,7 @@ ${c.choice('as') === 'around' ? `  return vec4f(${c.wired('distance') ? `${c.in(
     own: (c) => (stands(c) ? `${standing(c)}  return vec4f(q, 1.0);` : '  return vec4f(0.0);'),
     id: shapeId,
     frame: (c) => extrude.volume.own(c) },
+  uses: ['a headline with thickness', 'a logo that water runs over', 'a bottle or a vase from half its outline, turned around'],
 };
 // Before compiling: a mask into an Extrude gets a Mono to SDF in between.
 export function resolveExtrudes(graph, types) {
@@ -604,6 +615,17 @@ const volumeCombine = {
       if (mode === 'smooth') return `  return mix(${b}, ${a}, clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0));`;
       return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
     },
+    // How fast the one whose surface this is moves, when one of them moves by itself (a Pose, a Transform with keys:
+    // c.moving); else as before, from "a". In a rounded join the two speeds flow into each other.
+    velocity: (c) => {
+      if (!c.wired('a') || !c.wired('b') || !(c.moving('a') || c.moving('b'))) return null;
+      const a = `${c.vol('a', 'velocity')}(p)`, b = `${c.vol('b', 'velocity')}(p)`, full = modeHere(c), mode = hardMode(full);
+      if (mode === 'subtract') return `  return ${a};`;
+      if (full !== mode) return `  return mix(${b}, ${a}, ${softShare(c, full)});`;
+      const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
+      if (mode === 'smooth') return `  return mix(${b}, ${a}, clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0));`;
+      return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
+    },
     // The material of the one whose surface this is; in a rounded join two materials flow into each other. A shape without
     // one (rough 0) takes the look of the Shade, which nobody knows here: so there the join has a seam.
     look: (c) => {
@@ -676,6 +698,7 @@ const volumeCombine = {
       return `  return vec4f(${mode === 'intersect' ? `min(${a}, ${b})` : mode === 'subtract' ? `${a} * clamp(1.0 - ${b}, 0.0, 1.0)` : `max(${a}, ${b})`});`;
     },
   },
+  uses: ['two balls that melt together', 'a hole drilled through a block'],
 };
 
 // ------------------------------------------------------------------ a shape with dents
@@ -784,6 +807,7 @@ ${gyroid ? `    sum = sum + (gnoise(q + vec3f(f32(k) * 3.17 + ${c.u('seed')} * 0
     },
     density: (c) => plainRow('density', `${c.solid()}(p).x`),
   },
+  uses: ['a ball that becomes a rock', 'solid letters that wave or melt'],
 };
 // ------------------------------------------------------------------ a shape with bites out of its edges
 // The mean of the distance on six sides of a place is the distance itself along a flat side, and more than that near an edge
@@ -938,6 +962,7 @@ const cloud = {
   return vec4f(smoothstep(0.0, max(${c.u('soft')}, 0.0001), -(d + sum * 2.0 * push)) * ${c.u('amount')});`;
     },
   },
+  uses: ['a sky with depth', 'mist around an object'],
 };
 
 const volumeSlice = {
@@ -953,6 +978,7 @@ const volumeSlice = {
     out: (c) => `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${c.vol('volume')}(vec3f(p, ${c.u('z')} * ${UNIT})).x * U.cell / max(${c.u('edge')}, 0.5)));`,
     distance: (c) => `  return vec4f(${c.vol('volume')}(vec3f(p, ${c.u('z')} * ${UNIT})).x * U.cell);`,
   },
+  uses: ['a scan that moves through a body', 'a flat mask from a solid, for points'],
 };
 
 const volumeCache = {
@@ -1079,6 +1105,7 @@ ${boxOf(c)}  let reach: f32 = q.size * ${c.u('scale')} + ${c.u('band')};
     look: ownLook,
     color: (c) => (goopOf(c) && c.choice('tint') === 'points' ? `${inBox(c)}  return vec4f(${c.grid}Vol(b).yzw, 1.0);` : '  return vec4f(0.0);'),
   },
+  uses: ['a swarm as one solid skin', 'dust that glows from within'],
 };
 
 // ------------------------------------------------------------------ Volume Surface
@@ -1464,10 +1491,13 @@ ${rows(c)}  let away: f32 = ${c.fn('seen', 'f32', () => volumeSurface.out.depth(
     ownb: (c) => `${hitAt(c)}  return ${c.vol('volume', 'ownb')}(at);`,
     // The material of the shape that is seen (the row "look"): y 0 where it has none.
     vlook: (c) => `${hitAt(c)}  return ${c.vol('volume', 'look')}(at);`,
+    // (the light the shape gives of itself at the place that is seen, for the Work Light of the workspace: worklight.js)
+    vheat: (c) => `${hitAt(c)}  return ${c.vol('volume', 'heat')}(at);`,
     // What a ray passed on its way (see "passed"): x how near, in cells of this picture, y how far away that was, in pixels.
     edge: (c) => { if (!asPicture(c)) return '  return vec4f(8.0, 0.0, 0.0, 0.0);'; const e = c.grid + '_e'; c.read(e); return `  return ${e}Raw(clamp(vec2i(floor(${texelOf(c)})), vec2i(0), ${lastOf(c)} - vec2i(1)));`; },
     ownbnormal: (c) => turned(c, 'ownb'),
   },
+  uses: ['solid letters under a lamp', 'a melted sculpture'],
 };
 // The normal of the surface turned into the space of the shape that row (own or ownb) speaks of: how that space turns
 // here, from a step of one cell each way. A space only turns, so a step is one cell long there too; a longer one goes
@@ -1789,6 +1819,7 @@ export const volumeRenderNode = (lampsOf) => ({
     smoke: (c) => `  return ${asLight(c) ? onScreen(c, `${c.grid}At(p)`) : `${c.grid}At(p)`};`,
     depth: (c) => { c.read(c.grid + '_d'); return `  return ${c.grid}_dRaw(clamp(vec2i(floor(p / ${c.scale})), vec2i(0), vec2i(ceil(U.grid / ${c.scale})) - vec2i(1)));`; },
   },
+  uses: ['smoke with a lamp in it', 'a scan of a body you can look through'],
 });
 
 // ------------------------------------------------------------------ smoke that moves
@@ -1869,7 +1900,10 @@ const wallWay = (c) => c.fn('wallWay', 'vec4f', () => { const sdf = c.vol('world
   var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
     + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
   n = n / max(length(n), 0.000001);
-  let came: f32 = (w0 - ${WALLED}.0) * wide1 - wall;
+${c.moving('world') ? `  // (a wall that moves by itself says how fast: a Pose, a Transform with keys; elsewhere how far it came)
+  let told: vec3f = ${c.vol('world', 'velocity')}(at).xyz / U.cell;
+  if (dot(told, told) > 0.0) { return vec4f(n, dot(told, n)); }
+` : ''}  let came: f32 = (w0 - ${WALLED}.0) * wide1 - wall;
   if (w0 < 50.0 || dt <= 0.0 || abs(came) < 0.0001 || abs(came) > 8.0 * wide1) { return vec4f(n, 0.0); }
   return vec4f(n, came / dt);`; }, ', at: vec3f, wall: f32, wide1: f32, w0: f32, dt: f32');
 // How open the faces of a cell are: ax0 the one towards lower x, ax1 the one towards higher x, and so on. own: the text
@@ -2018,7 +2052,17 @@ ${Array.from({ length: +c.choice('layers') - 1 }, (_, k) => { const f = 2 ** (k 
     let hill: vec3f = vec3f(${AXES.map(([x, e]) => `(${cellAt(w, `q + ${e}`)}.w - ${cellAt(w, `q - ${e}`)}.w) / h.${x}`).join(',\n      ')});
     v = v + cross(hill / max(length(hill), 0.000001), whirl.xyz) * h * ${crisp(c) ? '1.5' : '6.0'} * ${c.u('curl')} * thick * dt;
   }
-${walled(c) ? '  if (wall < -0.5 * wide1) { d = 0.0; } // no smoke in the wall\n' : ''}  let most: vec3f = size * 4.0; // four times through the box in a second
+${walled(c) && c.moving('world') ? `  // A wall that moves by itself (a Pose, a Transform with keys) takes the air beside it along as well, not only in
+  // front of it: a hand that brushes past drags the smoke.
+  if (wall < 1.5 * wide1) {
+    let told: vec3f = ${c.vol('world', 'velocity')}(at).xyz / U.cell;
+    if (dot(told, told) > 0.0) {
+      let wn: vec3f = ${wallWay(c)}(vec2f(0.0), at, wall, wide1, ${WALLED + 1}.0, dt).xyz;
+      let along: vec3f = (told - wn * dot(told, wn)) - (v - wn * dot(v, wn));
+      v = v + along * clamp(1.0 - wall / (1.5 * wide1), 0.0, 1.0) * clamp(${c.u('push')}, 0.0, 2.0) * 0.5;
+    }
+  }
+` : ''}${walled(c) ? '  if (wall < -0.5 * wide1) { d = 0.0; } // no smoke in the wall\n' : ''}  let most: vec3f = size * 4.0; // four times through the box in a second
   return vec4f(clamp(v, -most, most), min(d, 100.0));`;
   },
   // What flows out of a cell minus what flows in, over its six faces. Past the side of the box the flow goes on as it is.
@@ -2169,6 +2213,7 @@ const smoke3d = {
   return vec4f(${c.grid}_tVol(b).x);`; },
   },
   keeps: (params, row) => (row === 'heat' ? params.heat === 'on' : row === 'color' ? params.tint === 'source' : true),
+  uses: ['smoke around letters', 'a fire that lights a room'],
 };
 
 // ------------------------------------------------------------------ detail that travels with the smoke
@@ -2330,6 +2375,7 @@ ${fbm('sa', place('ma', '0.0'), 'ma')}${fbm('sb', place('mb', '0.5'), 'mb')}  le
   return vec4f(base * kept * max(1.0 + ${c.u('grain')} * (1.0 - 2.0 * n), 0.0));`;
     },
   },
+  uses: ['a coarse plume with fine wisps', 'a smooth cloud with a ragged edge'],
 };
 
 // ------------------------------------------------------------------ points that add up in a volume
@@ -2370,20 +2416,28 @@ const pointsToDensity = {
 // For Point Collide with a wire into "volume". weighs: the text of nodes.js for the weight of a node.
 export const collideVolume = (c, weighs, some, hit = null) => { // hit: the code that keeps how hard it hit (Point Collide "hits")
   const sdf = c.vol('volume'), sign = c.choice('keep') === 'inside' ? '-' : '';
+  // A shape that moves by itself (c.moving): a point bounces off it as off a wall that moves, so what it hits is pushed
+  // along, and with "carry" the points near it take its speed. Without one the kernel is as it was.
+  const moves = c.moving('volume'), carry = moves && c.has('carry');
   return `  var q: Point = ${c.pts('points')}(i);
 ${hit ? hit.start : ''}  let at: vec3f = q.pos;
   let gap: f32 = ${sign}${sdf}(at).x - ${c.u('margin')};
-${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
+${weighs(c)}${moves ? `  let wall: vec3f = ${c.vol('volume', 'velocity')}(at).xyz;
+` : ''}${carry ? `  if (q.age >= 0.0) {
+    let near: f32 = 1.0 - smoothstep(0.0, max(${c.u('reach')}, 0.001), max(gap, 0.0));
+    q.vel = mix(q.vel, wall, clamp(${c.u('carry')}, 0.0, 1.0) * near${some ? ' * w' : ''});
+  }
+` : ''}  if (gap < 0.0 && q.age >= 0.0) {
     let e: vec2f = vec2f(0.5, -0.5);
     var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
       + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
     n = ${sign}n / max(length(n), 0.000001); // points out of where it may not be
     q.pos = at - n * gap${some ? ' * w' : ''};
-    let into: f32 = dot(q.vel, n);
+    let into: f32 = dot(q.vel${moves ? ' - wall' : ''}, n);
     if (into < 0.0) {
 ${hit ? `      impact = -into${some ? ' * w' : ''};
-` : ''}      let along: vec3f = q.vel - n * into;
-      q.vel = ${some ? 'mix(q.vel, ' : ''}along * ${c.u('slide')} - n * into * ${c.u('bounce')}${some ? ', vec3f(w))' : ''};
+` : ''}      let along: vec3f = q.vel${moves ? ' - wall' : ''} - n * into;
+      q.vel = ${some ? 'mix(q.vel, ' : ''}${moves ? 'wall + ' : ''}along * ${c.u('slide')} - n * into * ${c.u('bounce')}${some ? ', vec3f(w))' : ''};
     }
   }
 ${hit ? hit.write : ''}  return q;`;

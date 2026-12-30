@@ -1054,6 +1054,90 @@ EXAMPLES.firebreath = {
   ],
 };
 
+// Where the sparks of "fireworks" are born: the irises always, the lips only while the mouth is open (k1). The other key
+// points get no size, and a Points Begin (version 2) is born only from points with a size.
+const SPARK_SPOTS = `let j = @joint;
+let eye = select(0.0, 1.0, abs(j - 468.0) < 0.5 || abs(j - 473.0) < 0.5);
+let lip = select(0.0, 1.0, abs(j - 13.0) < 0.5 || abs(j - 14.0) < 0.5);
+q.size = (eye + lip * step(0.15, k1)) * 4.0 / U.cell;
+q.col = vec4f(1.0); // (full heat: the colour a spark is born with, read by its look)`;
+// The fingertips give their sparks a lower heat: five bursts side by side ran together into one white blot, where the two
+// of the eyes stay apart. The look reads it from the colour a spark carries from its birth.
+const HAND_HEAT = `q.col = vec4f(vec3f({hand 0.45 0 1}), 1.0);`;
+// How a spark looks over its life: born white hot, it cools into its own colour (mostly gold, some lime, orange or
+// lilac), crackles as it dies (it flickers on and off, by a chance per step) and fades out. "u" is 0 at birth, 1 at death.
+// A spark lights up over its first moments ("ignite", in seconds): the thousands of a burst are born on the same spot, and
+// all at full heat they burnt the eyes out to one white blot; so they are bright once they have flown apart.
+const SPARK_LOOK = `let u = clamp(q.age / max(q.life, 0.001), 0.0, 1.0);
+let there = select(0.0, 1.0, q.size > 0.0 && q.life > 0.0); // (a row that waits for its birth stays empty)
+let pick = rnd(i, u32(q.b), 7u);
+var tint = vec3f(1.0, 0.7, 0.26);
+if (pick > 0.5) { tint = vec3f(0.867, 1.0, 0.459); }
+if (pick > 0.75) { tint = vec3f(1.0, 0.36, 0.2); }
+if (pick > 0.92) { tint = vec3f(0.74, 0.57, 0.82); }
+let c = mix(vec3f(1.0, 0.97, 0.9), tint, smoothstep(0.0, {cool 0.15 0 1}, u));
+let blink = step(0.45, rnd(i, u32(t * 30.0), 9u)) * 1.6;
+let tw = mix(1.0, blink, smoothstep(0.4, 0.75, u) * {crackle 0.8 0 1});
+let fade = 1.0 - smoothstep(0.3, 1.0, u);
+let lit = smoothstep(0.0, {ignite 0.15 0 0.5}, q.age);
+let heat = q.col.r; // (1 from the face, lower from the fingertips: HAND_HEAT)
+q.col = vec4f(c * fade * lit * heat * tw * {bright 0.9 0 6}, fade) * there;
+q.size = {size 3 0 20} * (1.0 - 0.5 * u) / U.cell * there;`;
+EXAMPLES.fireworks = {
+  title: 'Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips',
+  short: 'Fireworks', added: '2026-12-30',
+  ledger: { technique: 'trackers are the source of sparks and bursts over the camera', ground: 'photo', composition: 'full-bleed', motion: 'sparks and bursts', input: 'camera' },
+  // Two blocks of points share one source: the irises, the open mouth (Face Tracker) and the stretched fingertips (Hand
+  // Tracker). The first block is a steady stream of sparks that fall and slow down; the second is a burst: its mask is
+  // shut until an Event opens it for a tenth of a second, and then thousands of sparks leave at once, fast, all around.
+  // The Event fires when you open your mouth, when you open your hand, and every few seconds by itself (the Modulate:
+  // set its "to" to 0 for none). One Point Code gives both their look over their life, Render Points draws them as
+  // streaks, a Glow blooms them and they are added onto you, dimmed, with a flash on every burst.
+  graph: {
+    format: 2,
+    nodes: {
+      cam: { type: 'camerain', x: 40, y: 80 },
+      face: { type: 'facetracker', x: 300, y: 80, params: { points: 'key points' } },
+      hand: { type: 'handtracker', x: 300, y: 400, params: { points: 'fingertips', bent: 'lifts', size: 4 } },
+      spots: { type: 'pointcode', title: 'Spark sources on a face', x: 560, y: 80, name: 'eyes and open mouth', params: { code: SPARK_SPOTS } },
+      handheat: { type: 'pointcode', title: 'Fingertip sparks less hot', x: 560, y: 400, name: 'fingertips, a little dimmer', params: { code: HAND_HEAT } },
+      src: { type: 'pointmerge', x: 820, y: 200, name: 'where sparks are born' },
+      auto: { type: 'modulate', x: 560, y: 600, name: 'a burst every few seconds', params: { source: 'time', shape: 'loop', every: 3.5, from: 0, to: 1 } },
+      go: { type: 'event', x: 820, y: 600, name: 'mouth open, hand open, or the clock', params: { mode: 'any' } },
+      pulse: { type: 'envelope', x: 1080, y: 600, name: 'the burst', params: { attack: 0, hold: 0.08, release: 0.04, curve: 'linear' } },
+      sb: { type: 'pointsbegin', version: 2, x: 1080, y: 80, block: 'se', name: 'the stream', params: { count: 4000, points: '4096', birth: 'rate', rate: 1800, life: 1.4, variation: 0.6, speed: 420, cone: 360 } },
+      sf: { type: 'pointforce', x: 1340, y: 80, name: 'gravity and crackle', params: { fieldat: 'each', unit: '%', y: 30, noise: 'turbulent', push: 60, nscale: 6, nspeed: 1.5 } },
+      se: { type: 'pointsend', x: 1600, y: 80, params: { drag: 1.4, fade: 0 } },
+      bb: { type: 'pointsbegin', version: 2, x: 1080, y: 340, block: 'be', name: 'the burst', params: { count: 2000, points: '4096', birth: 'rate', rate: 12000, life: 1.8, variation: 0.45, speed: 1100, cone: 360, seed: 7 } },
+      bf: { type: 'pointforce', x: 1340, y: 340, name: 'gravity', params: { fieldat: 'each', unit: '%', y: 22 } },
+      be: { type: 'pointsend', x: 1600, y: 340, params: { drag: 2.2, fade: 0 } },
+      all: { type: 'pointmerge', x: 1860, y: 200, name: 'stream and burst' },
+      look: { type: 'pointcode', title: 'Firework spark look', x: 2120, y: 200, name: 'white hot, then gold, then out', params: { code: SPARK_LOOK } },
+      dots: { type: 'renderpoints', version: 2, x: 2380, y: 200, params: { shape: 'glow', blend: 'add', streaks: 'on', stretch: 0.07 } },
+      bloom: { type: 'glow', x: 2640, y: 200, params: { fieldat: 'each', radius: 90, exposure: 0.5, threshold: 0.7, falloff: 1.2, outer: HOUSE.orange } },
+      dusk: { type: 'hsv', x: 2640, y: 460, name: 'you, at night', params: { fieldat: 'each', saturation: 0.7, value: 0.42 } },
+      onyou: { type: 'blend', x: 2900, y: 200, name: 'the sparks on you', params: { mode: 'add' } },
+      o: { type: 'output', x: 3160, y: 200 },
+    },
+    wires: [w('cam', 'out', 'face', 'source'), w('cam', 'out', 'hand', 'source'), w('face', 'points', 'spots', 'points'), { ...w('face', 'mouth', 'spots', 'p:k1'), range: [0, 1.4] },
+      w('spots', 'out', 'src', 'points'), w('hand', 'points', 'handheat', 'points'), w('handheat', 'out', 'src', 'more'),
+      { ...w('face', 'mouth', 'go', 'a'), range: [0, 1.4] }, w('hand', 'open', 'go', 'b'), w('auto', 'out', 'go', 'c'), w('go', 'age', 'pulse', 'age'),
+      w('src', 'out', 'sb', 'source'), w('sb', 'out', 'sf', 'points'), w('sf', 'out', 'se', 'points'),
+      w('src', 'out', 'bb', 'source'), w('pulse', 'out', 'bb', 'mask'), w('bb', 'out', 'bf', 'points'), w('bf', 'out', 'be', 'points'),
+      w('se', 'out', 'all', 'points'), w('be', 'out', 'all', 'more'), w('all', 'out', 'look', 'points'), w('look', 'out', 'dots', 'points'),
+      w('dots', 'out', 'bloom', 'source'), w('cam', 'out', 'dusk', 'source'), { ...w('pulse', 'out', 'dusk', 'p:value'), range: [0.42, 0.75] },
+      w('dusk', 'out', 'onyou', 'a'), w('bloom', 'out', 'onyou', 'b'), w('onyou', 'out', 'o', 'source')],
+  },
+  tips: [
+    { at: 'face', text: 'Allow the camera and press Download here and on the Hand Tracker once. Sparks fly from your eyes; open your mouth for more.' },
+    { at: 'go', text: 'A burst: when you open your mouth, when you open your hand, and every few seconds by itself.' },
+    { at: 'auto', text: 'Every is the seconds between the bursts that come by themselves; set To to 0 for none.' },
+    { at: 'bb', text: 'Speed is how far a burst flies before the drag of the Points End stops it; rate times the hold of the Envelope is how many sparks.' },
+    { at: 'handheat', text: 'Hand is how bright the sparks of your fingertips are next to those of your eyes: five bursts close together add up.' },
+    { at: 'look', text: 'Cool is how soon a spark loses its white heat, crackle how much it flickers as it dies, ignite how long it takes to light up once born.' },
+  ],
+};
+
 const LAYOUT = { weight: 900, leading: 0.86, colour: [0.086, 0.086, 0.1] }; // (the three Texts of "layouts")
 EXAMPLES.layouts = {
   title: 'Point Switch: a headline that sets itself anew on every tap',

@@ -25,6 +25,7 @@ import { meshVeilText } from './meshlamps.js';
 import { FIELD_AT } from './fieldat.js';
 import { smokeRays } from './smokemap.js';
 import { pivoted, PIVOT } from './camerahand.js';
+import { LUMA } from '../core/colour.js';
 
 export const NOTHING = '1000000000.0';
 
@@ -480,6 +481,7 @@ export const surfaceNode = {
     film: (c) => `  return ${blended(c, 'film', `vec4f(${filmOf(c)})`)};`,
     relief: (c) => `  return vec4f(${reliefOf(c)});`,
   },
+  uses: ['water and solid letters under one light', 'a material of your own for a depth map'],
 };
 
 // lampsOf: the lamps of a reader, from nodes.js.
@@ -588,7 +590,8 @@ export const shadeNode = (lampsOf) => ({
     // The rays of every lamp through the smoke, for smokemap.js.
     smokeRays: (c) => { c.lib('lights'); return smokeRays(c, lampsOf(c, '0.3'), c.vol('smoke', 'density')); },
     castFind: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).find(a, cc); },
-    quiet: (c) => `  return vec4f(clamp(${c.u('denoise')}, 0.0, 1.0));` }, // "denoise", for the filter in there
+    quiet: (c) => `  return vec4f(clamp(${c.u('denoise')}, 0.0, 1.0));` }, // "denoise", for the filter in there,
+  uses: ['glass letters that mirror', 'a photo with depth, lit again'],
 });
 const reachOf = (c) => (c.has('reach') ? c.u('reach') : '(80.0 / U.cell)');
 const FAR = '100000000.0'; // in pixels: from here on there is nothing
@@ -652,7 +655,7 @@ ${cam && !own ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, 
     let gw: vec3f = ${c.vol('glow', 'velocity')}(free).xyz;
     let gfrom: vec3f = ${cam && !own ? 'inView(row0, row1, row2, vec4f(gw, 0.0))' : 'gw'};
     // how much of it comes from one side: all of it near one point, little between many
-    let gone: f32 = clamp(length(gw) / max(dot(${c.vol('glow', 'color')}(free).rgb, vec3f(0.299, 0.587, 0.114)), 0.000001), 0.0, 1.0);
+    let gone: f32 = clamp(length(gw) / max(dot(${c.vol('glow', 'color')}(free).rgb, ${LUMA}), 0.000001), 0.0, 1.0);
     let gdir: vec3f = normalize(gfrom + n * 0.000001);
     lit = lit + gl * mix(0.5, max(dot(n, gdir), 0.0), gone);
     shine = shine + gl * (glossOf(n, gdir, see, max(${rough()}, 0.3)) * gone);
@@ -1473,6 +1476,7 @@ export const depthComposite = {
   return b + a * (1.0 - clamp(b.a, 0.0, 1.0));`,
     depth: (c) => `  return vec4f(min(${c.in('depthA')}.x, ${c.in('depthB')}.x));`,
   },
+  uses: ['letters that stand in smoke', 'two sets of balls that hide each other'],
 };
 
 // The backdrop: a panorama seen through a Camera.
@@ -1494,6 +1498,7 @@ ${c.wired('row0') ? `${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.i
   let a: f32 = ${c.u('turn')} * 0.01745329;
   let w: vec3f = vec3f(d.x * cos(a) + d.z * sin(a), d.y, d.z * cos(a) - d.x * sin(a));
   return ${panoramaAt(c, 'source', 'w')};` },
+  uses: ['a sky behind a camera that turns', 'a photo of a room that water bends and mirrors'],
 };
 
 // A light studio as a panorama: what a metal or a mirror shows when it has something to mirror. No picture needed.
@@ -1544,4 +1549,5 @@ export const studioLightNode = {
   let tint: vec3f = vec3f(1.0 + ${c.u('warmth')} * 0.25, 1.0, 1.0 - ${c.u('warmth')} * 0.25) * ${c.u('intensity')};
 ${STUDIO[c.choice('kind')] || STUDIO['soft box']}`,
   },
+  uses: ['gold or steel that mirrors a soft box', 'a glass ball with strips of light in it'],
 };

@@ -129,4 +129,5 @@ export const volumeRepeat = {
     look: row('look'), density: row('density'), heat: row('heat'), own: row('own'), ownb: row('ownb'), frame: row('frame'), velocity: row('velocity'), layer: row('layer'),
     id: (c) => (c.wired('volume') ? `${walk(c)}  return vec4f(f32(bh & 65535u));` : '  return vec4f(0.0);'),
   },
+  uses: ['a wall of the same letter, each a little different', 'petals round a middle that melt into one flower'],
 };

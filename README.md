@@ -31,6 +31,7 @@ The panel at the bottom right shows fps and backend, and switches feature, quali
 ## How it works
 
 ```html
+<html data-live-feature="flow">
 <nav data-live="source">…</nav>
 <h1 data-live="obstacle">Light that flows around your words</h1>
 <a data-live="target">See the lamp</a>
@@ -42,6 +43,8 @@ The panel at the bottom right shows fps and backend, and switches feature, quali
 - `obstacle`: they flow around this. With large text, around the letters themselves.
 - `target`: they flow towards this.
 - `light`: this element lights them.
+
+The page names what runs: one of the three built-in features (`data-live-feature`: flow, smoke or spread), or a graph made in the studio (`data-live-src="hero.live.json"`). A page that names neither shows nothing and says so in the console.
 
 The maths is written once, in WGSL. WebGPU uses it directly. For devices without WebGPU, a small converter turns the same text into GLSL and runs it on WebGL2, with the same image. If that fails too, the page simply keeps working. With reduced motion it becomes a still image that follows the layout.
 

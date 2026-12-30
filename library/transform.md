@@ -20,9 +20,12 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 - z = 0 (-400 to 400): a volume or points: move towards you (above 0) or away, in % of the canvas height
 - spin = 0 (-180 to 180): a volume or points: turn around the upright axis, in degrees
 - tilt = 0 (-180 to 180): a volume or points: tilt forwards or backwards, in degrees
+- motion = "keys" (one of keys | always): a volume: how a Point Collide, a Point Force, a Smoke 3D or a Fluid 3D knows how fast this Transform moves it, so a wall that moves pushes and drags what it meets. "keys": only while keys on its sliders move it. "always": also while you drag it by hand or a wire drives it (a Drive, an Oscillator, a Pointer): from where it was one step ago
 - around = "canvas" (one of canvas | all | each shape): curves: the middle they turn and scale around: that of the canvas, of everything together, or each shape its own
 - edges = "hold" (one of hold | wrap | seamless): what comes in where the input is moved away: "hold" repeats its edge, "wrap" brings in what went out at the other side, so a pattern that tiles is moved and turned without a seam (Safe Transform). "seamless" also hides the seams of a picture that does not tile, by fading it into itself half a canvas further on (Make It Tile): a texture of your own that repeats
 - seam = 0.2 (0.02 to 0.5) [takes no wire] [only when edges is seamless]: "seamless": how wide the fade along each seam is, as a part of the canvas: wider hides more, and blurs more of the picture into itself
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"motion":"always"}
 
 ## Used in
 - recipe "Type around a cylinder"

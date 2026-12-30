@@ -28,6 +28,7 @@ const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 // patch), done(id): the drag is over, view(id): the camera a node in space is seen through ({ cam } its numbers or null,
 // { lost } a wire moves it, { flat } no depth at all), spots(): the other things in space, select(id), pointPicked(): another
 // point of a Draw is in the hand (the panel shows what it is) }.
+import { typing as isTyping } from './menu.js'; // (typing below is the number being typed)
 import { STRETCH, familyOf, onFont, setSize } from '../runtime/src/graph/textfit.js';
 import { anchorIn, dragEdge, middleIn, pinOf, screen, within } from '../runtime/src/graph/layout.js';
 import { shownComp } from '../runtime/src/graph/project.js';
@@ -1651,7 +1652,7 @@ export function createGizmos(host, api) {
   // answers J itself.)
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() !== 'j' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !api.visible() || api.shaping?.()) return;
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (isTyping(e.target)) return;
     const n = api.node();
     if (!n || n.def.gizmo?.kind !== 'space' || !KINDS.space.turnable(n)) return;
     rotating = !rotating; draw();

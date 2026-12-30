@@ -1,6 +1,6 @@
 # Showcase
 
-153 whole demos made in bbops live. Open one in the studio to take it apart.
+155 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -75,14 +75,15 @@
 - [A slit-scan in space: a block of moments, cut at a slant](https://bbops.live/library/example-timeblock.md): An example: 10 nodes.
 - [A moving dot as a sculpture of its way through time](https://bbops.live/library/example-timesculpture.md): An example: 8 nodes.
 - [Face Tracker: fire from your eyes, and from your mouth when you open it](https://bbops.live/library/example-firebreath.md): An example: 11 nodes.
+- [Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips](https://bbops.live/library/example-fireworks.md): An example: 21 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
 - [Director: hover and click the button, it opens and springs back (a small state machine)](https://bbops.live/library/example-springbutton.md): An example: 10 nodes.
 - [Cumulative Drives: three shapes that turn on round after round, eased, in jumps and drifting](https://bbops.live/library/example-tick.md): An example: 10 nodes.
 - [A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score](https://bbops.live/library/example-hop.md): An example: 30 nodes.
 - [A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays](https://bbops.live/library/example-paintwall.md): An example: 24 nodes.
-- [A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops](https://bbops.live/library/example-sparks.md): An example: 28 nodes.
-- [A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit](https://bbops.live/library/example-dodge.md): An example: 38 nodes.
+- [A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops](https://bbops.live/library/example-sparks.md): An example: 31 nodes.
+- [A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit](https://bbops.live/library/example-dodge.md): An example: 42 nodes.
 - [Points: a soft shadow on the floor under them](https://bbops.live/library/example-floorshadow.md): An example: 8 nodes.
 - [A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them](https://bbops.live/library/example-chips.md): An example: 11 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
@@ -121,6 +122,7 @@
 - [Marbles: seven hundred balls of glass on the points of a Scatter, each one exact](https://bbops.live/library/example-marbles.md): An example: 8 nodes.
 - [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
 - [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
+- [Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along](https://bbops.live/library/example-sweep3d.md): An example: 16 nodes.
 - [Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink](https://bbops.live/library/example-pour.md): An example: 13 nodes.
 - [Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender](https://bbops.live/library/example-marbledpour.md): An example: 8 nodes.
 - [Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender](https://bbops.live/library/example-pouredphoto.md): An example: 6 nodes.

@@ -112,4 +112,5 @@ export const volumeDistance = {
   return vec4f(mix(mix(x00, x10, t.y), mix(x01, x11, t.y), t.z) + length(p - b));`;
     },
   },
+  uses: ['smoke of a block that becomes a solid you can light', 'a shape after a noise on its distance, with soft shadows that are right again'],
 };

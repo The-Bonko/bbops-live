@@ -151,4 +151,5 @@ export const volumeCode = {
     own: (c) => `${turnedTo(c)}  return vec4f(q, 1.0);`,
     frame: (c) => `${turnedTo(c)}  return vec4f(q, 1.0);`,
   },
+  uses: ['a shape that is in no list: a mushroom, a cloud, a little figure', 'a shape an agent writes for you from a description'],
 };

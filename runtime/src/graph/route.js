@@ -47,7 +47,7 @@ export const routeNode = (unreached) => ({
     gap: { v: 6, min: 1, max: 60, px: true, help: 'the distance between two points, in pixels' },
     points: { v: '256', choice: ['64', '128', '256', '512', '1024'], help: 'the most points a route can have. A route that is longer than this many times "gap" stops on the way' },
     smooth: { v: 0, min: 0, max: 1, help: 'rounds the corners; a lot of it cuts them off' },
-    size: { tab: 'Point', v: 2, min: 0, max: 100, px: true, help: 'radius of a point, in pixels' },
+    size: { tab: 'Point', v: 2, min: 0, max: 100, px: true, help: 'radius of a point, in pixels', soft: [0.5, 20] },
     paint: { tab: 'Point', v: 'one colour', choice: ['one colour', 'of the start'], help: 'the colour of a point: your own, or that of the start of its route' },
     colour: { show: { paint: ['one colour'] }, tab: 'Point', v: [1.0, 1.0, 1.0], help: 'the colour of every point' },
     n: { v: 0, hidden: true }, // how many starts come in, filled in by the runtime
@@ -67,6 +67,7 @@ export const routeNode = (unreached) => ({
     },
   },
   out: { out: show },
+  uses: ['lines of light from dots to a button', 'the way through a floor plan'],
 });
 
 function begin(c, unreached) {

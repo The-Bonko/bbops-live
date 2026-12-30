@@ -7,6 +7,7 @@
 // Made for the agents of the comparisons (plan/agents-as-a-second-audience-21-dec-2026.md): every one of them built this
 // out of a Channel Split, a Transform, a Blur and a Math, and a shadow under a lifted letter stayed where it was.
 
+import { paramOf } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
@@ -35,7 +36,7 @@ export const DROPSHADOW = {
   inside: 'made',
 };
 
-const word = (params, k) => { const p = DROPSHADOW.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
+const word = (params, k) => paramOf(DROPSHADOW, params, k);
 const f = (v) => (+v).toFixed(4);
 // Where the shadow at p comes from: the thing at p minus the offset, further for what stands higher. k1 and k2 are the
 // offset in pixels, "lift" how much further at height 1. The height is read where the thing on the ground would be.

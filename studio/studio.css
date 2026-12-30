@@ -284,6 +284,8 @@ textarea.nedit { position: absolute; inset: 0; width: 100%; height: 100%; paddin
 .filebar .go { color: var(--accent); border-color: var(--accent); }
 .keepbar { top: 104px; flex-wrap: wrap; justify-content: center; }
 .keepbar button.on { opacity: .55; }
+/* An earlier version of this work has more comps: a quiet dot on More and on its Versions item, nothing more. */
+.keptmore::after { content: '●'; margin-left: 5px; color: var(--accent); font-size: 8px; vertical-align: 2px; }
 .assetbar { top: 146px; }
 .keepbar[hidden] + .assetbar { top: 104px; }
 rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); stroke-width: 1; stroke-dasharray: 6 4; pointer-events: none; }
@@ -609,6 +611,11 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .modelspace .mpart { fill: none; stroke: rgba(221, 255, 117, 0.55); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .modelspace .mpart.lit { stroke: rgba(221, 255, 117, 0.8); stroke-width: 1.5; filter: drop-shadow(0 0 3px rgba(221, 255, 117, 0.7)); } /* the part under the mouse: a soft rim (WOMP) */
 .modelspace .mpart.lit.chosen { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 4px var(--accent)); } /* … brighter when it is the selected one */
+.modelspace .mpart.agentlit { stroke: var(--accent); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--accent)); } /* what the last step of an agent changed, for a moment */
+.modelbar .agentmark { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 0 8px; font-size: 11px; color: var(--dim); border-left: 1px solid var(--line); }
+.modelbar .agentmark i { width: 7px; height: 7px; border-radius: 50%; background: #b9a3ff; opacity: 0.5; }
+.modelbar .agentmark.now i { opacity: 1; box-shadow: 0 0 6px #b9a3ff; }
+.modelbar .agentmark[hidden] { display: none; }
 .modelspace .mbox { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 .modelspace .mcorner { fill: #fff; stroke: #14161b; stroke-width: 1; cursor: nwse-resize; pointer-events: all; }
 .modelspace .mcorner:hover, .modelspace .mcorner.on { fill: var(--accent); }
@@ -646,6 +653,10 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmos .modeltakes .chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 2px 0 7px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 22%, transparent); cursor: default; user-select: none; }
 .gizmos .modeltakes .chip button { border: none; padding: 0 4px; }
 .gizmos .modeltakes button.add { border-style: dashed; }
+.gizmos .modeltakes .takeshead { display: flex; align-items: center; gap: 6px; }
+.gizmos .modeltakes .takeshead b { margin-right: auto; }
+.gizmos .modeltakes button.rec.on { color: #ff6b5c; border-color: #ff6b5c; }
+.gizmos .modeltakes button.hold.lime { color: var(--accent); } .gizmos .modeltakes button.hold.red { color: #ff6b5c; }
 .gizmos .modeltakes label { display: flex; align-items: center; gap: 3px; } .gizmos .modeltakes input[type=range] { width: 60px; }
 .gizmos .modelbar button.draw { padding: 3px 6px; } .gizmos .modelbar button.draw[hidden] { display: none; }
 .gizmos .modelbar button.draw svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -673,6 +684,13 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmos .modelbar .cooking[hidden] { display: none; }
 .gizmos .modellook { position: absolute; z-index: 8; transform: translateX(-100%); min-width: 230px; max-width: 320px; padding: 8px 10px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; display: grid; gap: 4px; }
 .gizmos .modellook[hidden] { display: none; }
+/* The line under the bar of the workspace: what a mode is for (the first time), how pins work in Move. */
+.gizmos .modelhint { position: absolute; z-index: 8; transform: translateX(-50%); padding: 3px 10px; border-radius: 9px; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); color: var(--label); font-size: 12px; text-align: center; pointer-events: none; }
+.gizmos .modelhint[hidden] { display: none; }
+.gizmos .modeltip { position: absolute; z-index: 8; transform: translate(-100%, -100%); padding: 2px 8px; border-radius: 7px; background: var(--glass); border: 1px solid var(--line); color: var(--label); font-size: 11px; pointer-events: none; white-space: nowrap; }
+.gizmos .modeltip[hidden] { display: none; }
+.gizmos .modelbar .brushnow { padding: 0 6px; color: var(--label); font-variant-numeric: tabular-nums; white-space: nowrap; } .gizmos .modelbar .brushnow[hidden] { display: none; }
+.gizmos .mbrush.paint.inner { stroke-dasharray: 3 3; opacity: 0.6; }
 .gizmos .modelpic { position: absolute; z-index: 8; transform: translateX(-100%); width: 220px; padding: 8px 10px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; display: grid; gap: 5px; }
 .gizmos .modelpic[hidden] { display: none; }
 .gizmos .modelpic > b { color: var(--dim); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -693,6 +711,18 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .modelstrip .step:hover { color: var(--text); }
 .modelstrip .step.part { font-weight: 500; background: none; border-style: dashed; border-color: var(--line); }
 .modelstrip .step.part i { font-style: normal; color: var(--dim); }
+/* (a step an agent made: lilac, the colour of an agent beside the lime of the hand; Ctrl+Z takes it back) */
+/* (variants from an agent: small pictures above the strip, modelvariants.js) */
+.modelvariants { position: absolute; z-index: 4; left: 10px; bottom: 54px; max-width: calc(100% - 20px); display: flex; align-items: flex-end; gap: 6px; padding: 5px 6px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid #b9a3ff55; border-radius: 9px; overflow-x: auto; }
+.modelvariants > b { align-self: center; font-size: 11px; color: var(--dim); font-weight: 600; writing-mode: horizontal-tb; }
+.modelvariants .variant { display: flex; flex-direction: column; gap: 3px; padding: 3px; border-radius: 6px; border: 1px solid var(--line); background: var(--field); color: var(--label); font-size: 11px; cursor: pointer; }
+.modelvariants .variant:hover { border-color: #b9a3ff; color: var(--text); }
+.modelvariants .variant img { width: 120px; height: 68px; object-fit: cover; border-radius: 4px; background: #0003; }
+.modelvariants .variant.waiting img { opacity: 0.4; }
+.modelvariants .variant.wrong { opacity: 0.5; }
+.modelvariants .variantsoff { align-self: flex-start; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 14px; }
+body.suite[data-modelmode="move"] .modelvariants { bottom: 10px; }
+.modelstrip .step.agent { outline: 1.5px solid #b9a3ff; outline-offset: 1px; }
 .modelstrip .step.more { font-weight: 500; background: none; color: var(--dim); }
 .modelstrip .step small { color: var(--dim); font-size: 10px; font-weight: 500; }
 .modelstrip .step.shown { color: var(--accent); border-color: var(--accent); }
@@ -1849,3 +1879,50 @@ button.wall-tag:hover { opacity: 1; color: var(--accent); }
 /* A Comp node with a value of its own for a knob of its comp (edit.js differsFromComp) */
 .param.ownvalue > label { color: var(--state); }
 .param .tocomp { font-size: 10px; padding: 0 4px; margin-left: 4px; }
+
+/* The suite of a Model (modelspace.js, B on bbops.live, 30 Dec): inside a Model the studio steps away. The library, the
+   bar of the graph, the path, the knobs of the graph, the renders and the variants go; the nodes are hidden (the button
+   Nodes brings them back at a fifth); the parameter panel is narrow (Parameters: the wide one); the timeline is there
+   only in Move, where the loops play. Esc, or Done, goes out of the Model and everything comes back. */
+body.suite #context, body.suite .gbar, body.suite #g-path, body.suite #gorg, body.suite #renders, body.suite #evolve, body.suite #scene2, body.suite #split { display: none !important; }
+body.suite:not(.suite-nodes) #graph .nodes, body.suite:not(.suite-nodes) #graph .wires, body.suite:not(.suite-nodes) #graph .frames, body.suite:not(.suite-nodes) #graph .notes { visibility: hidden; }
+body.suite #timeline { display: none !important; } /* (Move has the timeline of the Model: modelspace.js drawTakes) */
+body.suite[data-modelmode="move"] #g-model { display: none !important; } /* (in Move the timeline of the Model takes the place of the strip of steps) */
+body.suite:not(.suite-full) #nodefloat, body.suite:not(.suite-full) #pinfloat, body.suite:not(.suite-full) .floatedge { display: none !important; }
+body.suite.suite-nodes #graph .nodes, body.suite.suite-nodes #graph .wires { opacity: 0.55; }
+/* The rail of the tools of a mode (left), the selected part (right), the way back (top left). */
+.gizmos .modelrail { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px; max-height: 70%; overflow-y: auto; pointer-events: auto;
+  background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: var(--r-control); }
+.gizmos .modelrail[hidden], .gizmos .modelpart[hidden], .gizmos .modelback[hidden] { display: none; }
+.gizmos .modelrail .swatches { display: grid; grid-template-columns: repeat(5, 18px); gap: 3px; }
+.gizmos .modelrail button { justify-content: flex-start; }
+.gizmos .modelrail .brushnow { padding: 2px 4px; color: var(--label); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; } .gizmos .modelrail .brushnow[hidden] { display: none; }
+.gizmos .modelpart { position: absolute; z-index: 8; transform: translateX(-100%); display: flex; flex-direction: column; gap: 4px; min-width: 180px; max-width: 240px; padding: 8px 10px; pointer-events: auto;
+  background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: var(--r-control); }
+.gizmos .modelpart small { color: var(--label); }
+.gizmos .modelpart .mats { display: flex; flex-wrap: wrap; gap: 3px; }
+.gizmos .modelpart button.suite { align-self: flex-start; background: none; border: 1px solid var(--line); border-radius: 5px; color: var(--label); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
+.gizmos .modelpart button.suite.on { color: var(--accent); }
+.gizmos .modelback { position: absolute; z-index: 8; display: flex; align-items: center; gap: 6px; padding: 3px 8px; pointer-events: auto; cursor: pointer; color: var(--text); font: inherit;
+  background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: var(--r-control); }
+.gizmos .modelback kbd { font-size: 10px; color: var(--label); }
+/* the tools that left the bar for the rail and the part card: as they looked there */
+.gizmos .modelrail button, .gizmos .modelpart button { display: flex; align-items: center; gap: 5px; background: none; border: 0; color: var(--label); font: inherit; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
+.gizmos .modelrail button:hover:not(:disabled), .gizmos .modelpart button:hover:not(:disabled) { background: var(--on); color: var(--text); }
+.gizmos .modelrail button.on, .gizmos .modelpart button.on { background: var(--on); color: var(--accent); }
+.gizmos .modelrail button:disabled, .gizmos .modelpart button:disabled { opacity: 0.45; cursor: default; }
+.gizmos .modelrail button.swatch, .gizmos .modelpart button.swatch { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line); }
+.gizmos .modelrail button.swatch.on, .gizmos .modelpart button.swatch.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gizmos .modelrail .mats, .gizmos .modelpart .mats { display: flex; gap: 2px; padding-left: 4px; margin-left: 2px; border-left: 1px solid var(--line); }
+.gizmos .modelrail button.draw, .gizmos .modelpart button.draw { padding: 3px 6px; }
+.gizmos .modelrail button.draw[hidden], .gizmos .modelpart button.draw[hidden] { display: none; }
+.gizmos .modelrail button.draw svg, .gizmos .modelpart button.draw svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.gizmos .modelrail button.kind, .gizmos .modelpart button.kind { padding: 3px 6px; font-size: 11px; }
+.gizmos .modelrail button.kind kbd, .gizmos .modelpart button.kind kbd { opacity: 0.6; }
+.gizmos .modelrail [hidden], .gizmos .modelpart [hidden] { display: none !important; }
+.gizmos .modeltakes .pinrow { max-width: none; }
+.gizmos .modeltakes .pinrow .lane { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; padding-left: 12px; }
+.gizmos .modeltakes .pinrow .lane small { color: var(--label); }
+.gizmos .modeltakes .loopbar { flex: 1; min-width: 120px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
+.gizmos .modeltakes .loopbar .takeline { display: block; height: 20px; background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 4px; }
+.gizmos .modeltakes .takeshead small { color: var(--label); margin-right: auto; }

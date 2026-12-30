@@ -24,7 +24,7 @@
 // What goes by the clock is drawn ahead, over the whole timeline; what only the page knows, as far as it has happened.
 // The number at the right is the one at the playhead. The numbers of a slider stay in the parameter panel.
 
-import { onMenu } from './menu.js';
+import { onMenu, typing } from './menu.js';
 import { ORDERS, channelName, channelsOf, intoSlider, turns } from '../runtime/src/graph/conductor.js';
 import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { driveId, driveOf, everyOf, isMuted, setMute, shapeOf } from '../runtime/src/graph/modulate.js';
@@ -453,7 +453,7 @@ export function createMotion(io) {
   });
   // S over a row, wherever the focus is.
   addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() !== 's' || e.ctrlKey || e.metaKey || e.altKey || !on() || box.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (e.key.toLowerCase() !== 's' || e.ctrlKey || e.metaKey || e.altKey || !on() || box.hidden || typing(e.target)) return;
     if (!document.elementFromPoint(...mouse)?.closest('#t-motion .tscroll')) return;
     const r = under({ clientY: mouse[1] }); if (!r || r.wire || r.under) return;
     e.preventDefault(); e.stopPropagation(); alonely(r, e);

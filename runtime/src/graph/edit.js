@@ -192,14 +192,29 @@ export function moveStep(at, id, to) {
 // and blend. Gives { id, of, input } or null.
 export function addPart(at, node, how = {}) {
   if (at.locked || at.owner?.kind !== 'model') return null;
-  return addModelPart(at.g, (n) => defOf(n, at.library), node, { ...how, newId });
+  const { wiresFrom, ...rest } = how, got = addModelPart(at.g, (n) => defOf(n, at.library), node, { ...rest, newId });
+  // (a copy of a part: what feeds the sliders of that part feeds those of the copy, so it looks as the part does)
+  if (got && wiresFrom) for (const w of at.g.wires.filter((x) => x.to[0] === wiresFrom && x.to[1].startsWith(PORT))) at.g.wires.push({ ...structuredClone(w), to: [got.id, w.to[1]] });
+  return got;
 }
 // A Model made before it was in cm: every number inside it into cm of its own (modelcm.js), as it stands on a canvas of W
 // by H now, so it stays where it is there and is the same shape on any other. Gives whether anything changed.
 export function modelInCm(at, id, W, H) {
   const n = at.g.nodes[id];
   if (at.locked || n?.type !== 'subnet' || n.kind !== 'model' || n.space === 'cm' || !(W > 0 && H > 0)) return false;
-  at.g.nodes[id] = modelToCm(n, at.library, W, H);
+  const renamed = {};
+  at.g.nodes[id] = modelToCm(n, at.library, W, H, renamed);
+  // (a knob of its own named as a place knob has another name now: the wires into it follow)
+  for (const w of at.g.wires || []) if (w.to[0] === id && w.to[1].startsWith(PORT) && renamed[w.to[1].slice(PORT.length)]) w.to = [id, PORT + renamed[w.to[1].slice(PORT.length)]];
+  return true;
+}
+// A Model in cm whose place follows its knobs at every step (on), so what it hits knows how fast it is dragged or a wire
+// drives it, or one whose place is fixed numbers, as a Model made before 30 Dec has (off): modelcm.js. A new Model follows.
+export function modelFollows(at, id, on = true) {
+  const n = at.g.nodes[id];
+  if (at.locked || n?.type !== 'subnet' || n.kind !== 'model' || n.space !== 'cm' || (n.motion === 'always') === !!on) return false;
+  const m = { ...n }; if (on) m.motion = 'always'; else delete m.motion;
+  at.g.nodes[id] = m;
   return true;
 }
 // The Sculpt of the Model shown (the clay of its Klei mode): the one there, or a new one at the end of its trunk.
@@ -421,7 +436,11 @@ export function feed(at, id, picked) {
 // studio it is a wish for that node: "whyBy": "person" says so, and an agent reads such a sentence as an instruction
 // (AGENTS.md). Written by an agent it is a note of what it made. Empty takes it away. Says whether anything changed.
 export const WHY_MOST = 300;
-export const plainWhy = (text) => String(text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, WHY_MOST);
+const plainText = (text) => String(text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const plainWhy = (text) => plainText(text).slice(0, WHY_MOST);
+// How many characters of a sentence plainWhy leaves out (0: none), so whoever writes one can say so (Codex, 30 Dec: notes
+// of 4,000 characters in a why kept their first 300 without a word).
+export const whyCut = (text) => Math.max(0, plainText(text).length - WHY_MOST);
 export function setWhy(at, id, text, by = null) {
   const n = at.g.nodes[id], v = plainWhy(text);
   if (!n || at.locked) return false;
@@ -524,7 +543,6 @@ export function writeScreen(t, screen, v) {
   }
   ((node.screens ||= {})[screen] ||= {})[param] = v;
 }
-export const writeTall = (t, v) => writeScreen(t, 'tall', v);
 // Put a node on one of its presets (presets.js), by name; null is its defaults. It writes the sliders once, as setParam does.
 export function applyPreset(at, id, name) {
   const d = def(at, id), preset = name === null ? null : d?.presets?.find((s) => s.name === name);
@@ -744,6 +762,12 @@ export function linkParams(at, from, to) {
   if (!portable(p) || !portable(q)) return null;
   const fed = g.wires.find((w) => w.to[0] === a && w.to[1] === PORT + k && !w.add);
   if (fed && fed.from[0] === b) return null;
+  // (what feeds the first one may itself be fed by the second: a wire from it into the second would be a loop)
+  if (fed) {
+    const up = new Set([fed.from[0]]);
+    for (let grew = true; grew;) { grew = false; for (const w of g.wires) if (up.has(w.to[0]) && !up.has(w.from[0])) { up.add(w.from[0]); grew = true; } }
+    if (up.has(b)) return null;
+  }
   let source = fed?.from, made = null;
   if (!source) {
     made = addNode(at, 'value', n.x - (NODE_WIDE + ROOM), n.y, { value: n.params?.[k] ?? p.v });
@@ -756,6 +780,7 @@ export function linkParams(at, from, to) {
   if (!m.ports?.includes(j)) togglePort(at, b, j);
   if (!connect(at, source, [b, PORT + j])) return null;
   if (fed?.range) g.wires[g.wires.length - 1].range = [...fed.range];
+  if (fed?.delay) g.wires[g.wires.length - 1].delay = fed.delay; // (one number, at the same moment in both)
   return { value: made };
 }
 // A free place in front of a node, for what is going to feed it.

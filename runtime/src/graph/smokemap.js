@@ -23,6 +23,10 @@
 
 import { boxOf } from './box.js';
 
+// Kernel text: the way l of a cell u (-1 to 1) of a map of an octahedron, before it is normalized; at is the indent of the
+// lines. (The maps of a lamp in fog and smoke: fogmap.js, smokemap.js.)
+export const octLift = (at) => `${at}var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));\n${at}if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }\n`;
+
 export const SMOKE_MAP = 512;
 export const SMOKE_LAMPS = 4;
 const FIND = 8; // the rays that look where the smoke is: one in FIND by FIND cells of the map
@@ -72,9 +76,7 @@ ${smokeBox(c)}${FRAME}  let u: vec2f = (vec2f(p.x - f32(tile) * ${SMOKE_MAP}.0, 
   if (sun) { o = eye + (a * u.x + b * u.y) * fit.x; }
   else {
     // (back from the octahedron: the way this cell looks)
-    var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-    if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-    l = normalize(l);
+${octLift('    ')}    l = normalize(l);
     d = a * l.x + b * l.y + w * l.z;
   }
   let way: vec3f = d + vec3f(0.00000137);
@@ -160,27 +162,19 @@ export function smokeMapLens(c, walk) {
   let most: f32 = 1.0 - 0.5 * wide * wide;
     {
       let u: vec2f = (box.xy + (cell + vec2f(0.5, 0.5)) / ${SMOKE_MAP}.0 * (box.zw - box.xy)) / ${SMOKE_MAP}.0 * 2.0 - 1.0;
-      var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-      if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.x = 0.0; }
+${octLift('      ')}      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.x = 0.0; }
     }
     {
       let u: vec2f = (box.xy + (cell + vec2f(1.5, 0.5)) / ${SMOKE_MAP}.0 * (box.zw - box.xy)) / ${SMOKE_MAP}.0 * 2.0 - 1.0;
-      var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-      if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.y = 0.0; }
+${octLift('      ')}      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.y = 0.0; }
     }
     {
       let u: vec2f = (box.xy + (cell + vec2f(0.5, 1.5)) / ${SMOKE_MAP}.0 * (box.zw - box.xy)) / ${SMOKE_MAP}.0 * 2.0 - 1.0;
-      var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-      if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.z = 0.0; }
+${octLift('      ')}      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.z = 0.0; }
     }
     {
       let u: vec2f = (box.xy + (cell + vec2f(1.5, 1.5)) / ${SMOKE_MAP}.0 * (box.zw - box.xy)) / ${SMOKE_MAP}.0 * 2.0 - 1.0;
-      var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-      if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.w = 0.0; }
+${octLift('      ')}      if (dot(normalize(a * l.x + b * l.y + w * l.z), way) < most) { wt.w = 0.0; }
     }
   let all: f32 = wt.x + wt.y + wt.z + wt.w;
   if (all > 0.0) { return wt / all; }

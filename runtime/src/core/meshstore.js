@@ -6,15 +6,12 @@
 // file changes. (The files beside a .gltf are not in the fingerprint: change one of those and give it another name.)
 // A volume that was not used for the longest time goes first when there are too many.
 
+import { openDB } from './idb.js';
 const MB = 1 << 20;
 export const LIMITS = { disk: 1536 * MB, one: 512 * MB }; // (a test makes them smaller)
 const VERSION = 1; // raise it when meshvolume.js makes other volumes of the same model
 
-const OPEN = () => new Promise((done, fail) => {
-  const r = indexedDB.open('bbops-live-meshes', 1);
-  r.onupgradeneeded = () => { r.result.createObjectStore('volumes'); r.result.createObjectStore('about'); };
-  r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
-});
+const OPEN = () => openDB('bbops-live-meshes', ['volumes', 'about']);
 let opened = null;
 const base = () => (opened ||= OPEN().then((db) => { db.onclose = db.onversionchange = () => { db.close(); opened = null; }; return db; }, (e) => { opened = null; throw e; }));
 const ended = (t) => new Promise((done, fail) => { t.oncomplete = () => done(); t.onerror = t.onabort = () => fail(t.error || new Error('the storage of this browser is full')); });

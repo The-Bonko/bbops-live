@@ -4,11 +4,11 @@
 // Together on "sheet" with two sides keeps the skin as large as it is and presses it outwards; the folds along the seam come
 // from that by themselves. A Point Target brings every piece back to its place, a hand can take hold of it.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 import { PORT } from './types.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 const FINE = { coarse: [128, 72], normal: [224, 126], fine: [320, 180] }; // points of one side, over all of the canvas
 const FINISH = { foil: { metal: 1, gloss: 1, rough: 0.18 }, rubber: { metal: 0, gloss: 0.6, rough: 0.25 }, matt: { metal: 0, gloss: 0.08, rough: 0.8 } };
 const LIT = 'Light', MOVE = 'Moving';

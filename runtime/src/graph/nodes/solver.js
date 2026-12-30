@@ -76,6 +76,7 @@ export const SOLVER = {
   let g: vec2f = vec2f(x0 - x1, y0 - y1);
   return vec4f(g / max(length(g), 0.0001), 0.0, 0.0);`,
     },
+    uses: ['a wave that runs around obstacles', 'the shortest way to an exit on a map'],
   },
   // A block: the one place with memory that you build yourself. Begin gives
   // what End wrote one step ago, End keeps what comes in. What is wired between
@@ -128,7 +129,7 @@ export const SOLVER = {
     types: { out: { from: 'source' } },
     mask: true,
     params: {
-      mode: { v: 'brightest', choice: ['brightest', 'add'] },
+      mode: { v: 'brightest', choice: ['brightest', 'add'], help: '"brightest" keeps the brighter of what it holds and what comes in, "add" sums them' },
       grid: { v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine it remembers: "fine" is twice as fine as the grid of the canvas (four times the work), "half" is coarser and cheaper' },
       fade: { v: 2, min: 0.05, max: 20, help: 'seconds before it has faded' },
       gain: { show: { mode: ['add'] }, v: 1, min: 0, max: 10, help: 'how much of the input is added per second (mode "add")' },
@@ -144,6 +145,7 @@ export const SOLVER = {
   return ${c.choice('mode') === 'add' ? `prev * keep + now * U.dt * ${c.u('gain')}` : 'max(prev * keep, now)'};`,
     },
     out: { out: (c) => readKept(c, { fine: 0.5, half: 2 }) },
+    uses: ['a long exposure of a moving light', 'an area that stays lit where the pointer was'],
   },
   // What makes a flow behave as a fluid: the pressure that undoes every place where the flow piles up or runs dry.
   // Jacobi rounds that carry on from the last step, as in features/smoke.js; here the flow lives in the middle of a cell.
@@ -215,6 +217,7 @@ export const SOLVER = {
   return vec4f(v * U.cell, 0.0, 0.0);`,
       pressure: (c) => `  return vec4f(${c.grid}At(p).x);`,
     },
+    uses: ['swirls that close in on themselves', 'a flow drawn by hand that gets around obstacles'],
   },
   // Smoke as one node: a block that holds the flow, with Pressure at its end, and two Trails that drift along it.
   // The numbers are those of features/smoke.js.
@@ -265,6 +268,7 @@ export const SOLVER = {
         ['cover.out', 'out.smoke'], ['warm.out', 'out.heat'], ['end.out', 'out.flow'],
       ].map(([from, to]) => ({ from: from.split('.'), to: to.split('.') })),
     },
+    uses: ['smoke from letters', 'ink in water behind the pointer'],
   },
   timefilter: {
     group: 'Simulate', title: 'Time Filter', also: ['Spring', 'Overshoot', 'Bounce', 'Change', 'Difference', 'Motion detect', 'Time Blend', 'Lag', 'Smooth in time', 'Temporal', 'Peak hold', 'Attack Release', 'Freeze', 'Hold', 'Follow', 'Smooth', 'Ease', 'Easing', 'Smooth damp', 'Glide', 'Filter'],
@@ -318,5 +322,6 @@ export const SOLVER = {
   return select(prev + (now - prev) * k, prev, ${c.in('hold')}.x > 0.5);`),
     },
     out: { out: (c) => (c.choice('as') === 'change' ? (c.read(`${c.grid}_d`), `  return ${c.grid}_dAt(p);`) : readKept(c, { fine: 0.5, half: 2 })) },
+    uses: ['a flickering camera made calm', 'a mask that comes up fast and goes slowly', 'a light or a dent that shoots past where it should be and wobbles back', 'only what moves in a film, as a mask'],
   },
 };

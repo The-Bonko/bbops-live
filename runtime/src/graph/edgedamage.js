@@ -11,10 +11,11 @@
 // It is still one sum of distances in the kernel, as the node was: flatten() folds the recipe away before anything is
 // built. Old graphs keep the node Volume Damage, which is hidden now and draws what it drew.
 
+import { paramOf } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '' };
-const word = (params, k) => { const p = EDGEDAMAGE.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
+const word = (params, k) => paramOf(EDGEDAMAGE, params, k);
 // How far the measured edges go from "counts not at all" to "counts whole", once Remapped: the cut fades in over that.
 const SOFT = 2;
 

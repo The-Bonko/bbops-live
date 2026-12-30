@@ -10,12 +10,13 @@
 //
 // So the numbers are one step late, always the same places and so the same to the last bit at every run, on both
 // backends. A mask in "mask" weighs every place (0 leaves it out), so the box can be any shape.
+import { LUMA } from '../core/colour.js';
 
 const SIDE = 64;
 
 // The number of a place that is measured: of a mono field its value, of a colour its brightness or its coverage.
 const valueOf = (c, s) => (c.typeOf('source') !== 'color' ? `${s}.x`
-  : c.choice('of') === 'coverage' ? `${s}.a` : `dot(${s}.rgb, vec3f(0.2126, 0.7152, 0.0722))`);
+  : c.choice('of') === 'coverage' ? `${s}.a` : `dot(${s}.rgb, ${LUMA})`);
 
 export const fieldMeasureNode = {
   group: 'Utility', title: 'Measure', added: '2026-12-29', rule: 'verb',

@@ -147,4 +147,5 @@ ${between(c, 0)}
   q.turn = mix(a2.x, b2.x, u);
   return q;`}`;
   } },
+  uses: ['letters that answer the mouse one after the other', 'points that spring back to their place a little late'],
 };

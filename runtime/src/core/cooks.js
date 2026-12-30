@@ -27,7 +27,10 @@ const hash = (s) => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length
 
 // list: "cooks" of the graph (compile.js), upstream first. run: the curves runner (its cook(id)). feed(pass, step): draw
 // one pass. view(): [w, h] of the canvas in CSS pixels. level: the quality.
-export function createCooks(list, { backend, opt, run, feed, view, level, changed, folders = [], busy = () => false }) {
+// work: the work the canvas shows (mount option work): what a node showed last is that work's, not that of another work
+// with a node of the same id.
+export function createCooks(list, { backend, opt, run, feed, view, level, changed, folders = [], busy = () => false, work = '' }) {
+  const lastOf = (id) => work + '\n' + id;
   let dead = false, worker = null, running = null, jobs = 0, byHand = 0, retry = 0;
   const items = list.map((x) => ({ ...x, want: '', shown: '', busy: '', wrong: '', ms: 0, n: 0, left: 0, stills: new Map(), asked: null, at: 0 }));
   const byId = new Map(items.map((x) => [x.id, x]));
@@ -46,7 +49,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     const x = r.item;
     x.busy = ''; x.ms = d.ms;
     if (d.wrong) { x.wrong = d.wrong; x.failed = r.key; console.warn(`bbops live: ${x.title}: ${d.wrong}`); } // (not tried again until something changes)
-    else { x.wrong = ''; keep(r.key, { soup: d.soup, n: d.n, left: d.left, corners: d.corners, from: d.from, ms: d.ms }); last.set(x.id, r.key); }
+    else { x.wrong = ''; keep(r.key, { soup: d.soup, n: d.n, left: d.left, corners: d.corners, from: d.from, ms: d.ms }); last.set(lastOf(x.id), r.key); }
     if (!dead) { put(); changed(); }
     pump();
   }
@@ -71,7 +74,13 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     if (!backend.allocW) return;
     for (const x of items) {
       if (!x.grid) continue;
-      const key = kept.has(x.want) ? x.want : last.get(x.id);
+      // (what it was made of last stands in while it cooks anew; when that cook failed only if this build showed it
+      // already: else it may be of another graph with a node of the same id, and it would stay)
+      if (x.want && x.failed === x.want && !kept.has(x.want) && (x.shown === 'failed' || x.shown !== last.get(lastOf(x.id)))) {
+        if (x.shown !== 'failed') { const empty = new Float32Array(COOK_ACROSS * F); backend.writeRows(x.grid, 1, empty); x.shown = 'failed'; x.n = 0; opt[`${x.id}_held`] = 1; }
+        continue;
+      }
+      const key = kept.has(x.want) ? x.want : last.get(lastOf(x.id));
       const r = key && kept.get(key);
       if (!r || x.shown === key) continue;
       const rows = Math.min(cookRows(x.most), cookRows(r.n)), data = new Float32Array(rows * COOK_ACROSS * F);
@@ -177,7 +186,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     status: () => [],
     // For the studio: per node whether it cooks now, how long the last cook took, how many triangles it gave, and which
     // meshes it takes as a still copy.
-    cooks: () => items.map((x) => ({ node: x.id, cooking: !!x.busy && !kept.has(x.busy) && x.failed !== x.busy, ms: Math.round(x.ms * 10) / 10, since: x.busy ? Math.round(performance.now() - x.at) : 0, tris: x.n, left: x.left, ...(x.from != null ? { from: x.from } : null), still: x.ins.filter((i) => i.bake || i.field).map((i) => (i.bake || i.field).title) })),
+    cooks: () => items.map((x) => ({ node: x.id, cooking: !!x.busy && !kept.has(x.busy) && x.failed !== x.busy, ms: Math.round(x.ms * 10) / 10, since: x.busy ? Math.round(performance.now() - x.at) : 0, tris: x.n, left: x.left, key: x.shown, ...(x.from != null ? { from: x.from } : null), still: x.ins.filter((i) => i.bake || i.field).map((i) => (i.bake || i.field).title) })),
     destroy() { dead = true; worker?.terminate(); worker = null; },
   };
 }

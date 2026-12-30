@@ -278,6 +278,7 @@ export const fogNode = (lampsOf) => ({
     air: (c) => `  let s: vec4f = ${airAt(c)}(p);
   return ${linear(c) ? onScreenOver(c, 's', 'vec4f(0.0)') : 's'};`,
   },
+  uses: ['beams of light between letters', 'a stage that fades into mist', 'light through a stencil, as from a projector'],
 });
 
 // The air at a place of the picture, which is finer than the grid it was worked out on: of the four cells around it those

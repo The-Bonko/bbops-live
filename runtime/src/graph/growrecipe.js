@@ -22,10 +22,10 @@
 //
 // A "tint" is a Ramp behind the block, with a Remap on the distance to the first shape as its mask.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 const GROWS = ['coral', 'branches', 'mushroom', 'drip'], NOT_MELT = [...GROWS, 'erode'];
 
 export const GROW = {

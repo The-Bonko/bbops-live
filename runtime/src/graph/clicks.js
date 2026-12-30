@@ -10,6 +10,8 @@ import { flatten } from './subnet.js';
 import { compFor } from './project.js';
 
 const READS = /U\.(pressAt|releaseAt|pressX|pressY)\b|PRESSED/;
+// (code of your own, a Point Code or an expression, that holds while the button is down feels a click as well)
+const OWN_READS = /U\.(pressAt|releaseAt|pressX|pressY|pointerDown)\b|PRESSED/;
 const textOf = (v, seen) => {
   if (typeof v === 'function' || typeof v === 'string') return String(v);
   if (!v || typeof v !== 'object' || seen.has(v)) return '';
@@ -32,7 +34,7 @@ export function feelsClicks(graph, library, comps = [], depth = 0) {
     const c = library[n.type]?.clicks;
     if (c === true) return true;
     // code of its own that reads a press (a Point Code, an expression)
-    if (Object.values(n.params || {}).some((v) => typeof v === 'string' && READS.test(v))) return true;
+    if (Object.values(n.params || {}).some((v) => typeof v === 'string' && OWN_READS.test(v))) return true;
     if (Array.isArray(c) && wires.some((w) => w.from[0] === id && c.includes(w.from[1]))) return true;
     if (n.type === 'comp' && feelsClicks(compFor(comps, n.params?.comp)?.graph, library, comps, depth + 1)) return true;
   }

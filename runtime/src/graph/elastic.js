@@ -130,6 +130,7 @@ export const elasticNode = {
   let dy: vec2f = (${s}(p + vec2f(0.0, 1.0)).xy - u) * k;
   return vec4f(1.0 / sqrt(max((1.0 - dx.x) * (1.0 - dy.y) - dx.y * dy.x, 0.06)));`; },
   },
+  uses: ['words you can pull out of shape', 'a photo that gives way under a finger'],
 };
 
 // The steps for "the whole sheet": what the pointer holds, the rubber itself, and the same seen from the picture.

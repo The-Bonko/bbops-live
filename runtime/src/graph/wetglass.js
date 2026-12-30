@@ -18,6 +18,7 @@
 // the side of the light and a caustic on the other side; the mist blurs and lightens what is behind it.
 
 import { STEP } from './step.js';
+import { LUMA } from '../core/colour.js';
 
 // How high the water of a drop of radius r (px) stands in its middle: r / 8. A slope of 1 is then the edge of a drop.
 const HIGH = '0.125';
@@ -319,7 +320,7 @@ export const wetGlassNode = {
     }
     back = sum / ${taps + 1}.0;
     // (the light of the room on the misted glass: paler, a little cool)
-    back = mix(back, vec3f(dot(back, vec3f(0.2126, 0.7152, 0.0722))) * 0.85 + vec3f(0.11, 0.12, 0.13), min(0.5 * thick, 0.95) * mist);
+    back = mix(back, vec3f(dot(back, ${LUMA})) * 0.85 + vec3f(0.11, 0.12, 0.13), min(0.5 * thick, 0.95) * mist);
   }
   var col: vec3f = mix(back, seen, lens);
   // The edge of a drop is darker; a highlight sits where the light from above left meets it, and the light it gathers

@@ -38,7 +38,8 @@ export const CONDUCTOR = {
     bar: { tab: 'Tempo', port: false, v: 4, min: 1, max: 32, soft: [2, 8], step: 1, help: 'beats in a bar: the stronger lines of the Motion view' },
   },
   out: { out: () => '  return vec4f(0.0);' },
-  inside: 'conductor', // made when it is asked for (insideOf in subnet.js)
+  inside: 'conductor', // made when it is asked for (insideOf in subnet.js),
+  uses: ['one movement that goes through letters, light and camera, each a little later', 'ten knobs that steer a whole project'],
 };
 
 export const channelsOf = (node) => node?.channels || [];

@@ -8,7 +8,8 @@
 //   particles  one storage buffer, updated in place
 //   cells, particles and scatter passes run as compute, splat and image as render
 
-import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, finer, cellsOf } from './dialect.js';
+import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, cellsOf } from './dialect.js';
+import { refits, copiesOf, allocOf, gridSize, roomFor, splatCorners } from './gridplan.js';
 import { createTimes } from './times.js';
 import { UPSCALE_PASSES } from './upscale.js';
 import { SMOOTH } from './smooth.js';
@@ -405,7 +406,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   // device is shared, and the pipelines it makes meanwhile are kept for the next graph, which mostly has the same)
   const overtaken = stale ? new Promise((done) => { const look = () => (api.made ? null : stale() ? done(true) : setTimeout(look, 16)); look(); }) : null;
   const settled = Promise.allSettled(coming);
-  if (overtaken && await Promise.race([settled.then(() => false), overtaken])) { api.made = true; running.delete(gone); ctx.unconfigure?.(); throw Object.assign(new Error('a newer graph came while this one was built'), { stale: true }); }
+  if (overtaken && await Promise.race([settled.then(() => false), overtaken])) { api.made = true; release(); throw Object.assign(new Error('a newer graph came while this one was built'), { stale: true }); }
   api.made = true;
   const scope = Promise.all(scopes).then((list) => list.find(Boolean) || null), all = await settled;
   const bad = await scope || all.find((r) => r.status === 'rejected')?.reason;
@@ -442,21 +443,24 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   const letterTex = (r) => { const t = layerOf(r, 'text'), f = layerOf(r, 'fine'); return t > 0 ? moreText[t] : f > 0 ? moreFine[f] : null; };
   const blank = () => Object.fromEntries(prog.sheets.map((n) => [n, picture(1, 1)]));
   const sheets = blank(); // drawn curves, each as large as the image
+  // Sheets that hold the same file in more instances of a comp are one texture (shareSheet): key -> { t, n }, and back.
+  const shared = new Map(), sharedOf = new Map();
+  const letGo = (t) => { // a sheet that leaves: its own texture goes, a shared one when nobody else shows it
+    const k = sharedOf.get(t);
+    if (k === undefined) { drop(t); return; }
+    const x = shared.get(k);
+    if (--x.n <= 0) { drop(t); shared.delete(k); sharedOf.delete(t); }
+  };
   const lent = {}; // a picture another backend made (lend below), in the place of the sheet of that name
   const special = (r) => lent[r] || sheets[r] || (r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : letterTex(r));
   const grids = {};   // name -> { tex: [a, b?], view: [..], cur }
   const groups = new Map();
 
   let fullW = 1, fullH = 1; // the size of the grids that are as large as the image
-  const fullOf = (g, w, h) => { if (g.half) return [Math.ceil(w / 2), Math.ceil(h / 2)]; const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; }; // (half: one cell for two pixels each way)
-  const sizeOf = (g, w, h) => (g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : cellsOf(g, w, h));
   function fit(rw, rh) {
     fullW = rw; fullH = rh;
-    for (const [name, g] of Object.entries(prog.grids)) {
-      const [w, h] = fullOf(g, rw, rh);
-      if (!g.full || (grids[name].w === w && grids[name].h === h)) continue;
-      // (twin: a pass both reads and writes it, a surface that settles on grid "picture": two of them, as alloc makes)
-      const tex = Array.from({ length: g.twin ? 2 : 1 }, () => texture({ size: [w, h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST }));
+    for (const [name, w, h] of refits(prog.grids, grids, rw, rh)) {
+      const tex = Array.from({ length: copiesOf(prog.grids[name]) }, () => texture({ size: [w, h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST }));
       grids[name].tex.forEach(drop);
       grids[name] = { tex, view: tex.map((t) => t.createView()), cur: 0, w, h };
       groups.clear();
@@ -476,15 +480,14 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
       for (let L = 1; L < layers; L++) { drop(moreText[L]); drop(moreFine[L]); moreText[L] = small(w, h); moreFine[L] = fineOf(w, h, L); }
     }
     for (const [name, g] of Object.entries(prog.grids)) {
-      // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
-      if (missing ? grids[name] : g.size && grids[name] && !all) continue;
-      if (kept?.has(name) && g.size && grids[name]) continue; // (kept over a rewind: what it holds does not depend on the time, core/sculpts.js)
-      const old = !all && !g.full && !g.size ? grids[name] : null; // what it holds stays, from the left top corner
+      const plan = allocOf(name, g, grids, { all, missing, kept }); // (gridplan.js)
+      if (!plan) continue;
+      const { old } = plan; // what it holds stays, from the left top corner
       if (!old) grids[name]?.tex.forEach(drop);
       drop(grids[name]?.depth); drop(grids[name]?.was); drop(grids[name]?.mid);
-      const [gw, gh] = sizeOf(g, w, h);
+      const [gw, gh] = gridSize(g, w, h, fullW, fullH);
       const tex = [];
-      for (let k = 0; k < (g.twin ? 2 : 1); k++) {
+      for (let k = 0; k < copiesOf(g); k++) {
         const t = texture({ size: [gw, gh], format: texFormat(name),
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT |
                  GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST });
@@ -708,16 +711,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
 
   Object.assign(api, {
     // A grid big enough for the whole screen: resizing then allocates nothing.
-    ensureGrid(gridW, gridH) {
-      if (gridW > api.allocW || gridH > api.allocH) {
-        // (exact: an offline render has one size and needs no room to grow)
-        if (api.exact) alloc(Math.max(gridW, api.allocW), Math.max(gridH, api.allocH));
-        // (snug: a canvas with a format is larger or smaller than the screen: some room, and more when it needs it)
-        else if (api.snug) alloc(Math.max(Math.ceil(gridW * (gridW > api.allocW ? 1.2 : 1)), api.allocW), Math.max(Math.ceil(gridH * (gridH > api.allocH ? 1.2 : 1)), api.allocH));
-        else alloc(Math.max(gridW, api.allocW, Math.ceil(screen.width * 1.1 / opt.cell) + 2),
-              Math.max(gridH, api.allocH, Math.ceil(screen.height * 1.1 / opt.cell) + 2));
-      }
-    },
+    ensureGrid(gridW, gridH) { const room = roomFor(api, gridW, gridH, opt.cell, screen); if (room) alloc(...room); }, // (gridplan.js)
     // Every grid as it was before the first step.
     // Every grid made again, empty; but those in "kept" (a Set of names of grids of a size of their own) stay as they are.
     reset(kept = null) { if (api.allocW) alloc(api.allocW, api.allocH, true, true, false, kept); },
@@ -842,9 +836,23 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // box: only this part of it is another than before.
     uploadSheet(name, source, w, h, box = null) {
       if (api.lost) return;
-      if (sheets[name].width !== w || sheets[name].height !== h) { drop(sheets[name]); sheets[name] = picture(w, h); groups.clear(); box = null; }
+      if (sharedOf.has(sheets[name]) || sheets[name].width !== w || sheets[name].height !== h) { letGo(sheets[name]); sheets[name] = picture(w, h); groups.clear(); box = null; }
       const [x, y, bw, bh] = box || [0, 0, w, h];
       if (bw && bh) device.queue.copyExternalImageToTexture({ source, origin: [x, y] }, { texture: sheets[name], origin: [x, y], premultipliedAlpha: true }, [bw, bh]);
+    },
+    // A sheet that shows a file which other instances of this comp may show too (core/pics.js): one texture for every
+    // sheet with the same key, uploaded once, given back when the last of them lets it go. Writing to it with
+    // uploadSheet gives that sheet a texture of its own again.
+    shareSheet(name, key, source, w, h) {
+      if (api.lost) return;
+      let x = shared.get(key);
+      if (x && sheets[name] === x.t) return;
+      if (!x) {
+        const t = picture(w, h);
+        device.queue.copyExternalImageToTexture({ source }, { texture: t, premultipliedAlpha: true }, [w, h]);
+        shared.set(key, x = { t, n: 0 }); sharedOf.set(t, key);
+      }
+      x.n++; letGo(sheets[name]); sheets[name] = x.t; groups.clear();
     },
     // The first rows of a grid of a fixed size: 32-bit numbers, or the bits of half floats (a Uint16Array) for a grid of f16.
     writeRows(gridName, rows, data) {
@@ -908,7 +916,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
         if (p.kind === 'cells') {
           const cp = enc.beginComputePass(timed);
           cp.setPipeline(p.pipe);
-          const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to), sc = prog.grids[to].scale;
+          const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to);
           const fixed = prog.grids[to].size || prog.grids[to].full;
           const [cw, ch] = cellsOf(prog.grids[to], f.gridW, f.gridH), wx = Math.ceil((fixed ? t.w : cw) / 8), wy = Math.ceil((fixed ? t.h : ch) / 8);
           for (let k = 0; k < (it.repeat || 1); k++) {
@@ -960,11 +968,10 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
             deep = { view: g.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' };
           }
           const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view, ...clear }], ...(deep ? { depthStencilAttachment: deep } : null) });
-          const sc = toImage ? 1 : prog.grids[p.to].scale;
           if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
           else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH), 0, 1);
           const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
-          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(p.tri ? 3 : p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many); rp.end();
+          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(splatCorners(p), many); rp.end();
         } else {
           const target = (wait || (up ? ups.low : smooth ? sm.low : ctx.getCurrentTexture())), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
           if (bands <= 1) {
@@ -1019,6 +1026,8 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     timing: (on) => times?.start(on),
     times: () => times?.read() || null, // { pass: ms per picture }, or null: not asked for, not there yet, or not possible
     done: () => device.queue.onSubmittedWorkDone(),
+    // When the card has done what was sent so far, without holding up the page (the governor's measure of the work, index.js).
+    landed: () => device.queue.onSubmittedWorkDone(),
     memory: () => { let n = 0; for (const b of held.values()) n += b; return n; }, // bytes of the textures this backend holds now
     // Keep what these grids hold now, to mix from after the next step. list: "blends" of a graph.
     remember(list) {
@@ -1159,7 +1168,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // Give the grids of an instance back to the video card: all of them, or the ones that are named.
     free(key, names = null) {
       const drawn = key === here ? sheets : spaces.get(key)?.sheets;
-      if (!names && drawn) for (const n of Object.keys(drawn)) if (drawn[n].width > 1) { drop(drawn[n]); drawn[n] = picture(1, 1); }
+      if (!names && drawn) for (const n of Object.keys(drawn)) if (drawn[n].width > 1 || sharedOf.has(drawn[n])) { letGo(drawn[n]); drawn[n] = picture(1, 1); }
       const set = key === here ? grids : spaces.get(key)?.grids;
       if (!set) return;
       for (const n of names || Object.keys(set)) if (set[n]) { dropGrid(set[n]); delete set[n]; }

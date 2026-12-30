@@ -16,4 +16,5 @@ export const pointMergeNode = {
   out: { out: (c) => !c.wired('more') ? `  return ${c.pts('points')}(i);` : !c.wired('points') ? `  return ${c.pts('more')}(i);` : `  let first: u32 = ${c.many('points')};
   if (i < first) { return ${c.pts('points')}(i); }
   return ${c.pts('more')}(i - first);` },
+  uses: ['the fingers of two hands and the mouse as the brushes of one Brush', 'the letters of two words in one simulation'],
 };

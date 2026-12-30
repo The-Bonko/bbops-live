@@ -242,4 +242,5 @@ ${turned(c, 'v', true)}  return vec4f(q / U.grid + vec2f(0.5), 0.0, 0.0);`,
     },
     cells: (c) => `${wideLet(c)}  return vec4f(${at(c)}.w);`, // all of it on one wire (cells.js); seen by itself it is the id
   },
+  uses: ['an awning or a barcode', 'slats through which a picture is revealed'],
 };

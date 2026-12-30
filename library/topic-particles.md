@@ -113,8 +113,9 @@
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, strangeattractor, pointsend, lfo, cameraview, renderpoints
 - "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
-- "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops": shape, scatter, pointsbegin, pointer, pointhits, pointsend, renderpoints, playsound, director
-- "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit": controls, shape, scatter, pointsbegin, pointhits, pointsend, renderpoints, counter, director
+- "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips": camerain, facetracker, handtracker, pointcode, pointmerge, modulate, event, envelope, pointsbegin
+- "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops": shape, scatter, pointsbegin, canvas, math, pointer, pointhits, pointsend, renderpoints
+- "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit": controls, shape, scatter, pointsbegin, canvas, math, event, pointhits, pointsend
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
@@ -123,6 +124,7 @@
 - "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
+- "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along": subnet, cameraview, lightsrc, volumesurface, shade, shape3d, smoke3d, volumerender, pattern
 - "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender": text, scatter, noise, pointstyle, fluid3d, cameraview, fluidsurface, shade
 - "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender": shape, scatter, image, fluid3d, fluidsurface, shade
 - "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender": text, shape, scatter, pointmerge, pointattribute, idlepointer, shape3d, volumecombine, fluid3d

@@ -130,6 +130,8 @@ const oldEdges = (n) => (n?.type === 'shape' || n?.type === 'box' || n?.type ===
 const oldGrid = (n) => (n?.type === 'renderpoints' || n?.type === 'renderlines') && (n.version || 1) < 2;
 // A closed Point Smooth went round over every row, also the rows that wait behind the last point; now over the rows in
 // use. One made before keeps every row ("rows: all").
+// A Points Begin on "rate" with points of its own was born on a row without a size after 32 rows (version 1).
+const oldBegin = (n) => n?.type === 'pointsbegin' && (n.version || 1) < 2 && n.params?.birth === 'rate' && n.params?.number !== 'as source';
 const oldSmooth = (n) => n?.type === 'pointsmooth' && (n.version || 1) < 2 && n.params?.ends === 'closed';
 // The choice a subnet shows of a Noise inside it goes by its new name as well.
 function migrateNoises(g) {
@@ -162,7 +164,7 @@ const anyNode = (graph, test) => Object.values(graph?.nodes || {}).some((n) => t
 const everyNode = (graph, go) => { for (const n of Object.values(graph?.nodes || {})) { go(n); if (n?.graph) everyNode(n.graph, go); } };
 
 export function outdated(graph, library) {
-  return (graph?.format || 1) < FORMAT || anyNode(graph, oldDistance) || anyNode(graph, oldNoise) || anyNode(graph, oldMap) || anyNode(graph, oldEdges) || anyNode(graph, oldGrid) || (!!library.letterwalk && anyWalk(graph)) || anyMerged(graph, library) || Object.values(graph?.nodes || {}).some(oldRamp) ||
+  return (graph?.format || 1) < FORMAT || anyNode(graph, oldDistance) || anyNode(graph, oldNoise) || anyNode(graph, oldMap) || anyNode(graph, oldEdges) || anyNode(graph, oldGrid) || anyNode(graph, oldBegin) || (!!library.letterwalk && anyWalk(graph)) || anyMerged(graph, library) || Object.values(graph?.nodes || {}).some(oldRamp) ||
     (graph?.wires || []).some((w) => { const n = graph.nodes?.[w.to[0]], d = library[n?.type]; return !d?.in.some((i) => i.name === w.to[1]) && !paramOf(d, w.to[1]) && !(n?.states && w.to[1] === PORT + 'state'); });
 }
 
@@ -178,6 +180,7 @@ export function migrate(graph, library) {
   if (anyNode(graph, oldMap)) { migrateMaps(graph); any = true; }
   everyNode(graph, (n) => { if (oldEdges(n)) { n.version = 2; (n.params ||= {}).edges = 'soft'; any = true; } });
   everyNode(graph, (n) => { if (oldGrid(n)) { n.version = 2; (n.params ||= {}).grid ??= 'fine'; any = true; } });
+  everyNode(graph, (n) => { if (oldBegin(n)) { n.version = 2; n.params.pick = 'any'; any = true; } });
   everyNode(graph, (n) => { if (oldSmooth(n)) { n.version = 2; n.params.rows = 'all'; any = true; } });
   if (library.letterwalk && anyWalk(graph)) { migrateWalks(graph); any = true; }
   if (anyMerged(graph, library)) { mergeFronts(graph, library); any = true; }

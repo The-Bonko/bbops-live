@@ -77,4 +77,5 @@ ${far}
 ${c.choice('turn') === 'along' ? `  let way: vec4f = ${at('first + 2u * lo + 1u')};\n  q.turn = q.turn + mix(way.x, way.y, f);\n` : ''}  q.${slot} = clamp((now - line.z) / max(line.w - line.z, 0.000001), 0.0, 1.0);
   return q;`;
   } },
+  uses: ['letters that ride in along a line from an SVG file', 'cars on a map, each on a road of its own'],
 };

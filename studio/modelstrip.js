@@ -16,7 +16,8 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const SHAPE_WORDS = { shape3d: (n) => n.params?.shape || 'sphere' };
 const strokesIn = (n) => String(n.params?.strokes || '').split('\n').filter((l) => l.trim()).length;
 
-export function createModelStrip(host, editor, library, { set = null, done = null, changed = null, cooking = null } = {}) {
+// agent(): the ids an agent changed in its last step (a file it wrote, taken over: studio.js takeFile); they have a lilac edge.
+export function createModelStrip(host, editor, library, { set = null, done = null, changed = null, cooking = null, agent = () => null } = {}) {
   let drawn = '';
   // (cooking(): what the page says, [{ id, done, of, full }]; one Sculpt in a Model, so the first that cooks is it)
   const cookWords = () => { const c = cooking?.() || []; const k = c.find((x) => x.of > 0); return k ? `cooking ${k.done} of ${k.of}` : c.some((x) => x.full) ? 'bricks full' : ''; };
@@ -30,14 +31,14 @@ export function createModelStrip(host, editor, library, { set = null, done = nul
     if (!ed || owner?.kind !== 'model' || ed.level.locked) { if (!host.hidden) { host.hidden = true; host.replaceChildren(); } drawn = ''; return; }
     const g = ed.graph, steps = modelSteps(g, (n) => defOf(n, library()));
     const shown = ed.shown, picked = ed.selected;
-    const key = JSON.stringify([steps, shown, picked, steps.map((s) => nameOf(s.id)), steps.map((s) => (g.nodes[s.id]?.type === 'sculpt' ? strokesIn(g.nodes[s.id]) : 0))]);
+    const by = agent() || new Set(), key = JSON.stringify([steps, shown, picked, [...by], steps.map((s) => nameOf(s.id)), steps.map((s) => (g.nodes[s.id]?.type === 'sculpt' ? strokesIn(g.nodes[s.id]) : 0))]);
     if (key === drawn) return; // (this runs at every draw of the graph)
     drawn = key;
     host.hidden = false;
     const trunk = steps.filter((s) => s.role === 'trunk').map((s) => s.id);
     const chip = (s) => {
       const at = trunk.indexOf(s.id), moves = at > 0;
-      const b = el('button', { type: 'button', className: `step ${s.role}${shown === s.id ? ' shown' : ''}${picked === s.id ? ' picked' : ''}`, draggable: moves,
+      const b = el('button', { type: 'button', className: `step ${s.role}${shown === s.id ? ' shown' : ''}${picked === s.id ? ' picked' : ''}${by.has(s.id) ? ' agent' : ''}`, draggable: moves,
         title: `${nameOf(s.id)}: click to see the model as it is here${moves ? ', drag to move this step' : ''}, Tab to go to it in the graph` },
       s.role === 'part' ? el('i', { textContent: '+' }) : '', el('span', { textContent: nameOf(s.id) }),
       s.op ? el('small', { textContent: s.op === 'as mode' ? 'as mode' : `${s.op} ${Math.round(+s.blend)}` }) : '',

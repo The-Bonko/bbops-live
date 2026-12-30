@@ -467,7 +467,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   const hovers = nodes.filter((t) => t.hovername);
   if (hovers.length) {
     const said = new Map(), wait = new Map();
-    const give = (t, v) => { if (said.get(t) === v) return; said.set(t, v); document.dispatchEvent(new CustomEvent('bbops-live:input', { detail: { name: t.hovername, value: v } })); };
+    const give = (t, v) => { if (dead || said.get(t) === v) return; /* (a timer of a work that is gone says nothing to the next one) */ said.set(t, v); document.dispatchEvent(new CustomEvent('bbops-live:input', { detail: { name: t.hovername, value: v } })); };
     // (through what lies over the cards without being seen, such as the cards of the Text itself, which take the pointer)
     const look = (x, y) => {
       const at = x === x ? document.elementsFromPoint(x, y) : [];
@@ -516,6 +516,8 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     m[j] = x; m[j + 1] = y;
     if (L.enter) {
       // (coming in: from the moment the card first shows, plus its place in the line of cards that showed in that picture)
+      // (the clock went back, a Restart or the timeline: they come in again from then, as on a new visit)
+      if (t.bornAt != null && time < t.bornAt) { t.born = null; t.bornAt = null; }
       const born = t.born?.length === t.n ? t.born : (t.born = new Float32Array(t.n).fill(NaN));
       // (behind a poster the first picture is already there, cards and all: those do not come in a second time)
       if (born[i] !== born[i]) { if (t.bornAt !== time) { t.bornFirst = t.bornAt === undefined; t.bornAt = time; t.bornN = 0; } born[i] = t.bornFirst && posterAt ? -Infinity : time + (t.bornN++) * L.enterstep; }

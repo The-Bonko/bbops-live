@@ -7,8 +7,9 @@
 //               glitter that lights up at some angles only, over the picture.
 //
 // Tilt is "tiltx" and "tilty" (from -1 to 1): wire the x and y of a Pointer into them, or let it sway on its own.
+import { LUMA } from '../core/colour.js';
 
-const W = 'vec3f(0.2126, 0.7152, 0.0722)';
+const W = LUMA;
 
 export const holoNode = {
   group: 'Filter', title: 'Holo', also: ['Hologram', 'Holographic', 'Projection', 'Sci-fi', 'Scanlines', 'Foil', 'Iridescent', 'Rainbow', 'Prism', 'Chrome', 'Sticker', 'Trading card', 'Glitch', 'Flicker'],

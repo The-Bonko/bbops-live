@@ -12,6 +12,7 @@
 //
 // The render itself is render.js; this file is only the panel around it.
 
+import { openDB } from '../runtime/src/core/idb.js';
 import { render, dirStore, pixelsOf, framesOf, isStill, isVector, memoryOf, MEMORY_ASK } from './render.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== '')); return n; };
@@ -21,11 +22,7 @@ const clock = (s) => (s >= 90 ? Math.round(s / 60) + ' min' : s >= 10 ? Math.rou
 // A small place to keep things between visits (the folder, the list of what was made).
 const DB = 'bbops-live-studio';
 function kept() {
-  const open = new Promise((done, fail) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('kv');
-    r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
-  });
+  const open = openDB(DB, ['kv']);
   const run = (mode, fn) => open.then((db) => new Promise((done, fail) => { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => done(q.result); t.onerror = () => fail(t.error); }));
   return { get: (k) => run('readonly', (s) => s.get(k)).catch(() => undefined), set: (k, v) => run('readwrite', (s) => s.put(v, k)).catch(() => {}) };
 }

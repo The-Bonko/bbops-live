@@ -20,4 +20,5 @@ export const canvasNode = {
     long: () => '  return vec4f(max(U.view.x, U.view.y));',
     portrait: () => '  return vec4f(select(0.0, 1.0, U.view.y > U.view.x));',
   },
+  uses: ['a tile size that follows the width of the canvas', 'another layout when a phone is held upright'],
 };

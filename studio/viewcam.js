@@ -21,7 +21,7 @@
 //
 // The sums are plain functions (exported for tools/viewcam.mjs); createViewCam(api) is the part that lives in the page.
 
-import { dot, plus } from './view3d.js';
+import { dot, plus, rowsOf } from './view3d.js';
 
 export const VIEW_ID = 'studioview'; // the Camera a graph without one gets in the copy (no '__': GLSL keeps names with two in a row for itself)
 const rad = (d) => ((+d || 0) * Math.PI) / 180;
@@ -30,13 +30,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
 
-// The rows of a camera that turns, tilts and rolls: right on the screen, down on the screen, and back (towards you).
-// The same as eyeOf in view3d.js and the kernels (cameraParts in shade.js).
-export function rowsOf({ turn, tilt, roll }) {
-  const y = rad(turn), x = rad(tilt), z = rad(roll), { sin, cos } = Math;
-  const a = [cos(y), 0, sin(y)], b = [sin(y) * sin(x), cos(x), -cos(y) * sin(x)];
-  return [plus(scale(a, cos(z)), b, -sin(z)), plus(scale(a, sin(z)), b, cos(z)), [-sin(y) * cos(x), sin(x), cos(y) * cos(x)]];
-}
+// (rowsOf: the rows of a camera that turns, tilts and rolls, view3d.js; exported here too for tools/viewcam.mjs)
+export { rowsOf };
 const toCam = (R, v) => [dot(R[0], v), dot(R[1], v), dot(R[2], v)];
 const fromCam = (R, v) => [0, 1, 2].map((i) => R[0][i] * v[0] + R[1][i] * v[1] + R[2][i] * v[2]);
 
@@ -55,7 +50,7 @@ export function paramsOf(p) {
 }
 // The numbers of the Camera node for "Set Camera here": an orbit camera stays one while the view still turns around the
 // middle of the canvas (its line of sight goes through it); else it becomes a free camera. lim(k, v): the limits of a slider.
-export function cameraFor(p, mode, lim = (k, v) => v) {
+export function cameraHere(p, mode, lim = (k, v) => v) {
   const R = rowsOf(p), look = scale(R[2], -1), along = -dot(p.pos, look), off = len(plus(p.pos, look, along));
   if (mode !== 'free' && along > 1 && off < 0.05) {
     const distance = lim('distance', along);

@@ -12,4 +12,5 @@ Two sets of points as one: first all of "points", then all of "more". Wire the f
 
 ## Used in
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

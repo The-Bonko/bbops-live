@@ -18,6 +18,7 @@
 //                          caustic and a darker edge; the mist blurs and pales what is behind it.
 
 import { keep, knobs, sketch } from './made.js';
+import { LUMA } from '../core/colour.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
 // The sliders that the code of the Kernels and the Point Code names, as they come in from outside.
@@ -135,7 +136,7 @@ if (mist > 0.001 && {blur 20} > 0.0) {
     sum = sum + behind_at(p + vec2f(cos(ang), sin(ang)) * rr).rgb;
   }
   back = sum / 13.0;
-  back = mix(back, vec3f(dot(back, vec3f(0.2126, 0.7152, 0.0722))) * 0.85 + vec3f(0.11, 0.12, 0.13), min(0.5 * thick, 0.95) * mist);
+  back = mix(back, vec3f(dot(back, ${LUMA})) * 0.85 + vec3f(0.11, 0.12, 0.13), min(0.5 * thick, 0.95) * mist);
 }
 var col: vec3f = mix(back, seen, lens);
 // A darker edge, a highlight from the light above left, and the light it gathers on its lower right.

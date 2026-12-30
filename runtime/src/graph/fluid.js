@@ -368,6 +368,7 @@ export const surfaceSmooth = {
     value: (c) => { if (!c.wired('value')) return '  return vec4f(0.0);'; c.read(`${c.grid}_v`); return `  let v: vec4f = ${c.grid}_vAt(p);
   return vec4f(select(0.0, v.x / max(v.a, 0.0001), v.a > 0.001));`; },
   },
+  uses: ['balls of a liquid melted into one skin', 'a cloud of depth points made into a smooth relief'],
 };
 
 // The knobs of Fluid Surface. Its order is that of the numbers in the kernels: only add at the end.
@@ -442,6 +443,7 @@ export const fluidSurface = {
       ['look.surface', 'out.surface'],
     ].map(([from, to, more]) => ({ from: from.split('.'), to: to.split('.'), ...more })),
   },
+  uses: ['water with light in it', 'paint that melts together on a flat canvas'],
 };
 // What is inside goes with "tone": without it the graph above, as it always was; with it the Shade in there works with
 // light, and "exposure" is one more knob. The output "surface" has no light, so it stays the same.

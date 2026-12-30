@@ -4,11 +4,11 @@
 // The blocks: a Shape 3D is the floor; a Volume Combine puts the shapes on it; a Volume Surface shows them; a Studio Light
 // is what a glossy shape mirrors; a Light is the lamp; a Shade lights it all, with "occlusion" and "bounce".
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 const GROUND = [0.9255, 0.8863, 0.9216]; // the light ground of the house (HOUSE in nodes.js)
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 
 export const STUDIOLOOK = {
   group: 'Recipes', title: 'Studio Look', also: ['Studio', 'Photo studio', 'Product shot', 'Packshot', 'Soft light', 'Clay render', 'Ambient occlusion', 'Floor', 'Backdrop', 'Render'],

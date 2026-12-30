@@ -29,7 +29,9 @@ export function graph(opts = {}, library = LIB, root = (({ comp, name, ...rest }
     const port = (name, side) => ({ [PORT]: true, node: id, name, side });
     for (const o of d.out || []) h[o] = port(o, 'out');
     for (const i of d.in || []) if (!(i.name in h)) h[i.name] = port(i.name, 'in');
-    h.p = new Proxy({}, { get: (_, k) => { if (typeof k !== 'string') return undefined; if (!d.params?.[k]) throw new Error(`${d.title} has no slider "${k}": ${near(k, Object.keys(d.params || {}))}`); return port('p:' + k, 'in'); } });
+    // (a Subnet has the knobs of its Input as sliders too: what the script writer writes as subnet.p.amount)
+    const knob = (k) => Object.values(at().g.nodes[id].graph?.nodes || {}).some((q) => q.type === 'subin' && (q.knobs || []).some((x) => x.name === k));
+    h.p = new Proxy({}, { get: (_, k) => { if (typeof k !== 'string') return undefined; if (!d.params?.[k] && !knob(k)) throw new Error(`${d.title} has no slider "${k}": ${near(k, Object.keys(d.params || {}))}`); return port('p:' + k, 'in'); } });
     h.set = (params) => { for (const [k, v] of Object.entries(params)) check(id, k, v); return h; };
     if (d.type === 'subnet' || at().g.nodes[id].graph) h.inside = graph(opts, library, root, [...path, id]);
     // (a port that is not there: say which are)

@@ -112,6 +112,7 @@ ${c.wired('push') ? `  push = push + ${c.in('push', 'pos')}.x * ${c.u('pushes')}
   let lit: f32 = clamp(-dot(g, vec2f(cos(a), -sin(a))), -1.0, 1.0) * ${c.u('shine')};
   return vec4f(select(under.rgb * (1.0 + lit), mix(under.rgb, vec3f(1.0) * under.a, lit), lit > 0.0), under.a);`,
   },
+  uses: ['a word under a thin film of water: the finger drags ripples, a tap drops a stone', 'water over a photo that bends it where it moves, and rain that keeps it alive'],
 };
 
 // The slope of the water: how much its height changes over 1% of the shorter side, as (x, y).

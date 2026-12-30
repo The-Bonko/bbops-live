@@ -71,6 +71,7 @@ const liveDepth = {
     out: (c) => { const at = c.depthMap(); return `  return vec4f(${at}(clamp(p / U.grid, vec2f(0.0), vec2f(1.0)), vec2f(${c.u('dw')}, ${c.u('dh')})).x);`; },
     picture: (c) => (c.choice('sync') === 'yes' ? `  return ${c.seenPicture()}(p);` : `  return ${c.in('source')};`),
   },
+  uses: ['new light on a photo', 'a text that goes behind a person'],
 };
 
 const depthToNormal = {
@@ -89,6 +90,7 @@ const depthToNormal = {
     depth: (c) => `  let far: f32 = ${away(c)}(p) * U.cell;
   return vec4f(select(far, ${NOTHING}, far >= ${FAR}));`,
   },
+  uses: ['a photo that a Shade can light', 'the slopes of a height map, for points that slide off'],
 };
 
 // The same for a height that lies in the canvas: no camera and no distance, so only how high and how far apart.
@@ -138,6 +140,7 @@ const heightToNormal = {
   }
   return vec4f(clamp(shut * ${c.u('cavity')}, 0.0, 1.0));`,
   },
+  uses: ['a Noise as hammered metal in a Shade', 'letters with a raised edge in the light'],
 };
 
 const MOST = 65536; // as many as a block of points holds
@@ -176,6 +179,7 @@ ${cam ? `${VIEW_PARTS.slice(1).map((r) => `  let ${r}: vec4f = ${c.in(r, 'U.grid
   q.nrm = nrm;
   return q;`;
   } },
+  uses: ['a portrait made of dots in space', 'a relief of a height map'],
 };
 
 // The blur of a lens goes evenly with the difference in nearness to what is sharp.
@@ -224,6 +228,7 @@ const depthOfField = {
   },
   out: { out: (c) => `  return ${c.grid}At(p);`,
     sharp: (c) => `${nearness(c)}  return vec4f(1.0 - smoothstep(0.0, 0.1, abs(n - ${focusOf(c)}) - ${c.u('sharp')} * 0.5));` },
+  uses: ['a macro look on small balls', 'a portrait with a soft background'],
 };
 const widest = (c) => `max(${focusOf(c)}, 1.0 - ${focusOf(c)}) * ${c.u('blur')} * U.cell * U.render.y / U.view.y`;
 // How large a tile is in pixels of the picture, and how many there are.
@@ -439,6 +444,7 @@ ${on === 'floor' ? '  w.y = ground;\n' : ''}  return vec4f(w, hit);`;
       hit: (c) => `  return vec4f(${land(c)}(p).w);`,
     };
   })(),
+  uses: ['a lamp that hangs under the pointer in a scene that turns', 'points in space drawn to a finger'],
 };
 
 export const DEPTH_NODES = { screento3d: screenTo3d, livedepth: liveDepth, depthtonormal: depthToNormal, heighttonormal: heightToNormal, depthtopoints: depthToPoints, depthoffield: depthOfField };

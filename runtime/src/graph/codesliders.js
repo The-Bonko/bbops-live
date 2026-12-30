@@ -76,16 +76,6 @@ export function codeSliders(code, of = null, letter = 'k', slots = '') {
   });
   return { list, text };
 }
-// The code as kernel text, for the node that has it: c is its context while compiling (c.u, c.choice).
-export function codeText(code, c, letter, get = (k) => { try { return c.choice(k); } catch { return undefined; } }) {
-  return codeSliders(code, (slot, s) => {
-    if (s.kind !== 'choice') return c.u(slot);
-    const picked = String(get(slot) ?? s.v);
-    if (s.toggle) return String(picked === 'on');
-    return String(Math.max(0, s.options.indexOf(picked)));
-  }, letter, get('slots') ?? '').text;
-}
-
 // The table of a node after its code changed from was to now: names that stay keep their slot, a name that left keeps
 // its slot too (see above), and a name that came in where one left, with the same number of the code, takes over its slot.
 export function reslot(slots, was, now, letter) {
@@ -94,6 +84,15 @@ export function reslot(slots, was, now, letter) {
   const gone = before.filter((s) => !after.some((x) => x.name === s.name)), came = after.filter((s) => !before.some((x) => x.name === s.name));
   if (gone.length === 1 && came.length === 1 && gone[0].kind === came[0].kind && JSON.stringify(gone[0].v) === JSON.stringify(came[0].v) && JSON.stringify(gone[0].options) === JSON.stringify(came[0].options) && table[gone[0].name]) {
     table[came[0].name] = table[gone[0].name]; delete table[gone[0].name];
+  }
+  // A name that stays but is now of another kind ({radius 40} became {radius on}) keeps its old slot under "radius__number",
+  // so what that slot holds is not handed to the next new name; back to that kind, it has that slot again.
+  for (const s of after) {
+    const t = table[s.name];
+    if (!t || kindOf(t) === s.kind || !before.some((x) => x.name === s.name)) continue;
+    table[`${s.name}__${kindOf(t)}`] = t; delete table[s.name];
+    const back = `${s.name}__${s.kind}`;
+    if (table[back]) { table[s.name] = table[back]; delete table[back]; }
   }
   Object.assign(table, assignSlots(after, table, letter));
   return writeSlots(table);

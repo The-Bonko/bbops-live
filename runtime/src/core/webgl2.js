@@ -10,7 +10,8 @@
 //
 // Needs EXT_color_buffer_float (drawing into float textures).
 
-import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, toGLSL, mistake, withMore, GLSL_SELECT, finer, cellsOf } from './dialect.js';
+import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, toGLSL, mistake, withMore, GLSL_SELECT, cellsOf } from './dialect.js';
+import { refits, copiesOf, allocOf, gridSize, roomFor, splatCorners, fullOf } from './gridplan.js';
 import { createTimes } from './times.js';
 import { SMOOTH } from './smooth.js';
 import { UPSCALE_PASSES } from './upscale.js';
@@ -96,7 +97,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   const together = outsAsked ? outsAsked === 'together' : !/Direct3D|D3D1/i.test(adapterName);
   const N = prog.N;
   const PH = Math.max(1, Math.ceil(N / PW));
-  const api = { name: 'webgl2', adapterName, together, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, coarse: added.size > 0 && !exact };
+  const api = { name: 'webgl2', adapterName, together, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, ctxId: (globalThis.__bbopsCtx = (globalThis.__bbopsCtx || 0) + 1), coarse: added.size > 0 && !exact };
   let destroyed = false;
   // readLater: the readings of this turn (batch), and the buffers they go into, kept for the next ones.
   let batch = null;
@@ -145,7 +146,6 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // how one went (finished) waits for it. whenDone looks now and then without waiting, where the browser can say that.
   const beside = gl.getExtension('KHR_parallel_shader_compile');
   let programs = 0; // how many were built (api.built)
-  const reused = 0; // … and how many of them were not built here but kept from before (api.fresh)
   function begun(vsSrc, fsSrc, label, reads) {
     programs++; api.counts.programs = programs;
     const p = gl.createProgram(), shaders = [[gl.VERTEX_SHADER, strict(vsSrc)], [gl.FRAGMENT_SHADER, strict(fsSrc)]].map(([type, src]) => {
@@ -156,11 +156,11 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     gl.linkProgram(p);
     const b = { p, shaders, label, reads };
     // (how long the driver took over each, for tools/buildtime.mjs: seen from here, so side by side they overlap)
-    if (beside) { const at = performance.now(); whenDone(b).then(() => { api.buildMs[label] = Math.round(performance.now() - at); }, () => {}); }
+    if (beside) { const at = performance.now(), log = globalThis.__bbopsBuilds, e = Array.isArray(log) ? { label, at: Date.now(), ctx: api.ctxId } : null; if (e) log.push(e); whenDone(b).then(() => { api.buildMs[label] = Math.round(performance.now() - at); if (e) e.done = Date.now(); }, () => {}); }
     return b;
   }
   let making = true; // (until create is done: only then can it be overtaken, see stale)
-  const given = () => { if (making && stale?.()) { gl.getExtension('WEBGL_lose_context')?.loseContext(); throw Object.assign(new Error('a newer graph came while this one was built'), { stale: true }); } };
+  const given = () => { if (making && stale?.()) { destroyed = true; /* (let go on purpose: no warning, no recovery) */ gl.getExtension('WEBGL_lose_context')?.loseContext(); throw Object.assign(new Error('a newer graph came while this one was built'), { stale: true }); } };
   async function whenDone(b) {
     while (beside && !gl.isContextLost() && !gl.getProgramParameter(b.p, beside.COMPLETION_STATUS_KHR)) { given(); await new Promise((r) => setTimeout(r, 8)); }
   }
@@ -245,6 +245,11 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // The passes the first picture needs go to the driver first, then the studio's own (extra), then the resting ones: a
   // browser without KHR_parallel_shader_compile works them off in that order. (The order of a sort is stable.)
   const order = (name) => (resting(name) ? 2 : prog.passes[name].extra ? 1 : 0);
+  // In the studio (later) the studio's own kernels (the small pictures of the nodes, the watch of a wire) go to the driver
+  // only once the passes of the picture are built, the resting ones too: else they share its threads with the work
+  // light and the Shade behind it (plan/model-webgl2-build-30-dec-2026.md). Until then such a pass holds what it would build.
+  let released = !later;
+  const hand = (vs, fs, label, reads) => (released || !prog.passes[label.split('/')[0]]?.extra ? begun(vs, fs, label, reads) : { held: [vs, fs, label, reads] });
   for (const [name, p] of Object.entries(prog.passes).sort((a, b) => order(a[0]) - order(b[0]))) {
     if (gently && programs) await breath();
     if (spread) { await keepUp(); if (performance.now() - turnAt > SPREAD) { await breath(); api.waited++; turnAt = performance.now(); } }
@@ -260,7 +265,7 @@ out vec4 o0;
 void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy)); }`, name, p.reads) };
       continue;
     } else if (p.kind === 'cells' && p.also && together) {
-      pr = begun(VS_FULL, decl + p.also.map((_, j) => `vec4 more${j + 1};\n`).join('') + common + body + `
+      pr = hand(VS_FULL, decl + p.also.map((_, j) => `vec4 more${j + 1};\n`).join('') + common + body + `
 ${[p.to, ...p.also].map((_, k) => `layout(location = ${k}) out vec4 o${k};`).join('\n')}
 void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy));${p.also.map((_, j) => ` o${j + 1} = more${j + 1};`).join('')} }`, name, p.reads);
       passes[name] = { ...p, name, pr: null, begun: pr, outs: [p.to, ...p.also] };
@@ -271,7 +276,7 @@ void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy));${p.also.map((_, j) => ` o${j
       // side, and their numbers are the ones of a pass per grid to the last bit.
       p.split = [p.to, ...p.also].map((g, k) => {
         const part = `${name}/${k}`;
-        passes[part] = { ...p, name: part, to: g, also: undefined, split: undefined, pr: null, begun: begun(VS_FULL, decl + p.also.map((_, j) => `vec4 more${j + 1};\n`).join('') + common + body + `
+        passes[part] = { ...p, name: part, to: g, also: undefined, split: undefined, pr: null, begun: hand(VS_FULL, decl + p.also.map((_, j) => `vec4 more${j + 1};\n`).join('') + common + body + `
 out vec4 o0;
 void main() { ${k ? `${p.fn}(ivec2(gl_FragCoord.xy)); o0 = more${k};` : `o0 = ${p.fn}(ivec2(gl_FragCoord.xy));`} }`, part, p.reads) };
         return part;
@@ -279,11 +284,11 @@ void main() { ${k ? `${p.fn}(ivec2(gl_FragCoord.xy)); o0 = more${k};` : `o0 = ${
       passes[name] = { ...p, name, pr: null };
       continue;
     } else if (p.kind === 'cells') {
-      pr = begun(VS_FULL, decl + common + body + `
+      pr = hand(VS_FULL, decl + common + body + `
 out vec4 o0;
 void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy)); }`, name, p.reads);
     } else if (p.kind === 'particles') {
-      pr = begun(VS_FULL, decl + common + PARTS + body + `
+      pr = hand(VS_FULL, decl + common + PARTS + body + `
 layout(location = 0) out vec4 oA;
 layout(location = 1) out vec4 oB;
 void main() {
@@ -297,7 +302,7 @@ void main() {
     } else if (p.kind === 'scatter') {
       // Every addition is a dot of one cell, and the video card adds them up in the order they are drawn. Rounded as in WebGPU.
       const [w, h] = prog.grids[p.to].size;
-      pr = begun(decl + common + body + `
+      pr = hand(decl + common + body + `
 out vec4 vAdd;
 void main() {
   Splat s = ${p.fn}(${p.point}(uint(gl_VertexID / ${p.per})), uint(gl_VertexID % ${p.per}));
@@ -312,7 +317,7 @@ void main() { o0 = vAdd; }`, name, p.reads);
     } else if (p.kind === 'splat' && p.free) {
       // Points without a pool: the kernel works each one out from its row number.
       const shared = p.more ? withMore(common, p.more) : common;
-      pr = begun(decl + shared + body + `
+      pr = hand(decl + shared + body + `
 out vec2 vUv;
 out vec4 vCol;
 out float vFw;${p.more ? `\nout vec${p.more === 4 ? 4 : 2} vMore;` : ''}
@@ -337,7 +342,7 @@ out vec4 o0;
 void main() { o0 = ${p.frag}(vUv, vCol, vFw${p.more ? ', vMore' : ''});${isDeep(p) ? ' if (o0.a < 0.0) { discard; }' : ''}${p.z ? ` gl_FragDepth = clamp(${p.z}(vUv, vCol, vFw${p.more ? ', vMore' : ''}), 0.0, 1.0);` : ''} }`, name, p.reads);
     } else if (p.kind === 'splat') {
       const y = p.to === 'image' ? '1.0 - v.y * 2.0' : 'v.y * 2.0 - 1.0';
-      pr = begun(decl + common + PARTS + body + `
+      pr = hand(decl + common + PARTS + body + `
 out vec2 vUv;
 out vec4 vCol;
 void main() {
@@ -354,7 +359,7 @@ in vec4 vCol;
 out vec4 o0;
 void main() { o0 = ${p.frag}(vUv, vCol); }`, name, p.reads);
     } else {
-      pr = begun(VS_FULL, decl + (prog.hasSum ? 'uniform sampler2D sumT;\n' : '') + common + body + `
+      pr = hand(VS_FULL, decl + (prog.hasSum ? 'uniform sampler2D sumT;\n' : '') + common + body + `
 out vec4 o0;
 void main() {
   vec4 sum = ${prog.hasSum ? 'texelFetch(sumT, ivec2(gl_FragCoord.xy), 0)' : 'vec4(0.0)'};
@@ -369,7 +374,8 @@ void main() {
   }
   // A pass that is built the first time it runs (make), or one that is still on its way (later).
   // In the studio (later) it is made beside the picture; else at once, as a page or a test that reads it right after the step needs it.
-  const begin = (p) => (p.busy ||= !later && p.make ? (p.begun = p.make(), settle(p), Promise.resolve()) : (async () => {
+  const begin = (p) => { if (p.begun?.held) { if (!released) return; p.begun = begun(...p.begun.held); } return beginNow(p); };
+  const beginNow = (p) => (p.busy ||= !later && p.make ? (p.begun = p.make(), settle(p), Promise.resolve()) : (async () => {
     p.begun ||= p.make();
     await whenDone(p.begun);
     if (api.lost || gl.isContextLost()) return;
@@ -382,6 +388,12 @@ void main() {
     else if (resting(p.name)) { p.rests = true; whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) { try { settle(p); } catch { p.failed = true; /* it says so when it is asked for */ } api.onReady?.(); } }, () => {}); }
     else { await whenDone(p.begun); settle(p); }
   }
+  // (the studio's own kernels once the picture's are there, resting ones included)
+  if (!released) (async () => {
+    while (!api.lost && !gl.isContextLost() && Object.values(passes).some((p) => p.rests && p.begun && !p.failed)) await new Promise((r) => setTimeout(r, 50));
+    released = true;
+    if (!api.lost && !gl.isContextLost()) for (const p of Object.values(passes)) if (p.begun?.held) begin(p);
+  })();
 
   // (how many passes that rest at the start are still being built: the work light waits for them, index.js)
   api.resting = () => { let n = 0; for (const p of Object.values(passes)) if (p.rests && p.begun && !p.failed) n++; return n; };
@@ -438,6 +450,14 @@ void main() {
   const photos = new Map(); let noPhoto = null; // (keepPicture)
   const blank = () => Object.fromEntries(prog.sheets.map((n) => [n, { t: tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), w: 1, h: 1 }]));
   const sheets = blank(); // drawn curves, each as large as the image
+  // Sheets that hold the same file in more instances of a comp are one texture (shareSheet): key -> { t, w, h, n }. A
+  // sheet that shows one says its key in "shared".
+  const shared = new Map();
+  const letGo = (s) => { // a sheet that leaves: its own texture goes, a shared one when nobody else shows it
+    if (s.shared === undefined) { gl.deleteTexture(s.t); return; }
+    const x = shared.get(s.shared);
+    if (--x.n <= 0) { gl.deleteTexture(x.t); shared.delete(s.shared); }
+  };
   let maskTex = null, textTex = null, fineTex = null, sum = null, sumF = null, sumW = 0, sumH = 0;
   // The letters at one texel per CSS pixel: only when a pass reads them.
   const wantsFine = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
@@ -451,16 +471,12 @@ void main() {
   let here = '';
   const dropGrid = (g) => { g.tex.forEach((t) => gl.deleteTexture(t)); g.fbo.forEach((f) => gl.deleteFramebuffer(f)); for (const x of [g.was, g.mid]) if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } if (g.depth) gl.deleteRenderbuffer(g.depth); };
   let fullW = 1, fullH = 1; // the size of the grids that are as large as the image
-  const fullOf = (g, w, h) => { if (g.half) return [Math.ceil(w / 2), Math.ceil(h / 2)]; const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; }; // (half: one cell for two pixels each way)
   const anyFull = Object.values(prog.grids).some((g) => g.full);
   function fit(rw, rh) {
     fullW = rw; fullH = rh;
-    for (const [name, g] of Object.entries(prog.grids)) {
-      const [w, h] = fullOf(g, rw, rh);
-      if (!g.full || (grids[name].w === w && grids[name].h === h)) continue;
+    for (const [name, w, h] of refits(prog.grids, grids, rw, rh)) { // (gridplan.js)
       grids[name].tex.forEach((t) => gl.deleteTexture(t)); grids[name].fbo.forEach((x) => gl.deleteFramebuffer(x));
-      // (twin: a pass both reads and writes it, a surface that settles on grid "picture": two of them, as alloc makes)
-      const tex = Array.from({ length: g.twin ? 2 : 1 }, () => (single(name) ? r32 : halved(name) ? f16 : f32)(w, h));
+      const tex = Array.from({ length: copiesOf(prog.grids[name]) }, () => (single(name) ? r32 : halved(name) ? f16 : f32)(w, h));
       grids[name] = { tex, fbo: tex.map((t) => fbo(t)), cur: 0, w, h };
     }
   }
@@ -478,16 +494,15 @@ void main() {
       for (let L = 1; L < layers; L++) { if (moreText[L]) { gl.deleteTexture(moreText[L]); gl.deleteTexture(moreFine[L]); } moreText[L] = small(w, h); moreFine[L] = fineOf(w, h, L); }
     }
     for (const [name, g] of Object.entries(prog.grids)) {
-      // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
-      if (missing ? grids[name] : g.size && grids[name] && !all) continue;
-      if (kept?.has(name) && g.size && grids[name]) continue; // (kept over a rewind: what it holds does not depend on the time, core/sculpts.js)
-      const old = !all && !g.full && !g.size ? grids[name] : null; // what it holds stays, from the left top corner
+      const plan = allocOf(name, g, grids, { all, missing, kept }); // (gridplan.js)
+      if (!plan) continue;
+      const { old } = plan; // what it holds stays, from the left top corner
       if (!old) { grids[name]?.tex.forEach((t) => gl.deleteTexture(t)); grids[name]?.fbo.forEach((f) => gl.deleteFramebuffer(f)); }
       for (const x of [grids[name]?.was, grids[name]?.mid]) if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
       let data = null;
-      const [gw, gh] = g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : cellsOf(g, w, h); // the grid may be coarser than the page's
+      const [gw, gh] = gridSize(g, w, h, fullW, fullH); // the grid may be coarser than the page's
       if (g.init && g.prec !== 'f16') { data = new Float32Array(gw * gh * 4); for (let i = 0; i < data.length; i += 4) data.set(g.init, i); }
-      const t = Array.from({ length: g.twin ? 2 : 1 }, () => (single(name) ? r32(gw, gh) : halved(name) ? f16(gw, gh) : f32(gw, gh, data)));
+      const t = Array.from({ length: copiesOf(g) }, () => (single(name) ? r32(gw, gh) : halved(name) ? f16(gw, gh) : f32(gw, gh, data)));
       grids[name] = { tex: t, fbo: t.map((x) => fbo(x)), cur: old?.cur || 0, w: gw, h: gh };
       if (old) {
         const w0 = Math.min(old.w, gw), h0 = Math.min(old.h, gh);
@@ -663,16 +678,7 @@ void main() {
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
 
   Object.assign(api, {
-    ensureGrid(gridW, gridH) {
-      if (gridW > api.allocW || gridH > api.allocH) {
-        // (exact: an offline render has one size and needs no room to grow)
-        if (api.exact) alloc(Math.max(gridW, api.allocW), Math.max(gridH, api.allocH));
-        // (snug: a canvas with a format is larger or smaller than the screen: some room, and more when it needs it)
-        else if (api.snug) alloc(Math.max(Math.ceil(gridW * (gridW > api.allocW ? 1.2 : 1)), api.allocW), Math.max(Math.ceil(gridH * (gridH > api.allocH ? 1.2 : 1)), api.allocH));
-        else alloc(Math.max(gridW, api.allocW, Math.ceil(screen.width * 1.1 / opt.cell) + 2),
-              Math.max(gridH, api.allocH, Math.ceil(screen.height * 1.1 / opt.cell) + 2));
-      }
-    },
+    ensureGrid(gridW, gridH) { const room = roomFor(api, gridW, gridH, opt.cell, screen); if (room) alloc(...room); }, // (gridplan.js)
     // Every grid as it was before the first step.
     // Every grid made again, empty; but those in "kept" (a Set of names of grids of a size of their own) stay as they are.
     reset(kept = null) { if (api.allocW) alloc(api.allocW, api.allocH, true, true, false, kept); },
@@ -747,7 +753,7 @@ void main() {
     // box: only this part of it is another than before.
     uploadSheet(name, source, w, h, box = null) {
       const s = sheets[name];
-      if (s.w !== w || s.h !== h) { gl.deleteTexture(s.t); Object.assign(s, { t: tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), w, h }); box = null; }
+      if (s.shared !== undefined || s.w !== w || s.h !== h) { letGo(s); Object.assign(s, { t: tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), w, h, shared: undefined }); box = null; }
       if (box && !(box[2] && box[3])) return;
       gl.bindTexture(gl.TEXTURE_2D, s.t);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -761,6 +767,24 @@ void main() {
         gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    },
+    // A sheet that shows a file which other instances of this comp may show too (core/pics.js): one texture for every
+    // sheet with the same key, uploaded once, given back when the last of them lets it go. Writing to it with
+    // uploadSheet gives that sheet a texture of its own again.
+    shareSheet(name, key, source, w, h) {
+      if (destroyed) return;
+      const s = sheets[name];
+      if (s.shared === key) return;
+      let x = shared.get(key);
+      if (!x) {
+        const t = tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        shared.set(key, x = { t, w, h, n: 0 });
+      }
+      x.n++; letGo(s); Object.assign(s, { t: x.t, w: x.w, h: x.h, shared: key });
     },
     // The first rows of a 32-bit grid of a fixed size.
     writeRows(gridName, rows, data) {
@@ -823,7 +847,7 @@ void main() {
         const U = f.params[it.slot || 0], clock = timed && !p.extra;
         if (clock) { const q = spareQueries.pop() || gl.createQuery(); timed.push([it.pass, q]); gl.beginQuery(timer.TIME_ELAPSED_EXT, q); }
         if (p.kind === 'cells') {
-          const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to), sc = prog.grids[to].scale;
+          const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to);
           const [cw, ch] = cellsOf(prog.grids[to], f.gridW, f.gridH);
           if (prog.grids[to].size || prog.grids[to].full) gl.viewport(0, 0, t.w, t.h); else gl.viewport(0, 0, cw, ch);
           const whole = !!(prog.grids[to].size || prog.grids[to].full) || (cw === t.w && ch === t.h), every = [gl.COLOR_ATTACHMENT0];
@@ -872,7 +896,6 @@ void main() {
           const u = use(p, U);
           if (!p.free) { bind(u, partsT[cur].a, p.pr.partA); bind(u + 1, partsT[cur].b, p.pr.partB); }
           gl.bindFramebuffer(gl.FRAMEBUFFER, toImage ? sumF : grids[p.to].fbo[grids[p.to].cur]);
-          const sc = toImage ? 1 : prog.grids[p.to].scale;
           if (toImage || prog.grids[p.to].full) gl.viewport(0, 0, ...(toImage ? [f.rw, f.rh] : fullOf(prog.grids[p.to], f.rw, f.rh))); else if (prog.grids[p.to].size) gl.viewport(0, 0, grids[p.to].w, grids[p.to].h); else gl.viewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH));
           // "depth": the nearest point covers, whatever the order of the rows.
           const deep = p.free && isDeep(p) ? grids[p.to] : null;
@@ -886,7 +909,7 @@ void main() {
           if (p.blend !== 'nearest') gl.enable(gl.BLEND);
           gl.blendFunc(gl.ONE, p.blend === 'over' || p.blend === 'depth' ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
           if (p.blend === 'max') gl.blendEquation(gl.MAX); // the largest stays (the slices of a volume)
-          if (many) gl.drawArraysInstanced(p.tri ? gl.TRIANGLES : gl.TRIANGLE_STRIP, 0, p.tri ? 3 : p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many);
+          if (many) gl.drawArraysInstanced(p.tri ? gl.TRIANGLES : gl.TRIANGLE_STRIP, 0, splatCorners(p), many);
           gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
           if (deep) { gl.disable(gl.DEPTH_TEST); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); // (nobody reads it: a phone need not write it to its memory)
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); }
@@ -942,6 +965,14 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     timing: (on) => times?.start(on),
     times: () => { if (times?.on && waitingTimes.length && !api.lost) collectTimes(); return times?.read() || null; }, // { pass: ms per picture }, or null: not asked for, not there yet, or not possible (the answers that came are taken in without a picture)
     done: () => { gl.finish(); return Promise.resolve(); },
+    // When the card has done what was sent so far, without holding up the page as finish() does: a fence, looked at every
+    // 2 ms (the governor's measure of the work, index.js). Null after 250 ms.
+    landed: () => new Promise((res) => {
+      const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) { res(null); return; }
+      gl.flush(); const t0 = performance.now();
+      const look = () => { const d = gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED; if (d || performance.now() - t0 > 250) { gl.deleteSync(f); res(d ? true : null); } else setTimeout(look, 2); };
+      look();
+    }),
     memory: () => { let n = 0; for (const b of held.values()) n += b; return n; }, // bytes of the textures this backend holds now
     // Keep what these grids hold now, to mix from after the next step. list: "blends" of a graph.
     remember(list) {
@@ -992,12 +1023,12 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
       return new Uint32Array(out.buffer);
     },
     // A whole 32-bit grid as floats: { w, h, data } with w * h * 4 numbers.
-    async readGrid(gridName) {
-      const g = grids[gridName], data = new Float32Array(g.w * g.h * 4);
+    async readGrid(gridName, rows = 0, cols = 0) { // rows, cols: only the first ones, as on WebGPU
+      const g = grids[gridName], h = rows || g.h, w = cols || g.w, data = new Float32Array(w * h * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, g.fbo[g.cur]);
       gl.readBuffer(gl.COLOR_ATTACHMENT0);
-      gl.readPixels(0, 0, g.w, g.h, gl.RGBA, gl.FLOAT, data);
-      return { w: g.w, h: g.h, data };
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, data);
+      return { w, h, data };
     },
     // The small pictures of the nodes (index.js thumbsLater): the tiles of the picture just drawn are made small on the video
     // card, into one atlas, and read back a moment later through a pixel buffer and a fence. (They were copied whole to the
@@ -1088,7 +1119,7 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     waits(name) { const p = passes[name]; if (p?.split) return p.split.map((n) => api.waits(n)).some(Boolean); if (!p || p.pr || api.broken.has(name)) return false; begin(p); return true; },
     async prepare(name) { const p = passes[name]; if (p?.split) { await Promise.all(p.split.map((n) => api.prepare(n))); return; } if (p && !p.pr && !api.broken.has(name)) await begin(p); },
     built: () => programs, // programs that were made: the same for one instance and for twelve
-    fresh: () => programs - reused, // … and how many of them the driver had to build: the others were kept from a graph before (kept)
+    fresh: () => programs, // … and how many of them the driver had to build (every one: nothing is kept from a graph before)
     enter(key) {
       if (key !== here) {
         spaces.set(here, { grids: { ...grids }, w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex, moreText: [...moreText], moreFine: [...moreFine] } : null) });
@@ -1109,7 +1140,7 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     // Give the grids of an instance back to the video card: all of them, or the ones that are named.
     free(key, names = null) {
       const set = key === here ? grids : spaces.get(key)?.grids, drawn = key === here ? sheets : spaces.get(key)?.sheets;
-      if (!names && drawn) for (const s of Object.values(drawn)) if (s.w > 1) { gl.deleteTexture(s.t); Object.assign(s, { t: tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), w: 1, h: 1 }); }
+      if (!names && drawn) for (const s of Object.values(drawn)) if (s.w > 1 || s.shared !== undefined) { letGo(s); Object.assign(s, { t: tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), w: 1, h: 1, shared: undefined }); }
       if (!set) return;
       for (const n of names || Object.keys(set)) if (set[n]) { dropGrid(set[n]); delete set[n]; }
     },

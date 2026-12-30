@@ -33,7 +33,8 @@ export const PAGE = {
       '"trigger" is 1 inside an element that has fired, when it came into view or was clicked; "age" then is the seconds since the last one fired.',
     types: { out: { type: 'mono', label: 'mask' }, age: 'value' },
     params: { role: { v: 'obstacle', choice: ['obstacle', 'source', 'target', 'trigger'], fixed: true, help: 'which elements: the word in their data-live on the page' } },
-    out: { out: () => '  return vec4f(0.0);', age: () => `  return vec4f(${UNREACHED});` }, // (an engine does the work: fronts.js)
+    out: { out: () => '  return vec4f(0.0);', age: () => `  return vec4f(${UNREACHED});` }, // (an engine does the work: fronts.js),
+    uses: ['smoke that goes around a photo on a page', 'a wave when an element comes into view'],
   },
   lamp: {
     hidden: true, // older graphs keep it; a new lamp is the Light node with Light Cast or Light Spread

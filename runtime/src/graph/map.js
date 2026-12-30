@@ -326,4 +326,5 @@ ${c.wired('normal') ? `  let nv: vec4f = ${c.in('normal')};
 ${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let u: vec3f = at - vec3f(row0.w, row1.w, row2.w);
 ${((t) => (bumps ? bent(t, 'n', 'vec3f(dot(row0.xyz, d.xyz), dot(row1.xyz, d.xyz), dot(row2.xyz, d.xyz))') : `  return ${t};`))(tex('row0.xyz * u.x + row1.xyz * u.y + row2.xyz * u.z', 'row0.xyz * n.x + row1.xyz * n.y + row2.xyz * n.z', 'row0.xyz * ax.x + row1.xyz * ax.y + row2.xyz * ax.z', 'row0.xyz * ay.x + row1.xyz * ay.y + row2.xyz * ay.z'))}` : bumps ? bent(tex('at', 'n', 'ax', 'ay'), 'n') : `  return ${tex('at', 'n', 'ax', 'ay')};`}`;
   } },
+  uses: ['scratches that stay on a ring while the camera turns', 'a poster on the front of a box'],
 };

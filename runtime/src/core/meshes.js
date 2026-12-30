@@ -7,7 +7,7 @@
 
 import { readFile, isLocal, localName } from './files.js';
 import { meshKey, keptMesh, keepMesh } from './meshstore.js';
-import { TEX_SLOT, TEX_SIDE, TEX_SLOTS, MAT_CELLS, MAT_SLOTS } from './meshtris.js';
+import { TEX_SLOT, TEX_SIDE, TEX_SLOTS, MAT_CELLS, MAT_SLOTS, glowGrid } from './meshtris.js';
 import { noteMeshLook } from './meshlooks.js';
 
 const KEEP = 4; // models kept between graphs
@@ -117,11 +117,13 @@ export function createMeshes(list, { backend, opt, changed, picks = [], relook =
     opt[p.id + '_from'] = from; opt[p.id + '_to'] = to;
   }
   const items = list.map((m) => ({ ...m, got: null, wrong: '', sent: false, ready: null }));
+  // (relook: also when the file has a metal or a normal map that this graph was built without (knew false), though another
+  // page of the same graph noted it first, while this one was built)
   function load(m, src) {
     m.src = src; m.got = null; m.wrong = ''; m.sent = false;
     if (m.kind === 'tris') { opt[m.id + '_tris'] = 0; opt[m.id + '_objs'] = 0; } else opt[m.id + '_ready'] = 0;
     if (!src) { m.ready = Promise.resolve(); return; }
-    m.ready = (m.kind === 'splat' ? splatsOf(src, m.n, m.keep, m.sh) : m.kind === 'tris' ? trisOf(src, m.n, !!m.bvh) : volumeOf(src, m.n)).then((v) => { if (dead || m.src !== src) return; m.got = v; m.sent = false; changed(); if (m.bvh && noteMeshLook(src, v.looks)) relook(); },
+    m.ready = (m.kind === 'splat' ? splatsOf(src, m.n, m.keep, m.sh) : m.kind === 'tris' ? trisOf(src, m.n, !!m.bvh) : volumeOf(src, m.n)).then((v) => { if (dead || m.src !== src) return; m.got = v; m.sent = false; changed(); if (m.bvh && (noteMeshLook(src, v.looks) || ((v.looks?.metal || v.looks?.maps) && m.knew === false && src === list.find((x) => x.id === m.id)?.src))) relook(); },
       (e) => { if (dead || m.src !== src) return; m.wrong = e.message; console.warn('bbops live: ' + e.message); changed(); });
   }
   for (const m of items) load(m, m.src);
@@ -149,12 +151,12 @@ export function createMeshes(list, { backend, opt, changed, picks = [], relook =
     load(k, src) { for (const p of asked) if (k === p.id + '_' + (p.key || 'object')) { p.object = src; resolve(p); } for (const m of items) if (k === m.id + '_src' && src !== m.src) load(m, src); }, // (a Mesh In can give its volume and its triangles)
     // Before a picture: a model that is there goes into its grid (again, after the grids were emptied).
     send() {
-      if (!pictured && backend.allocW) sendPictures();
       for (const m of items) {
-        if (!m.got) continue;
+        // (a model that went, its file cleared or not read: the parts that glowed light nothing any more)
+        if (!m.got) { if (m.glowSent && backend.allocW) { backend.writeRows(m.glows, 1, new Float32Array(glowGrid()[0] * 4)); m.glowSent = false; } continue; }
         if (m.kind === 'tris') {
           if (!m.sent && backend.allocW) {
-            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf); if (m.bvh && m.got.bvh) backend.writeRows(m.bvh, m.got.bvhRows, m.got.bvh); if (m.glows && m.got.glow) backend.writeRows(m.glows, 1, m.got.glow);
+            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf); if (m.bvh && m.got.bvh) backend.writeRows(m.bvh, m.got.bvhRows, m.got.bvh); if (m.glows && m.got.glow) { backend.writeRows(m.glows, 1, m.got.glow); m.glowSent = true; }
             if (m.got.tex) pictured = false;
             m.sent = true;
           }
@@ -164,9 +166,11 @@ export function createMeshes(list, { backend, opt, changed, picks = [], relook =
         if (!m.sent && backend.allocW) { backend.writeRows(m.grid, m.got.size[1], m.got.data); if (m.bands && m.got.bands) backend.writeRows(m.bands, m.got.size[1], m.got.bands); m.sent = true; }
         if (m.sent) opt[m.id + '_ready'] = 1;
       }
+      // (after the triangles: a model that came in this picture brings its pictures along, not one picture later)
+      if (!pictured && backend.allocW) sendPictures();
       for (const p of asked) resolve(p);
     },
-    forget() { for (const m of items) m.sent = false; pictured = !items.some((m) => m.kind === 'tris' && m.got?.tex); },
+    forget() { for (const m of items) { m.sent = false; m.glowSent = false; } pictured = !items.some((m) => m.kind === 'tris' && m.got?.tex); },
     // The names of the objects of a Mesh In, and of their parents, once its model is read (Object Pick, the studio).
     objectsOf: (id) => { const m = items.find((x) => x.id === id && x.kind === 'tris' && x.got); return m ? { names: m.got.names, parents: m.got.parents, paths: m.got.paths } : null; },
     get problems() { return items.filter((m) => m.wrong).map((m) => [m.id, m.wrong]); },

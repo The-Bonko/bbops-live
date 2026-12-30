@@ -250,7 +250,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     picturing.add(saved.title);
     const inner = JSON.parse(JSON.stringify(saved.graph));
     for (const m of Object.values(inner.nodes || {})) if (m.type === 'volumetomesh') m.params = { ...(m.params || {}), bake: 'live' };
-    const graph = { format: 2, detail: 'fine', nodes: { n: { type: 'subnet', kind: 'model', ...(saved.space ? { space: saved.space } : null), title: saved.title, params: saved.params || {}, refs: saved.refs || [], graph: inner, x: 0, y: 0 }, vs: { type: 'volumesurface', x: 300, y: 0 }, out: { type: 'output', x: 600, y: 0 } },
+    const graph = { format: 2, detail: 'fine', nodes: { n: { type: 'subnet', kind: 'model', ...(saved.space ? { space: saved.space } : null), ...(saved.motion === 'always' ? { motion: 'always' } : null), title: saved.title, params: saved.params || {}, refs: saved.refs || [], graph: inner, x: 0, y: 0 }, vs: { type: 'volumesurface', x: 300, y: 0 }, out: { type: 'output', x: 600, y: 0 } },
       wires: [{ from: ['n', 'volume'], to: ['vs', 'volume'] }, { from: ['vs', 'out'], to: ['out', 'source'] }] };
     thumbs.sheet('mine:' + saved.title, { graph, w: 224, h: 160, frames: 2 }, (src) => { picturing.delete(saved.title); if (src) { editor().minePicture?.(saved.title, src); saved.picture = src; } done(src); });
   }

@@ -191,9 +191,9 @@ import { CURVE_NODES, shapeCurves } from '../curves/nodes.js';
 import { tableNode } from '../curves/table.js';
 import { DISTANCE_CHOICES, arrivalNode } from './arrival.js';
 import { linesNode } from './lines.js';
-import { STAGGER_LIBS, staggerNode } from './stagger.js';
+import { staggerNode } from './stagger.js';
 import { pointDelayNode } from './pointdelay.js';
-import { phasesNode, PHASE_LIBS } from './phases.js';
+import { phasesNode } from './phases.js';
 import { pointMeasureNode } from './pointmeasure.js';
 import { cuesNode } from './cues.js';
 import { lightGather } from './lightgather.js';
@@ -271,7 +271,7 @@ import { INPUTS as CUE_INPUTS, MOST_STATES } from './director.js';
 import { eventNode, labelEvents } from './event.js';
 import { SAYS } from './holes.js';
 import { DEFAULT_POINTS, METHODS, MOST_NUMBERS, MOST_POINTS, PLACE_PARAMS, SEG as BLEND_SEG, TRI as BLEND_TRI, blendKernel, liveKernel, piecesOf, placeOf, pointsOf, readNumbers } from './blendspace.js';
-import { FLOOR_LIB, floorNodes } from './floor.js';
+import { floorNodes } from './floor.js';
 import { viewSwitchNodes } from './viewswitch.js';
 import { pointPath, pointTrace, traceWide } from './motion.js';
 import { FLUID_POINTS } from './mpm.js';
@@ -279,16 +279,16 @@ import { glassCast } from './caustics.js';
 import { smokeMap } from './smokemap.js';
 import { fogMapNode } from './fogmap.js';
 import { aroundLit } from './aroundlight.js';
-import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
+import { mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
 import { renderDenoise } from './renderdenoise.js';
 import { lampSoft, lampSoftHalf, lightAgain, lightAtrous, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSpot, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
-import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURF_GLOWS, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
+import { lightOf, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode, RAY_HIT, MAP_STEP } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
 import { modelFocus } from './modelfocus.js';
 import { workLight } from './worklight.js';
-import { STYLIZER_LIBS, STYLIZER_NODES } from './stylizers.js';
+import { STYLIZER_NODES } from './stylizers.js';
 import { FINISH_NODES } from './finishing.js';
 import { wetGlassNode } from './wetglass.js';
 import { holoNode } from './holo.js';
@@ -311,8 +311,9 @@ import { edgeFlow } from './edgeflow.js';
 import { AUDIO_NODES } from './audio.js';
 import { PRESETS } from './presets.js';
 import { EDGE, SMOOTH_EDGE, smoothAt } from './smoothedge.js';
-import { VOLUME_LIBS, VOLUME_NODES, collideVolume, volumeRenderNode } from './volume.js';
+import { VOLUME_NODES, collideVolume, volumeRenderNode } from './volume.js';
 import { volumeTransform } from './voltransform.js';
+import { stepAgo } from './stepago.js';
 import { pointTransform } from './pointtransform.js';
 import { meshIn, MESH_RAY_LIBS } from './meshin.js';
 import { renderMesh, meshShadow, TRI_LIBS } from './mesh.js';
@@ -327,7 +328,7 @@ import { COOK_NODES } from './cook.js';
 import { cameraHand, HAND_PARAMS } from './camerahand.js';
 import { splatIn, splatAngles, SPLAT_ACROSS, SPLAT_CELLS } from './splatin.js';
 import { cacheIn } from './cachein.js';
-import { SDFKIT, volumeCode } from './volumecode.js';
+import { volumeCode } from './volumecode.js';
 import { volumeNoise } from './volumenoise.js';
 import { volumeFold } from './volumefold.js';
 import { hatch } from './hatch.js';
@@ -348,7 +349,7 @@ import { countPieces } from './letters.js';
 import { TYPE_ROWS } from './type.js';
 import { STRETCH } from './textfit.js';
 import { bent, pulled, AXIS_STEPS, axisFrag, axisSplat } from './typeaxes.js';
-import { TURN, straight, HELD_SPAN, WAVE_GOES, SPOT, UNREACHED, spaceKnobs, spacePush, SPACE_KINDS, FIELD_AT } from './nodekit.js';
+import { TURN, straight, HELD_SPAN, WAVE_GOES, UNREACHED, spaceKnobs, spacePush, SPACE_KINDS, FIELD_AT } from './nodekit.js';
 import { PAGE } from './nodes/page.js';
 import { VISITOR } from './nodes/visitor.js';
 import { GENERATE } from './nodes/generate.js';
@@ -358,7 +359,11 @@ import { SOLVER } from './nodes/solver.js';
 import { POINTS } from './nodes/points.js';
 import { SUBNET } from './nodes/subnet.js';
 import { OUTPUT } from './nodes/output.js';
+import { LIGHT_SPREAD, GLOW } from './nodes/glow.js';
 import { sculptNode } from './sculpt.js';
+import { LIBS } from './nodelibs.js';
+import { LIGHT_SLOTS, LAMP_PARTS, lampsOf, lightSrc, lightCast } from './nodes/light.js';
+export { LIGHT_SLOTS, LAMP_PARTS };
 
 // What the nodes share (lightOf, the pieces of kernel text, …) is in nodekit.js, and comes along from here.
 export * from './nodekit.js';
@@ -498,468 +503,8 @@ export function waveBoth(c) {
   return e;`);
 }
 
-// Shared kernel text that nodes can ask for with c.lib(name), in this order.
-export const LIBS = {
-  ...VOLUME_LIBS,   // of the volumes (volume.js)
-  ...STAGGER_LIBS,  // of Stagger (stagger.js)
-  ...PHASE_LIBS,    // of Phases (phases.js)
-  ...STYLIZER_LIBS, // of ASCII (stylizers.js)
-  linear: LINEAR,   // light and the screen, of Shade and Tone Map
-  shading: SHADING, // of Shade
-  surf: SURF, surfmetal: SURF_METAL, surffilm: SURF_FILM, ...SURF_GLOWS, sdfkit: SDFKIT,
-  lit: LIT,
-  floor: FLOOR_LIB, // of the floor grid of the studio
-  // How much of a pixel a line covers, as a box filter: d is how far the place is outside the edge of the line (negative
-  // inside), h half the width of the line, e how wide the soft edge is; all three in the same unit. A line thinner than
-  // e gets fainter instead of thinner (2h / e at its middle), so it never falls between the pixels and flickers.
-  // pixelCells is one pixel of the picture, in cells: the least an edge may be, also when the canvas is shown smaller.
-  cover: `
-fn lineCover(d: f32, h: f32, e: f32) -> f32 {
-  let r: f32 = d + h;
-  return clamp((min(r + 0.5 * e, h) - max(r - 0.5 * e, -h)) / max(e, 0.000001), 0.0, 1.0);
-}
-fn pixelCells() -> f32 {
-  return 1.0 / max(U.cell * select(U.pxScale, 1.0, U.pxScale <= 0.0), 0.0001);
-}
-`,
-  seeid: SEE_ID,
-  see: SEE,         // how a depth, a normal or a thickness shows when it is displayed
-  // Lamps (see the Light node for the three vec4s of a lamp). lampAt: the direction from q to the
-  // lamp (length 1) and how much of its light arrives there: all of it at the lamp, half at its radius.
-  lights: `
-fn lampAt(a: vec4f, b: vec4f, c: vec4f, q: vec3f) -> vec4f {
-  if (a.w > 0.5) {
-    let ce: f32 = cos(c.w);
-    return vec4f(cos(c.z) * ce, sin(c.z) * ce, sin(c.w), 1.0);
-  }
-  let d: vec3f = a.xyz - q;
-  let d2: f32 = dot(d, d);
-  let r2: f32 = b.w * b.w;
-  return vec4f(d / max(sqrt(d2), 0.0001), r2 / (r2 + d2));
-}
-// What shines of a picture: its colour where it is brighter than thr, fading in from there.
-fn bright(v: vec4f, thr: f32) -> vec3f {
-  let peak: f32 = max(v.r, max(v.g, v.b));
-  return max(v.rgb, vec3f(0.0)) * (max(peak - thr, 0.0) / max(peak, 0.0001));
-}
-// The gloss of a lamp on a surface seen from straight above (GGX), times how much the surface faces the lamp.
-fn ggx(n: vec3f, l: vec3f, rough: f32) -> f32 {
-  let h: vec3f = normalize(l + vec3f(0.0, 0.0, 1.0));
-  let al: f32 = max(rough * rough, 0.002);
-  let nh: f32 = max(dot(n, h), 0.0);
-  let k: f32 = nh * nh * (al * al - 1.0) + 1.0;
-  return al * al / (3.14159265 * k * k) * max(dot(n, l), 0.0) * 0.25;
-}
-`,
-  seenbylamp: SEEN_BY_LAMP, // (calls lampAt, so it stands behind it)
-  // Other kinds of noise for the Noise node, each between 0 and 1 like vnoise.
-  noises: `
-fn ngrad(c: vec3i) -> vec3f {
-  return vec3f(rnd(u32(c.x), u32(c.y), u32(c.z) + 131u), rnd(u32(c.x), u32(c.y), u32(c.z) + 232u), rnd(u32(c.x), u32(c.y), u32(c.z) + 333u)) * 2.0 - 1.0;
-}
-// Value noise with a quintic fade (6t^5 - 15t^4 + 10t^3): its first and second slope are zero on the lattice
-// lines, so the square raster that the cubic fade of vnoise leaves in soft noise is gone.
-fn qturn(q: vec2f, k: i32) -> vec2f {
-  let a: f32 = f32(k) * 0.9 + 0.35;
-  return vec2f(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
-}
-fn qnoise(p: vec3f) -> f32 {
-  let i: vec3i = vec3i(floor(p));
-  let f: vec3f = fract(p);
-  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  var acc: f32 = 0.0;
-  for (var k: u32 = 0u; k < 8u; k++) {
-    let o: vec3i = vec3i(i32(k & 1u), i32((k >> 1u) & 1u), i32(k >> 2u));
-    let c: vec3i = i + o;
-    let h: f32 = rnd(u32(c.x), u32(c.y), u32(c.z) + 77u);
-    let w: vec3f = mix(1.0 - u, u, vec3f(o));
-    acc = acc + h * w.x * w.y * w.z;
-  }
-  return acc;
-}
-fn pnoise(p: vec3f) -> f32 {
-  let i: vec3i = vec3i(floor(p));
-  let f: vec3f = fract(p);
-  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  var acc: f32 = 0.0;
-  for (var k: u32 = 0u; k < 8u; k++) {
-    let o: vec3i = vec3i(i32(k & 1u), i32((k >> 1u) & 1u), i32(k >> 2u));
-    let w: vec3f = mix(1.0 - u, u, vec3f(o));
-    acc = acc + dot(ngrad(i + o), f - vec3f(o)) * w.x * w.y * w.z;
-  }
-  return clamp(0.5 + acc * 1.3, 0.0, 1.0);
-}
-fn scorner(s: vec3f, x: vec3f) -> f32 {
-  let t: f32 = max(0.6 - dot(x, x), 0.0);
-  return t * t * t * t * dot(normalize(ngrad(vec3i(s)) + vec3f(0.0001)), x);
-}
-fn snoise(p: vec3f) -> f32 {
-  let s: vec3f = floor(p + vec3f(dot(p, vec3f(0.3333333))));
-  let x0: vec3f = p - s + vec3f(dot(s, vec3f(0.1666667)));
-  let g: vec3f = step(x0.yzx, x0.xyz);
-  let l: vec3f = 1.0 - g;
-  let i1: vec3f = min(g, l.zxy);
-  let i2: vec3f = max(g, l.zxy);
-  let n: f32 = scorner(s, x0) + scorner(s + i1, x0 - i1 + vec3f(0.1666667))
-    + scorner(s + i2, x0 - i2 + vec3f(0.3333333)) + scorner(s + vec3f(1.0), x0 - vec3f(0.5));
-  return clamp(0.5 + n * 20.0, 0.0, 1.0);
-}
-fn wnoise(p: vec3f) -> f32 {
-  let i: vec3i = vec3i(floor(p));
-  let f: vec3f = fract(p);
-  var best: f32 = 4.0;
-  for (var k: i32 = 0; k < 27; k++) {
-    let o: vec3i = vec3i(k % 3, (k / 3) % 3, k / 9) - vec3i(1);
-    let c: vec3i = i + o;
-    let at: vec3f = vec3f(o) + vec3f(rnd(u32(c.x), u32(c.y), u32(c.z) + 41u), rnd(u32(c.x), u32(c.y), u32(c.z) + 42u), rnd(u32(c.x), u32(c.y), u32(c.z) + 43u)) - f;
-    best = min(best, dot(at, at));
-  }
-  return clamp(sqrt(best), 0.0, 1.0);
-}
-`,
-  // A gyroid, the sum of sines that makes the surfaces of a sponge or a membrane: smooth, without cells or a lattice,
-  // and it never ends. Shifted off the middle so that it has no mirror there; about one wave per unit, like the others.
-  // A library of its own, so that the kernels of every other noise keep their text.
-  gyroid: `
-fn gnoise(p: vec3f) -> f32 {
-  let q: vec3f = p * 3.14159265 + vec3f(0.37, 1.21, 2.03);
-  return clamp(0.5 + dot(sin(q), cos(q.yzx)) / 3.0, 0.0, 1.0);
-}
-`,
-  // A place in a Noise, turned by a around mid and drawn out s times along that way.
-  noisebend: `
-fn noisebend(q: vec2f, mid: vec2f, a: f32, s: f32) -> vec2f {
-  let d: vec2f = q - mid;
-  return mid + vec2f((d.x * cos(a) + d.y * sin(a)) / max(s, 0.01), d.y * cos(a) - d.x * sin(a));
-}
-`,
-  // Force fields in space for points (Point Noise, Point Force), after bb_curl.h of bbops: simplex noise on a
-  // lattice of hashes with exact slopes, three noises in one walk. Every field is made of those slopes, so a stretch
-  // and a warp go in by the chain rule and a curl stays free of sources and sinks: points do not pile up.
-  // Jac holds the slope of each of the three noises.
-  space: `
-struct Jac { x: vec3f, y: vec3f, z: vec3f, val: vec3f };
-fn sph(v: u32) -> u32 {
-  let a: u32 = (v ^ (v >> 16u)) * 2141541199u;
-  let b: u32 = (a ^ (a >> 15u)) * 2221713035u;
-  return b ^ (b >> 16u);
-}
-fn sph3(c: vec3i, s: u32) -> u32 {
-  return sph((u32(c.x) * 2376512323u) ^ sph((u32(c.y) * 3625334849u) ^ sph((u32(c.z) * 3407524639u) ^ s)));
-}
-fn spbyte(h: u32, k: u32) -> f32 { return f32((h >> (8u * k)) & 255u) * 0.00784313725 - 1.0; }
-fn spdir(h: u32) -> vec3f {
-  let g: vec3f = vec3f(spbyte(h, 0u), spbyte(h, 1u), spbyte(h, 2u));
-  return g / sqrt(max(dot(g, g), 0.0001));
-}
-// v turned by the angle a around the axis k
-fn spturn(v: vec3f, k: vec3f, a: f32) -> vec3f {
-  return v * cos(a) + cross(k, v) * sin(a) + k * (dot(k, v) * (1.0 - cos(a)));
-}
-// The slopes after a straight map of the place, given by its rows (the chain rule).
-fn spmap(g: vec3f, m0: vec3f, m1: vec3f, m2: vec3f) -> vec3f { return m0 * g.x + m1 * g.y + m2 * g.z; }
-fn spcurl(x: vec3f, y: vec3f, z: vec3f) -> vec3f { return vec3f(z.y - y.z, x.z - z.x, y.x - x.y); }
-`,
-  // "morph": time is a fourth axis of the noise, the pattern changes where it is.
-  spacemorph: `
-fn spdir4(h: u32) -> vec4f {
-  let g: vec4f = vec4f(spbyte(h, 0u), spbyte(h, 1u), spbyte(h, 2u), spbyte(h, 3u));
-  return g / sqrt(max(dot(g, g), 0.0001));
-}
-fn spnoise(q: vec3f, t: f32, s: u32) -> Jac {
-  let p: vec4f = vec4f(q, t * 0.27);
-  let i: vec4f = floor(p + vec4f((p.x + p.y + p.z + p.w) * 0.309016994));
-  let x0: vec4f = p - i + vec4f((i.x + i.y + i.z + i.w) * 0.138196601);
-  // The order of the four parts says through which corners the simplex runs.
-  let xy: f32 = select(0.0, 1.0, x0.x > x0.y);
-  let xz: f32 = select(0.0, 1.0, x0.x > x0.z);
-  let xw: f32 = select(0.0, 1.0, x0.x > x0.w);
-  let yz: f32 = select(0.0, 1.0, x0.y > x0.z);
-  let yw: f32 = select(0.0, 1.0, x0.y > x0.w);
-  let zw: f32 = select(0.0, 1.0, x0.z > x0.w);
-  let rank: vec4f = vec4f(xy + xz + xw, 1.0 - xy + yz + yw, 2.0 - xz - yz + zw, 3.0 - xw - yw - zw);
-  var j: Jac = Jac(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
-  for (var k: i32 = 0; k < 5; k++) {
-    let o: vec4f = step(vec4f(3.5 - f32(k)), rank);
-    let d: vec4f = x0 - o + vec4f(f32(k) * 0.138196601);
-    let r: f32 = max(0.5 - dot(d, d), 0.0);
-    let c: vec4i = vec4i(i + o);
-    let h: u32 = sph3(c.xyz, sph((u32(c.w) * 2654435769u) ^ s));
-    let g0: vec4f = spdir4(h);
-    let g1: vec4f = spdir4(sph(h ^ 1759714724u));
-    let g2: vec4f = spdir4(sph(h ^ 461845907u));
-    let a: vec3f = vec3f(dot(g0, d), dot(g1, d), dot(g2, d));
-    let r3: f32 = r * r * r;
-    j.val = j.val + a * (r3 * r * 111.0);
-    j.x = j.x + (g0.xyz * r - d.xyz * (8.0 * a.x)) * (r3 * 111.0);
-    j.y = j.y + (g1.xyz * r - d.xyz * (8.0 * a.y)) * (r3 * 111.0);
-    j.z = j.z + (g2.xyz * r - d.xyz * (8.0 * a.z)) * (r3 * 111.0);
-  }
-  return j;
-}
-`,
-  // "flow": the slopes on the lattice turn, each around its own axis at its own pace: the field swirls where it is.
-  spaceflow: `
-fn spspin(h: u32, t: f32) -> vec3f {
-  let ha: u32 = sph(h ^ 461845907u);
-  let pace: f32 = (0.5 + f32(ha >> 24u) * 0.00392156863) * select(1.0, -1.0, (h & 2147483648u) != 0u);
-  return spturn(spdir(h), spdir(ha), t * pace);
-}
-fn spflow(p: vec3f, t: f32, s: u32) -> Jac {
-  let i: vec3f = floor(p + vec3f((p.x + p.y + p.z) * 0.333333333));
-  let x0: vec3f = p - i + vec3f((i.x + i.y + i.z) * 0.166666667);
-  let g: vec3f = step(x0.yzx, x0.xyz);
-  let l: vec3f = 1.0 - g;
-  let i1: vec3f = min(g, l.zxy);
-  let i2: vec3f = max(g, l.zxy);
-  var j: Jac = Jac(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
-  for (var k: i32 = 0; k < 4; k++) {
-    var o: vec3f = vec3f(0.0);
-    if (k == 1) { o = i1; }
-    if (k == 2) { o = i2; }
-    if (k == 3) { o = vec3f(1.0); }
-    let d: vec3f = x0 - o + vec3f(f32(k) * 0.166666667);
-    let r: f32 = max(0.5 - dot(d, d), 0.0);
-    let h: u32 = sph3(vec3i(i + o), s);
-    let g0: vec3f = spspin(sph(h ^ 1759714724u), t);
-    let g1: vec3f = spspin(sph(h ^ 3519429448u), t);
-    let g2: vec3f = spspin(sph(h ^ 984176876u), t);
-    let a: vec3f = vec3f(dot(g0, d), dot(g1, d), dot(g2, d));
-    let r3: f32 = r * r * r;
-    j.val = j.val + a * (r3 * r * 69.3);
-    j.x = j.x + (g0 * r - d * (8.0 * a.x)) * (r3 * 69.3);
-    j.y = j.y + (g1 * r - d * (8.0 * a.y)) * (r3 * 69.3);
-    j.z = j.z + (g2 * r - d * (8.0 * a.z)) * (r3 * 69.3);
-  }
-  return j;
-}
-`,
-  // One of those noises, for the shape of a solid (Volume Displace): between -1 and 1, and it never rises faster than
-  // 7.1 in one step of the lattice, so a ray knows how far it may walk. With a pace the slopes turn, as in "flow".
-  spaceone: `
-fn spone(p: vec3f, t: f32, s: u32, turning: bool) -> f32 {
-  let i: vec3f = floor(p + vec3f((p.x + p.y + p.z) * 0.333333333));
-  let x0: vec3f = p - i + vec3f((i.x + i.y + i.z) * 0.166666667);
-  let g: vec3f = step(x0.yzx, x0.xyz);
-  let l: vec3f = 1.0 - g;
-  let i1: vec3f = min(g, l.zxy);
-  let i2: vec3f = max(g, l.zxy);
-  var sum: f32 = 0.0;
-  for (var k: i32 = 0; k < 4; k++) {
-    var o: vec3f = vec3f(0.0);
-    if (k == 1) { o = i1; }
-    if (k == 2) { o = i2; }
-    if (k == 3) { o = vec3f(1.0); }
-    let d: vec3f = x0 - o + vec3f(f32(k) * 0.166666667);
-    let r: f32 = max(0.5 - dot(d, d), 0.0);
-    if (r <= 0.0) { continue; }
-    let h: u32 = sph3(vec3i(i + o), s);
-    var way: vec3f = spdir(h);
-    if (turning) {
-      let ha: u32 = sph(h ^ 461845907u);
-      way = spturn(way, spdir(ha), t * (0.5 + f32(ha >> 24u) * 0.00392156863) * select(1.0, -1.0, (h & 2147483648u) != 0u));
-    }
-    sum = sum + dot(way, d) * r * r * r * r;
-  }
-  return sum * 100.0;
-}
-`,
-  // Eddies: one in every cell of the lattice, each around its own axis, with calm water between them.
-  // They wander around the middle of their cell; turning 1 also turns their axes ("flow").
-  spacevortex: `
-fn spvortex(p: vec3f, t: f32, s: u32, turning: f32) -> Jac {
-  let ic: vec3i = vec3i(floor(p));
-  var j: Jac = Jac(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
-  for (var k: i32 = 0; k < 27; k++) {
-    let cc: vec3i = ic + vec3i(k % 3, (k / 3) % 3, k / 9) - vec3i(1);
-    let h: u32 = sph3(cc, s);
-    let h1: u32 = sph(h ^ 1759714724u);
-    let h2: u32 = sph(h ^ 461845907u);
-    let pace: f32 = 0.5 + f32(h >> 24u) * 0.00392156863;
-    let mid: vec3f = vec3f(cc) + 0.5 + 0.25 * spturn(spdir(h), spdir(h1), t * pace);
-    let wide: f32 = 0.4 + 0.3 * f32(h1 >> 24u) * 0.00392156863;
-    let d: vec3f = p - mid;
-    let m: f32 = max(1.0 - dot(d, d) / (wide * wide), 0.0);
-    let axis: vec3f = spturn(spdir(h2), spdir(h1 ^ h2), 0.5 * t * pace * turning);
-    let spin: f32 = (0.5 + 0.5 * f32(h2 >> 24u) * 0.00392156863) * select(1.0, -1.0, (h & 8388608u) != 0u);
-    let g: vec3f = d * (-6.0 * spin * m * m / wide);
-    j.x = j.x + g * axis.x;
-    j.y = j.y + g * axis.y;
-    j.z = j.z + g * axis.z;
-  }
-  return j;
-}
-`,
-  zero: 'fn zero4(q: vec2f) -> vec4f { return vec4f(0.0); }\n',
-  nopoint: 'fn noPoint(i: u32) -> Point { return mkPoint(vec3f(0.0), 0.0, vec3f(0.0), 0.0, vec4f(0.0), 0.0, 0.0, 0.0, 0.0); }\n',
-  // What the three bands of a capture add to its colour seen along d (from the eye, in the space it was captured in):
-  // 45 numbers in twelve cells, of each part red, green, blue (core/splats.js).
-  sh: `fn shColour(d: vec3f, t0: vec4f, t1: vec4f, t2: vec4f, t3: vec4f, t4: vec4f, t5: vec4f, t6: vec4f, t7: vec4f, t8: vec4f, t9: vec4f, t10: vec4f, t11: vec4f) -> vec3f {
-  let xx: f32 = d.x * d.x;
-  let yy: f32 = d.y * d.y;
-  let zz: f32 = d.z * d.z;
-  let b0: f32 = -0.4886025119029199 * d.y;
-  let b1: f32 = 0.4886025119029199 * d.z;
-  let b2: f32 = -0.4886025119029199 * d.x;
-  let b3: f32 = 1.0925484305920792 * d.x * d.y;
-  let b4: f32 = -1.0925484305920792 * d.y * d.z;
-  let b5: f32 = 0.31539156525252005 * (2.0 * zz - xx - yy);
-  let b6: f32 = -1.0925484305920792 * d.x * d.z;
-  let b7: f32 = 0.5462742152960396 * (xx - yy);
-  let b8: f32 = -0.5900435899266435 * d.y * (3.0 * xx - yy);
-  let b9: f32 = 2.890611442640554 * d.x * d.y * d.z;
-  let b10: f32 = -0.4570457994644658 * d.y * (4.0 * zz - xx - yy);
-  let b11: f32 = 0.3731763325901154 * d.z * (2.0 * zz - 3.0 * xx - 3.0 * yy);
-  let b12: f32 = -0.4570457994644658 * d.x * (4.0 * zz - xx - yy);
-  let b13: f32 = 1.445305721320277 * d.z * (xx - yy);
-  let b14: f32 = -0.5900435899266435 * d.x * (xx - 3.0 * yy);
-  var v: vec3f = vec3f(0.0);
-  v = v + b0 * vec3f(t0.x, t0.y, t0.z);
-  v = v + b1 * vec3f(t0.w, t1.x, t1.y);
-  v = v + b2 * vec3f(t1.z, t1.w, t2.x);
-  v = v + b3 * vec3f(t2.y, t2.z, t2.w);
-  v = v + b4 * vec3f(t3.x, t3.y, t3.z);
-  v = v + b5 * vec3f(t3.w, t4.x, t4.y);
-  v = v + b6 * vec3f(t4.z, t4.w, t5.x);
-  v = v + b7 * vec3f(t5.y, t5.z, t5.w);
-  v = v + b8 * vec3f(t6.x, t6.y, t6.z);
-  v = v + b9 * vec3f(t6.w, t7.x, t7.y);
-  v = v + b10 * vec3f(t7.z, t7.w, t8.x);
-  v = v + b11 * vec3f(t8.y, t8.z, t8.w);
-  v = v + b12 * vec3f(t9.x, t9.y, t9.z);
-  v = v + b13 * vec3f(t9.w, t10.x, t10.y);
-  v = v + b14 * vec3f(t10.z, t10.w, t11.x);
-  return v;
-}
-`,
-  // Turns as quaternions (x, y, z, w), for the splats: one after the other, the turn of the Camera and of a Splat In
-  // (around y, then x, then the axis of the canvas), and a direction turned by one.
-  quat: `fn qMul(a: vec4f, b: vec4f) -> vec4f { return vec4f(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
-fn qTurn(ay: f32, ax: f32, az: f32) -> vec4f {
-  let y: vec4f = vec4f(0.0, sin(ay * 0.5), 0.0, cos(ay * 0.5));
-  let x: vec4f = vec4f(sin(ax * 0.5), 0.0, 0.0, cos(ax * 0.5));
-  let z: vec4f = vec4f(0.0, 0.0, sin(az * 0.5), cos(az * 0.5));
-  return qMul(z, qMul(x, y));
-}
-fn qRot(q: vec4f, v: vec3f) -> vec3f { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-`,
-  // Noise along one line: a random number at every whole x, eased in between.
-  wander: `
-fn wander1(x: f32, s: u32) -> f32 {
-  let i: f32 = floor(x);
-  let f: f32 = x - i;
-  let k: u32 = u32(i32(i) + 1000000);
-  return mix(rnd(k, s, 11u), rnd(k + 1u, s, 11u), f * f * (3.0 - 2.0 * f));
-}
-`,
-  // What an expression can do besides the functions of the language itself (expr.js has the same in plain code).
-  expr: `
-fn exprMod(x: vec4f, y: vec4f) -> vec4f {
-  let q: vec4f = mix(y, vec4f(0.0001), step(abs(y), vec4f(0.0001)));
-  return x - q * floor(x / q);
-}
-fn exprSmooth(lo: vec4f, hi: vec4f, x: vec4f) -> vec4f {
-  let t: vec4f = clamp((x - lo) / max(hi - lo, vec4f(0.0001)), vec4f(0.0), vec4f(1.0));
-  return t * t * (3.0 - 2.0 * t);
-}
-fn exprNoise(x: vec4f, seed: vec4f) -> vec4f {
-  let s: u32 = u32(max(seed.x, 0.0) + 0.5);
-  return vec4f(wander1(x.x, s), wander1(x.y, s), wander1(x.z, s), wander1(x.w, s));
-}
-fn exprRandom(x: vec4f, seed: vec4f) -> vec4f { return exprNoise(floor(x + vec4f(0.0001)), seed); }
-`,
-  // The same, over n places that come round again.
-  wanderloop: `
-fn wanderLoop(x: f32, s: u32, n: f32) -> f32 {
-  let i: f32 = floor(x);
-  let f: f32 = x - i;
-  let a: f32 = i - floor(i / n) * n;
-  let b: f32 = i + 1.0 - floor((i + 1.0) / n) * n;
-  return mix(rnd(u32(a + 0.5), s, 11u), rnd(u32(b + 0.5), s, 11u), f * f * (3.0 - 2.0 * f));
-}
-`,
-  // From one type to another (see types.js). A mono already is white with its coverage.
-  convert: `
-fn colorToMono(v: vec4f) -> vec4f { return vec4f(dot(v.rgb, vec3f(0.2126, 0.7152, 0.0722))); }
-fn vectorToMono(v: vec4f) -> vec4f { return vec4f(v.x); }
-fn monoToVector(v: vec4f) -> vec4f { return vec4f(v.x, v.x, 0.0, 0.0); }
-fn vectorToColor(v: vec4f) -> vec4f { return vec4f(v.x, v.y, 0.0, 1.0); }
-fn colorToVector(v: vec4f) -> vec4f { return vec4f(v.r, v.g, 0.0, 0.0); }
-`,
-  hsv: `
-// Colour as hue (0..1), saturation and value, and back. Brighter than 1 is fine.
-fn rgb2hsv(col: vec3f) -> vec3f {
-  let hi: f32 = max(col.r, max(col.g, col.b));
-  let lo: f32 = min(col.r, min(col.g, col.b));
-  let d: f32 = hi - lo;
-  var h: f32 = 0.0;
-  if (d > 0.00001) {
-    if (hi == col.r) { h = (col.g - col.b) / d; }
-    else if (hi == col.g) { h = 2.0 + (col.b - col.r) / d; }
-    else { h = 4.0 + (col.r - col.g) / d; }
-    h = fract(h / 6.0);
-  }
-  return vec3f(h, select(0.0, d / max(hi, 0.00001), hi > 0.00001), hi);
-}
-fn hsv2rgb(h: f32, s: f32, v: f32) -> vec3f {
-  let k: vec3f = clamp(abs(fract(vec3f(h) + vec3f(1.0, 0.6666667, 0.3333333)) * 6.0 - vec3f(3.0)) - vec3f(1.0), vec3f(0.0), vec3f(1.0));
-  return v * mix(vec3f(1.0), k, s);
-}
-`,
-  // How a small picture on a node shows each type. uv runs over the tile.
-  tile: `
-fn tileChecker(uv: vec2f) -> f32 {
-  let q: vec2f = floor(uv * vec2f(16.0, 9.0));
-  return 0.16 + 0.1 * (q.x + q.y - 2.0 * floor((q.x + q.y) * 0.5));
-}
-// A picture over a checkerboard, so what is see-through shows.
-fn tileColor(v: vec4f, uv: vec2f) -> vec3f {
-  let a: f32 = clamp(v.a, 0.0, 1.0);
-  return clamp(v.rgb, vec3f(0.0), vec3f(1.0)) + vec3f(tileChecker(uv)) * (1.0 - a);
-}
-// A distance as contour lines, one every 40 pixels; inside is lighter.
-fn tileDistance(v: vec4f) -> vec3f {
-  let d: f32 = v.x;
-  if (d >= 100000.0) { return vec3f(0.0); }
-  let line: f32 = 1.0 - smoothstep(0.0, 0.12, abs(fract(d / 40.0 + 0.5) - 0.5));
-  let base: f32 = select(0.5 * exp(-d / 400.0), 0.75, d < 0.0);
-  return vec3f(base * 0.6) + vec3f(0.35, 0.3, 0.1) * line;
-}
-// A direction as a colour wheel: the hue is where it points, the brightness
-// how long it is against "unit".
-fn tileVector(v: vec4f, unit: f32) -> vec3f {
-  let len: f32 = length(v.xy);
-  let ang: f32 = atan2(v.y, v.x);
-  let hue: vec3f = 0.5 + 0.5 * cos(vec3f(ang) - vec3f(0.0, 2.0944, 4.1888));
-  return hue * (len / (len + unit));
-}
-`,
-  image: `
-// The picture of the Image node between its pixels; nothing outside it.
-fn imagePixel(c: vec2i, size: vec2f) -> vec4f {
-  return imageRaw(clamp(c, vec2i(0), vec2i(size) - vec2i(1)));
-}
-fn imageAt(uv: vec2f, size: vec2f) -> vec4f {
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return vec4f(0.0); }
-  let q: vec2f = uv * size - 0.5;
-  let c: vec2i = vec2i(floor(q));
-  let t: vec2f = fract(q);
-  let a: vec4f = mix(imagePixel(c, size), imagePixel(c + vec2i(1, 0), size), t.x);
-  let b: vec4f = mix(imagePixel(c + vec2i(0, 1), size), imagePixel(c + vec2i(1, 1), size), t.x);
-  return mix(a, b, t.y);
-}
-`,
-  wave: `
-// One wave, seen at a place it reached "age" seconds ago: x = the bright
-// front, y = the trail behind it, with bands that travel along.
-fn waveShape(age: f32, dist: f32, front: f32, trail: f32, bands: f32, bandMix: f32, reach: f32) -> vec2f {
-  if (age < 0.0 || dist >= 100000.0) { return vec2f(0.0); }
-  let fade: f32 = exp(-dist / max(reach, 1.0)) * smoothstep(0.0, 0.03, age);
-  let band: f32 = pow(0.5 + 0.5 * cos(6.2831853 * age * bands), 2.5);
-  return vec2f(exp(-age / max(front, 0.001)), exp(-age / max(trail, 0.001)) * mix(1.0, band, bandMix)) * fade;
-}
-`,
-};
+// The shared kernel text (c.lib) is in nodelibs.js.
+export { LIBS };
 
 // The Camera that stands apart from the points, like a camera object in a 3D
 // program: it makes no points, it only is a view. Wire it into the "camera"
@@ -976,6 +521,7 @@ NODES.cameraview = {
   // Every number of the camera as a value, for a Camera Blend (camerarig.js wires them into its "camlerp"s),
   // so a slider of a camera in a Blend stays live.
   parts: Object.fromEntries(Object.entries(NODES.camera.params).filter(([, p]) => typeof p.v === 'number' && !p.choice).map(([k]) => [k, (c) => `  return vec4f(${c.u(k)});`])),
+  uses: ['a slow orbit around a globe', 'a flight through a cloud of points'],
 };
 export const CAMERA_SLOTS = 8;
 NODES.cameramix = {
@@ -986,6 +532,7 @@ NODES.cameramix = {
   types: { out: 'camera', at: 'value' },
   params: { at: { v: 0, min: 0, max: 1, help: '0 is the first camera, 1 the last; in between it glides along the list' } },
   out: { out: () => '  return vec4f(0.0);', at: (c) => `  return vec4f(${c.u('at')});` },
+  uses: ['a cut that glides from one view to the next', 'a click that goes to a close up'],
 };
 // Internal: a picture of its own for a part of a kernel that reads too many textures (put in by compileGraph).
 NODES.keep = {
@@ -1024,7 +571,7 @@ ${HALF_MORE.filter((k) => c.wired(k)).map((k) => `    if (abs(${c.in(k, 'ph')}.x
 const HALF_STILL = 4; // pictures until all of it is lit by itself
 const HALF_WAIT = 1; // pictures it stands still first
 NODES.halflight = {
-  hidden: true, group: 'Utility', title: 'Half Light', help: 'Lights a Shade at half the size where its surface is smooth.',
+  hidden: true, settles: true, group: 'Utility', title: 'Half Light', help: 'Lights a Shade at half the size where its surface is smooth.',
   in: [{ name: 'source', type: 'color' }, { name: 'depth', type: 'mono' }, { name: 'depth2', type: 'mono' }, { name: 'depth3', type: 'mono' }], types: { out: 'color' }, params: {},
   refines: () => HALF_WAIT + HALF_STILL,
   hold: { prec: 'f16', scale: () => 1, steps: [
@@ -1141,228 +688,9 @@ NODES.stateblendcolour = {
   out: { out: (c) => blendMix(c, 'vec3f', 'vec3f(0.0)') + '  return vec4f(clamp(r, vec3f(0.0), vec3f(1.0)), 1.0);' },
 };
 
-// ------------------------------------------------------------------ light
-// A lamp is a wire of its own kind ("light"), like a camera: it is no picture, a reader uses it.
-// A Light gives its lamp as three vec4s (its "parts"), and passes on the lamps that come in
-// through "lights". graph/lightrig.js walks that chain before compiling and wires the parts of
-// every lamp into hidden inputs of the reader (lamp0a, lamp0b, lamp0c, lamp1a ...), so a reader
-// calls plain functions and every slider and wire of a Light stays live.
-//
-//   a   place in cells (x, y) and the height above the canvas in cells; w is 1 for a sun
-//   b   colour times intensity, and the falloff radius in cells
-//   c   softness, 1 when it casts shadows, and for a sun: where it shines from, how high it stands (radians)
-export const LIGHT_SLOTS = 8;
-export const LAMP_PARTS = ['a', 'b', 'c'];
-const RAD = '0.01745329';
-// The place and the colour of lamp k of a Light. With points wired in (and no sun) it is point k; one that is not there is dark.
-const lampPoints = (c) => c.wired('points') && c.choice('kind') !== 'sun';
-const lampPlace = (c, k) => (c.choice('kind') === 'sun' ? '  return vec4f(0.0, 0.0, 0.0, 1.0);'
-  : lampPoints(c) ? `  if (${k}u >= ${c.many('points')}) { return vec4f(U.grid * 0.5, ${c.u('height')} * 0.01 * U.grid.y, 0.0); }
-  let q: Point = ${c.pts('points')}(${k}u);
-  return vec4f(q.pos.xy, q.pos.z + ${c.u('height')} * 0.01 * U.grid.y, 0.0);`
-  : `  return vec4f(${c.wired('pos') ? `(${c.in('pos', 'U.grid * 0.5')}.xy * U.grid)` : SPOT(c)}, ${c.u('height')} * 0.01 * U.grid.y, 0.0);`);
-const lampColour = (c, k) => (lampPoints(c) ? `  if (${k}u >= ${c.many('points')}) { return vec4f(0.0, 0.0, 0.0, ${c.u('radius')} * 0.01 * U.grid.y); }
-  let q: Point = ${c.pts('points')}(${k}u);
-  return vec4f(${c.u('colour')} * ${c.u('intensity')} * q.col.rgb * select(0.0, 1.0, q.size > 0.0), ${c.u('radius')} * 0.01 * U.grid.y);`
-  : `  return vec4f(${c.u('colour')} * ${c.u('intensity')}, ${c.u('radius')} * 0.01 * U.grid.y);`);
-NODES.lightsrc = {
-  group: 'Light', title: 'Light', also: ['Lamp', 'Sun', 'Point light', 'Spot', 'Bulb', 'Spotlight', 'Cone', 'Lamp light'], gizmo: { kind: 'light' },
-  help: 'A lamp. It makes no picture: wire "light" into the "light" input of a Light Cast, which lights a flat picture with it, or of a Shade, which lights what has depth. ' +
-    '"point" is a lamp that hangs above the canvas: drag it on the canvas, or wire a Pointer or a Wander into "pos". "sun" shines from one direction everywhere. ' +
-    'Lights in a row add up: wire one Light into the "lights" of the next (up to ' + LIGHT_SLOTS + '). With points in "points" it is a lamp at each of the first points: fireflies, sparks, the bars of a spectrum.',
-  in: [{ name: 'lights', type: 'light', help: 'other lights: this one is added to them' },
-    { name: 'points', type: 'points', help: 'a lamp at each of the first points ("lamps" says how many), instead of one at x and y: at its place and its z, in its colour times the colour of the Light. A point that is not there gives no light' },
-    { name: 'pos', type: 'vector', help: 'where a point light hangs, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' },
-    { name: 'gobo', type: 'color', help: 'a stencil in front of the lamp, for a Shade and a Fog: a Text, a Stripes, a Noise, a film. It lies in the canvas, and the light goes through where it is bright, in its colour, as from a projector. Hang the Light behind the canvas (its "z" below 0) for beams towards you in a Fog' }],
-  types: { light: 'light' },
-  params: {
-    kind: { v: 'point', choice: ['point', 'sun'], help: 'point: a lamp at a place above the canvas. sun: light from one direction, the same everywhere' },
-    x: { show: { kind: ['point'] }, tab: 'Place', v: 35, min: 0, max: 100, help: 'where the lamp hangs, in % of the canvas width' },
-    y: { show: { kind: ['point'] }, tab: 'Place', v: 30, min: 0, max: 100, help: 'where the lamp hangs, in % of the canvas height' },
-    // (it keeps the name it has in the graphs there are; the studio calls it z)
-    height: { label: 'z', show: { kind: ['point'] }, tab: 'Place', v: 20, min: -1000, max: 1000, soft: [0.5, 200], help: 'how far the lamp hangs in front of the canvas, towards you, in % of the canvas height, like the z of points. For a Light Cast this is how high it hangs above the picture: low gives long shadows. Below 0 it hangs behind the canvas, for a Shade' },
-    angle: { show: { kind: ['sun'] }, tab: 'Place', v: -135, min: -180, max: 180, help: 'where the sun stands, in degrees: 0 is to the right, -90 is above the canvas, -135 is top left' },
-    elevation: { show: { kind: ['sun'] }, tab: 'Place', v: 35, min: 1, max: 90, help: 'how high the sun stands, in degrees: low gives long shadows, 90 is straight above' },
-    colour: { tab: 'Light', v: [1.0, 0.95, 0.88], help: 'the colour of the light' },
-    intensity: { tab: 'Light', v: 1.5, min: 0, max: 10, help: 'how bright' },
-    radius: { show: { kind: ['point'] }, tab: 'Light', v: 60, min: 1, max: 400, help: 'falloff: at this distance from the lamp half of the light is left, in % of the canvas height' },
-    softness: { tab: 'Light', v: 0.3, min: 0, max: 1, help: 'the size of the lamp: larger gives softer shadows, and softer the further they fall from what casts them' },
-    shadows: { tab: 'Light', v: 'on', choice: ['off', 'on'], help: 'does this lamp cast shadows?' },
-    lamps: { needs: 'points', tab: 'Light', v: '4', choice: ['1', '2', '3', '4', '5', '6', '7', '8'], fixed: true, help: 'with points wired in: how many of them are a lamp, the first ones. Every lamp costs as much as a Light, and a reader takes ' + LIGHT_SLOTS + ' in all' },
-  },
-  out: { light: () => '  return vec4f(0.0);' },
-  parts: {
-    a: (c) => lampPlace(c, 0), b: (c) => lampColour(c, 0),
-    // (the second lamp and on of a Light with points: lightrig.js wires as many as "lamps" says)
-    ...Object.fromEntries(Array.from({ length: LIGHT_SLOTS - 1 }, (_, i) => [['a' + (i + 1), (c) => lampPlace(c, i + 1)], ['b' + (i + 1), (c) => lampColour(c, i + 1)]]).flat()),
-    c: (c) => `  return vec4f(${c.u('softness')}, ${c.choice('shadows') === 'off' ? '0.0' : '1.0'}, ${c.u('angle')} * ${RAD}, ${c.u('elevation')} * ${RAD});`,
-    g: (c) => `  return ${c.in('gobo')};`, // its stencil at a place of the canvas (lightrig.js wires it only when there is one)
-  },
-};
-
-// The lamps a reader works with, each as three pieces of kernel text [a, b, c]: the ones the
-// rig wired in, or its own default light (a sun) when no Light is wired into "light".
-// soft: how soft that default light is.
-function lampsOf(c, soft = c.u('softness')) {
-  const list = [];
-  for (let k = 0; k < LIGHT_SLOTS; k++) if (c.wired(`lamp${k}a`)) list.push(LAMP_PARTS.map((s) => c.in(`lamp${k}${s}`)));
-  if (!list.length) list.push(['vec4f(0.0, 0.0, 0.0, 1.0)', `vec4f(vec3f(${c.u('intensity')}), 1.0)`,
-    `vec4f(${soft}, 1.0, ${c.u('angle')} * ${RAD}, ${c.u('elevation')} * ${RAD})`]);
-  return list;
-}
-// The shadow of one lamp at p, 1 in the light and 0 in the shadow: walks over the heights towards the lamp
-// and keeps how far the relief sticks out above the ray, as a slope. A larger lamp fades that over a wider
-// slope, so a shadow gets softer the further it falls from what casts it. It only walks as far as the
-// ray stays below the highest relief, so the steps stay small.
-const castShadow = (c) => c.fn('march', 'f32', () => {
-  c.lib('lights'); c.read(c.grid);
-  return `  let h0: f32 = ${c.grid}At(p).x;
-  let l: vec4f = lampAt(a, b, c, vec3f(p, h0));
-  let along: f32 = length(l.xy);
-  if (along < 0.0001) { return 1.0; }
-  let dir: vec2f = l.xy / along;
-  let rise: f32 = max(l.z, 0.0) / along;
-  let top: f32 = abs(${c.u('depth')}) * 0.01 * U.grid.y;
-  var reach: f32 = min((top - h0) / max(rise, 0.0001), U.grid.y);
-  if (a.w < 0.5) { reach = min(reach, length(a.xy - p)); }
-  if (reach <= 0.01) { return 1.0; }
-  let n: i32 = max(i32(U.shadow), 8);
-  let soft: f32 = 0.02 + max(c.x, 0.0) * 0.5;
-  var pen: f32 = -1.0;
-  for (var k: i32 = 0; k < n; k++) {
-    let u: f32 = (f32(k) + 0.5) / f32(n);
-    let t: f32 = reach * u * (0.5 + 0.5 * u);
-    pen = max(pen, (${c.grid}At(p + dir * t).x - h0) / t - rise);
-  }
-  return 1.0 - smoothstep(0.0, soft, pen);`;
-}, ', a: vec4f, b: vec4f, c: vec4f');
-// One grid of shadows: four lamps, one in each channel.
-function shadowPass(c, first) {
-  const lamps = lampsOf(c).slice(first, first + 4);
-  if (!lamps.length) return '  return vec4f(1.0);';
-  const fn = castShadow(c);
-  let t = '';
-  lamps.forEach(([a, b, cc], k) => {
-    t += `  let la${k}: vec4f = ${a};\n  let lb${k}: vec4f = ${b};\n  let lc${k}: vec4f = ${cc};\n  var s${k}: f32 = 1.0;\n  if (lc${k}.y > 0.5) { s${k} = ${fn}(p, la${k}, lb${k}, lc${k}); }\n`;
-  });
-  return t + `  return vec4f(${[0, 1, 2, 3].map((k) => (k < lamps.length ? 's' + k : '1.0')).join(', ')});`;
-}
-// The lit picture of a Light Cast: "out" is the source lit, "light" the light alone, "shadow" the shadows.
-function castBody(c, which) {
-  c.lib('lights');
-  const g = c.grid, { first, list: lamps } = which === 'shadow' ? { first: '', list: lampsOf(c) } : litLamps(c, lampsOf(c));
-  for (const s of ['', '_b', '_d', ...(lamps.length > 4 ? ['_c'] : [])]) c.read(g + s);
-  let t = `  let src: vec4f = ${c.in('source')};
-  let h0: f32 = ${g}At(p).x;
-  let e: f32 = ${c.scale};
-`;
-  if (c.wired('normal')) t += `  let nv: vec2f = ${c.in('normal')}.xy * ${c.u('bump')};
-  let nrm: vec3f = normalize(vec3f(nv, sqrt(max(1.0 - dot(nv, nv), 0.0001))));
-`;
-  else t += `  let gx: f32 = (${g}At(p + vec2f(e, 0.0)).x - ${g}At(p - vec2f(e, 0.0)).x) / (2.0 * e);
-  let gy: f32 = (${g}At(p + vec2f(0.0, e)).x - ${g}At(p - vec2f(0.0, e)).x) / (2.0 * e);
-  let nrm: vec3f = normalize(vec3f(-gx * ${c.u('bump')}, -gy * ${c.u('bump')}, 1.0));
-`;
-  t += `  let q: vec3f = vec3f(p, h0);
-  let sa: vec4f = ${g}_bAt(p);
-${lamps.length > 4 ? `  let sb: vec4f = ${g}_cAt(p);\n` : ''}  let dark: f32 = clamp(${c.u('shadow')}, 0.0, 1.0);
-  var lit: vec3f = vec3f(0.0);
-  var gloss: vec3f = vec3f(0.0);
-  var shade: f32 = 1.0;
-${first}`;
-  lamps.forEach(([a, b, cc], k) => {
-    t += `  let la${k}: vec4f = ${a};
-  let lb${k}: vec4f = ${b};
-  let lc${k}: vec4f = ${cc};
-  let l${k}: vec4f = lampAt(la${k}, lb${k}, lc${k}, q);
-  let s${k}: f32 = mix(1.0, ${k < 4 ? 'sa' : 'sb'}.${'xyzw'[k % 4]}, dark);
-  lit = lit + lb${k}.rgb * (max(dot(nrm, l${k}.xyz), 0.0) * l${k}.w * s${k});
-  gloss = gloss + lb${k}.rgb * (ggx(nrm, l${k}.xyz, ${c.u('rough')}) * l${k}.w * s${k});
-  shade = min(shade, s${k});
-`;
-  });
-  // Light that is a picture ("glow"): as bright and coloured as it is here, and it comes from where it gets brighter.
-  // Right under a lamp that is from straight above, further away ever lower. No shadows: it has no one place.
-  if (c.wired('glow') && which !== 'shadow') {
-    const lum = (at) => `dot(${c.in('glow', at)}.rgb, vec3f(0.299, 0.587, 0.114))`;
-    t += `  let gw: vec4f = ${c.in('glow')};
-  let ge: f32 = 3.0 * e;
-  let gslope: vec2f = vec2f(${lum('p + vec2f(ge, 0.0)')} - ${lum('p - vec2f(ge, 0.0)')}, ${lum('p + vec2f(0.0, ge)')} - ${lum('p - vec2f(0.0, ge)')}) / max(dot(gw.rgb, vec3f(0.299, 0.587, 0.114)), 0.0001);
-  let gfrom: vec3f = normalize(vec3f(gslope * (${c.u('lean')} * 4.0), 1.0));
-  lit = lit + ${lightOf(c, 'gw.rgb')} * max(dot(nrm, gfrom), 0.0);
-  gloss = gloss + ${lightOf(c, 'gw.rgb')} * ggx(nrm, gfrom, ${c.u('rough')});
-`;
-  }
-  t += `  let open: f32 = 1.0 - clamp(${c.u('occlusion')}, 0.0, 1.0) * ${g}_dAt(p).x;
-  let sky: vec3f = ${which === 'shadow' ? c.u('tint') : lightOf(c, c.u('tint'))} * (${c.u('sky')} * open * (0.5 + 0.5 * nrm.z));
-  let all: vec3f = lit + sky;
-  gloss = gloss * ${c.u('specular')}${c.wired('gloss') ? ` * ${c.in('gloss')}.x` : ''};
-`;
-  if (which === 'light') return `${t}  return ${onScreen(c, 'vec4f(all + gloss, 1.0)')};`;
-  if (which === 'shadow') return t + '  return vec4f(shade * open);';
-  return t + `  let alb: vec3f = ${lightOf(c, 'src.rgb / max(src.a, 0.0001)')};
-  return ${onScreen(c, 'vec4f((alb * all + gloss) * src.a, src.a)')};`;
-}
-const DEFAULT_LIGHT = { free: 'light', tab: 'Default light' };
-NODES.lightcast = {
-  group: 'Light', title: 'Light Cast', also: ['Relight', 'Relief', 'Emboss', 'Bevel', 'Shadow', 'Drop shadow', 'Bump', 'Shading'], gizmo: { kind: 'sun' }, mask: true,
-  help: 'Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes, ' +
-    'the shadows that high parts cast, a gloss and soft light from the sky. Letters or a Shape as height give depth and a cast shadow at once; a Blur in front rounds the edges. ' +
-    'Without a Light it uses a light of its own (a sun); wire a Light into "light" to place lamps yourself. Without "height" the brightness of the source is the height.',
-  in: [{ name: 'source', type: 'color', default: 'vec4f(0.8, 0.8, 0.8, 1.0)', help: 'the picture that is lit: its colours are the colours of the surface. Nothing wired: light grey' },
-    { name: 'height', type: 'mono', help: 'how high every place stands: 0 is the canvas, 1 is "depth" above it' },
-    { name: 'normal', type: 'vector', help: 'optional: the slope yourself, as a direction (x, y) between -1 and 1. Without it the slope comes from the height' },
-    { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' },
-    { name: 'gloss', type: 'mono', label: 'mask', help: 'where it shines: 1 is all of "specular", 0 is mat. "wet" of a Wet Paint, for example' },
-    { name: 'glow', type: 'color', help: 'light that is a picture, beside the lamps: every place is lit as bright and in the colour this picture has there, from the side where it gets brighter. So a thousand sparks drawn as soft dots (a Render Points on "glow"), a neon word with a Blur or a film light the relief around them. It casts no shadows' }],
-  types: { out: 'color', light: 'color', shadow: { type: 'mono', label: 'mask' } },
-  // What a Light Cast made in the editor starts with: it adds up in light, as a Shade does. An older graph keeps what it had.
-  // (soft light counts for more in there, so less of it keeps the shadows dark)
-  fresh: { tone: 'film', sky: 0.07, intensity: 1.6 },
-  params: {
-    depth: { tab: 'Relief', v: 3, min: 0, max: 30, help: 'how high white stands above black, in % of the canvas height: higher gives longer shadows' },
-    bump: { tab: 'Relief', v: 1, min: 0, max: 8, help: 'how strongly the slopes catch the light, apart from the shadows' },
-    grid: { tab: 'Relief', v: 'full', choice: ['fine', 'full', 'half'], help: 'the resolution of the heights and the shadows: fine shows the hairs of a brush and costs four times as much, half is four times cheaper and softer' },
-    angle: { ...DEFAULT_LIGHT, v: -135, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above the canvas, -135 from the top left' },
-    elevation: { ...DEFAULT_LIGHT, v: 35, min: 1, max: 90, help: 'how high the light stands, in degrees: low gives long shadows' },
-    intensity: { ...DEFAULT_LIGHT, v: 1.3, min: 0, max: 10, help: 'how bright' },
-    softness: { ...DEFAULT_LIGHT, v: 0.3, min: 0, max: 1, help: 'the size of the light: larger gives softer shadows' },
-    shadow: { tab: 'Shadow and gloss', v: 0.85, min: 0, max: 1, help: 'how dark the cast shadows are: 0 is none' },
-    lean: { wired: 'glow', needs: 'glow', late: true, tab: 'Relief', v: 1, min: 0, max: 8, soft: [0, 3], help: 'for the light of "glow": how low it comes in away from its bright places. 0 is from straight above everywhere, more shows the relief' },
-    specular: { tab: 'Shadow and gloss', v: 0.3, min: 0, max: 3, help: 'how strong the gloss is: the reflection of the lamps' },
-    rough: { tab: 'Shadow and gloss', v: 0.4, min: 0.05, max: 1, help: 'low is a small sharp gloss, high a wide dull one' },
-    sky: { tab: 'Sky', v: 0.25, min: 0, max: 3, help: 'soft light from everywhere, so shadows are not black' },
-    tint: { tab: 'Sky', v: [0.75, 0.85, 1.0], help: 'the colour of the sky light' },
-    occlusion: { tab: 'Sky', v: 0.8, min: 0, max: 1, help: 'how much less sky light reaches a place that lies low between higher parts' },
-    reach: { tab: 'Sky', v: 24, min: 1, max: 200, px: true, help: 'how far around a place the occlusion looks, in pixels' },
-    ...TONE('Tone'),
-  },
-  hold: {
-    prec: 'f32', // heights in cells: half precision would show as steps in the slopes
-    scale: (c) => ({ half: 2, fine: 0.5 })[c.choice('grid')] || 1,
-    steps: [
-      { to: '', body: (c) => `  return vec4f(${c.wired('height') ? c.in('height') : c.convert(c.in('source'), 'color', 'mono')}.x * ${c.u('depth')} * 0.01 * U.grid.y);` },
-      { to: 'b', body: (c) => shadowPass(c, 0) },
-      { to: 'c', body: (c) => shadowPass(c, 4) },
-      { to: 'd', body: (c) => { c.read(c.grid); return `  let h0: f32 = ${c.grid}At(p).x;
-  let r: f32 = max(${c.u('reach')}, 1.0);
-  var occ: f32 = 0.0;
-  for (var k: i32 = 0; k < 8; k++) {
-    let ang: f32 = f32(k) * 0.7853982 + 0.3;
-    let dir: vec2f = vec2f(cos(ang), sin(ang));
-    var m: f32 = 0.0;
-    for (var j: i32 = 1; j <= 4; j++) {
-      let t: f32 = r * f32(j) * 0.25;
-      m = max(m, (${c.grid}At(p + dir * t).x - h0) / t);
-    }
-    occ = occ + m / sqrt(1.0 + m * m);
-  }
-  return vec4f(occ * 0.125);`; } },
-    ],
-  },
-  out: { out: (c) => castBody(c, 'out'), light: (c) => castBody(c, 'light'), shadow: (c) => castBody(c, 'shadow') },
-};
-
+// ------------------------------------------------------------------ light (nodes/light.js)
+NODES.lightsrc = lightSrc;
+NODES.lightcast = lightCast;
 NODES.shade = shadeNode(lampsOf);
 NODES.lightgather = lightGather;
 NODES.panorama = panoramaNode;
@@ -1436,38 +764,6 @@ for (const [type, list] of Object.entries(PRESETS)) if (NODES[type]) NODES[type]
 Object.assign(NODES, floorNodes); // only the studio puts these in, for the moment
 Object.assign(NODES, viewSwitchNodes); // the view camera of the studio (viewswitch.js)
 
-// A pyramid of grids for Light Spread and Glow: grid 0 is the node's own grid, every next one ("d1", "d2" ...)
-// is half as fine, each texel the mean of 4 x 4 texels of the one before (overlapping, so nothing flickers).
-const PYRAMID = 6;
-const levelGrid = (c, k) => (k ? `${c.grid}_d${k}` : c.grid);
-const fourTaps = (at, o) => `((${at(`p + vec2f(-${o}, -${o})`)} + ${at(`p + vec2f(${o}, -${o})`)} + ${at(`p + vec2f(-${o}, ${o})`)} + ${at(`p + vec2f(${o}, ${o})`)}) * 0.25)`;
-const pyramidSteps = (levels = PYRAMID) => Array.from({ length: levels - 1 }, (_, i) => ({
-  to: 'd' + (i + 1), scale: 2 ** (i + 1),
-  body: (c) => { const from = levelGrid(c, i); c.read(from); return `  return ${fourTaps((q) => `${from}At(${q})`, flt(+c.scale * 2 ** i))};`; },
-}));
-const flt = (x) => (Number.isInteger(x) ? x + '.0' : String(x));
-// A coarse grid read without a raster. Blending the four texels around a place (At) bends at every texel line, and in
-// a soft gradient the eye sees those bends as a fine pattern of squares. This blends nine texels with a curve whose
-// slope has no bends (a quadratic B-spline). scale: the texel of that grid in cells of the page.
-const smoothRead = (c, g, scale) => c.fn('soft' + g.slice(c.grid.length), 'vec4f', () => {
-  c.read(g);
-  const at = (x, y) => `${g}Raw(clamp(c + vec2i(${x}, ${y}), vec2i(0), last))`;
-  const row = (y) => `(${at(-1, y)} * a.x + ${at(0, y)} * b.x + ${at(1, y)} * d.x)`;
-  return `  let last: vec2i = vec2i(ceil(U.grid / ${flt(scale)})) - vec2i(1);
-  let q: vec2f = p / ${flt(scale)};
-  let c: vec2i = vec2i(floor(q));
-  let t: vec2f = fract(q) - 0.5;
-  let a: vec2f = 0.5 * (0.5 - t) * (0.5 - t);
-  let b: vec2f = 0.75 - t * t;
-  let d: vec2f = 0.5 * (0.5 + t) * (0.5 + t);
-  return ${row(-1)} * a.y + ${row(0)} * b.y + ${row(1)} * d.y;`;
-});
-// An input as the mean over one texel of the node's grid (four places), so a coarse grid does not skip thin things.
-// (a long chain in front is read from a pass in front of the step instead, with the same numbers: c.paired, compile.js)
-const texelMean = (c, name) => (+c.scale > 1 ? c.paired?.(name) || fourTaps((q) => c.in(name, q), flt(+c.scale * 0.25)) : c.in(name));
-const GRID_CHOICE = (v, help) => ({ v, choice: ['full', 'half', 'quarter'], help });
-const gridScale = (c) => ({ full: 1, quarter: 4 })[c.choice('grid')] || 2;
-// Light laid over a picture: "add" adds it, "screen" never clips, the last choice shows the light alone.
 // Point Blend between splats: the axes in a straight line (a point that is no splat is a round one), the turn the
 // shortest way round.
 // The Camera turns a splat along with its place. On Desktop and Render it also gives it the colour of the side it is
@@ -1621,7 +917,9 @@ const SPLAT_BLUR = (c) => `${blurPath(c)}  let pend: vec2f = (ba + bb * opn) * o
 `;
 // A splat on the screen: its blob in space, seen from the front (the Camera has turned it already), is an ellipse.
 // The quad lies along the two axes of that ellipse, three sigma each way. size is twice the largest sigma.
-export const splatQuad = (c) => { c.lib('quat'); return `  let q: Point = ${c.pts('points')}(i);
+// The quad of a splat on the screen. near: the quad of "blend nearest" (nearest.js), with its row in fw and the depth of
+// the disc at each corner in col.x, and no streaks.
+export const splatQuad = (c, near = false) => { c.lib('quat'); const blur = !near && blurs(c); return `  let q: Point = ${c.pts('points')}(i);
   let cellsz: f32 = ${cellOf(c)};
   let ext: vec2f = ${extOf(c)};
   let want: f32 = q.size * ${c.u('scale')};
@@ -1631,12 +929,12 @@ export const splatQuad = (c) => { c.lib('quat'); return `  let q: Point = ${c.pt
   let c0: vec3f = qRot(q.spin, vec3f(sg.x, 0.0, 0.0));
   let c1: vec3f = qRot(q.spin, vec3f(0.0, sg.y, 0.0));
   let c2: vec3f = qRot(q.spin, vec3f(0.0, 0.0, sg.z));
-  // the part of the blob on the screen (x, y): never thinner than a part of a cell, so nothing flickers
+  ${near ? '// never thinner than a part of a cell, so a splat seen from its side still covers a cell' : '// the part of the blob on the screen (x, y): never thinner than a part of a cell, so nothing flickers'}
   let blur: f32 = 0.3 * cellsz * cellsz;
-  ${blurs(c) ? 'var' : 'let'} sa: f32 = c0.x * c0.x + c1.x * c1.x + c2.x * c2.x + blur;
-  ${blurs(c) ? 'var' : 'let'} sb: f32 = c0.x * c0.y + c1.x * c1.y + c2.x * c2.y;
-  ${blurs(c) ? 'var' : 'let'} sd: f32 = c0.y * c0.y + c1.y * c1.y + c2.y * c2.y + blur;
-${blurs(c) ? SPLAT_BLUR(c) : ''}  let mid: f32 = 0.5 * (sa + sd);
+  ${blur ? 'var' : 'let'} sa: f32 = c0.x * c0.x + c1.x * c1.x + c2.x * c2.x + blur;
+  ${blur ? 'var' : 'let'} sb: f32 = c0.x * c0.y + c1.x * c1.y + c2.x * c2.y;
+  ${blur ? 'var' : 'let'} sd: f32 = c0.y * c0.y + c1.y * c1.y + c2.y * c2.y + blur;
+${blur ? SPLAT_BLUR(c) : ''}  let mid: f32 = 0.5 * (sa + sd);
   let rad: f32 = sqrt(max(mid * mid - (sa * sd - sb * sb), 0.0));
   let l1: f32 = mid + rad;
   let l2: f32 = max(mid - rad, 0.000001);
@@ -1644,139 +942,16 @@ ${blurs(c) ? SPLAT_BLUR(c) : ''}  let mid: f32 = 0.5 * (sa + sd);
   if (abs(sb) > 0.0000001) { e1 = normalize(vec2f(sb, l1 - sa)); }
   let r1: f32 = min(3.0 * sqrt(l1), 4096.0);
   let r2: f32 = min(3.0 * sqrt(l2), 4096.0);
-  let off: vec2f = e1 * (corner.x * r1) + vec2f(-e1.y, e1.x) * (corner.y * r2)${blurs(c) ? ' + pend * 0.5' : ''};
-  var s: Splat;
+  let off: vec2f = e1 * (corner.x * r1) + vec2f(-e1.y, e1.x) * (corner.y * r2)${blur ? ' + pend * 0.5' : ''};
+${near ? near(c) : `  var s: Splat;
   s.pos = vec4f((q.pos.xy + off) / ext, select(0.0, 1.0, want > 0.0 && q.col.a > 0.0), 0.5 - atan(q.pos.z / U.grid.y) * 0.3183099);
-  s.col = q.col * ${c.u('gain')}${blurs(c) ? ' * thin' : ''};
+  s.col = q.col * ${c.u('gain')}${blur ? ' * thin' : ''};
   s.fw = 1.0 / r1;
   return s;
-`; };
+`}`; };
 
-const lightOver = (c, alone) => ({ add: 'vec4f(s.rgb + l, min(s.a + cover, 1.0))', screen: 'vec4f(s.rgb + l - s.rgb * min(l, vec3f(1.0)), min(s.a + cover, 1.0))', [alone]: 'vec4f(l, cover)' })[c.choice('blend')] || 'vec4f(s.rgb + l, min(s.a + cover, 1.0))';
-
-NODES.lightspread = {
-  group: 'Light', title: 'Light Spread', also: ['2D light', 'Lamp', 'Emission', 'Radiance', 'Shine', 'Shadow', 'Illuminate', 'Lamp light'], mask: true,
-  help: 'What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by what stands on "occluder", which casts a shadow. ' +
-    'A dot is a lamp, a word is a light box, a thousand points are a thousand lamps. Without "emission" the bright parts of the source shine (above "threshold"). ' +
-    '"light" is the light alone. It works on a coarser grid, so shadows are soft; "full" is sharper and four times the work.',
-  in: [{ name: 'source', type: 'color', help: 'the picture the light falls over' },
-    { name: 'emission', type: 'color', help: 'what gives light, in its own colours. Nothing wired: the bright parts of the source' },
-    { name: 'occluder', type: 'mono', label: 'mask', help: 'what holds the light back: 1 blocks it, 0 lets it through' }],
-  types: { out: 'color', light: 'color' },
-  params: {
-    exposure: { v: 1, min: 0, max: 20, help: 'how bright the light is' },
-    radius: { v: 300, min: 10, max: 2000, px: true, help: 'how far the light reaches, in pixels: at this distance half of it is left' },
-    occlusion: { v: 1, min: 0, max: 1, help: 'how much the occluder holds back: 0 lets everything through' },
-    threshold: { free: 'emission', v: 0.6, min: 0, max: 2, help: 'without "emission": the source shines where it is brighter than this' },
-    limit: { v: 2, min: 0.2, max: 20, help: 'the light never gets brighter than this: it rolls off softly towards it' },
-    blend: { v: 'add', choice: ['add', 'screen', 'light only'], help: 'add: the light on top of the source. screen: the same, and it never clips. light only: without the source' },
-    grid: GRID_CHOICE('half', 'the resolution the light is worked out at: coarser is cheaper and softer'),
-  },
-  hold: {
-    prec: 'f16',
-    scale: gridScale,
-    steps: [
-      // The emission (colour) and the occluder (coverage) in one grid, and its pyramid.
-      { to: '', body: (c) => { c.lib('lights'); return `  let e: vec4f = ${texelMean(c, c.wired('emission') ? 'emission' : 'source')};
-  let hold: f32 = clamp(${c.wired('occluder') ? texelMean(c, 'occluder') : 'vec4f(0.0)'}.x, 0.0, 1.0);
-  return vec4f(${c.wired('emission') ? 'max(e.rgb, vec3f(0.0))' : `bright(e, ${c.u('threshold')})`}, hold);`; } },
-      ...pyramidSteps(),
-      // The gather: from every place a fan of cones. A cone walks outwards in steps as long as it is wide there,
-      // and reads the grid of the pyramid whose texels are that wide: so a small lamp far away is never missed,
-      // and with the same steps for every place nothing flickers. What the occluder covers of a step is lost for the rest.
-      { to: 'l', body: (c) => {
-        // lod is a level with a fraction: between two grids it blends them, so a cone widens without a jump
-        // (a jump from one grid to the next shows as a ring around a small lamp).
-        const levels = c.fn('level', 'vec4f', () => {
-          const read = (k) => (k ? smoothRead(c, levelGrid(c, k), +c.scale * 2 ** k) : levelGrid(c, 0) + 'At');
-          c.read(levelGrid(c, 0));
-          let t = '  let k: i32 = i32(floor(lod));\n  let f: f32 = fract(lod);\n';
-          for (let k = 0; k < PYRAMID - 1; k++) t += `  if (k == ${k}) { return mix(${read(k)}(p), ${read(k + 1)}(p), f); }\n`;
-          return t + `  return ${read(PYRAMID - 1)}(p);`;
-        }, ', lod: f32');
-        return `  let nd: i32 = clamp(i32(U.shadow) / 2, 8, 64);
-  let da: f32 = 6.2831853 / f32(nd);
-  let r: f32 = max(${c.u('radius')}, 1.0);
-  let far: f32 = r * 3.0;
-  let dim: f32 = clamp(${c.u('occlusion')}, 0.0, 1.0);
-  var acc: vec3f = vec3f(0.0);
-  for (var i: i32 = 0; i < nd; i++) {
-    let ang: f32 = (f32(i) + 0.5) * da;
-    let dir: vec2f = vec2f(cos(ang), sin(ang));
-    var t: f32 = ${c.scale} * 0.5;
-    var tr: f32 = 1.0;
-    for (var j: i32 = 0; j < 64; j++) {
-      if (t > far || tr < 0.004) { break; }
-      // a step is as long as the cone is wide here, and reads the grids whose texels are about that wide: so the
-      // steps of one cone join without a gap, and so do the cones next to each other
-      let wide: f32 = ${c.scale} * clamp(t * da / ${c.scale}, 1.0, ${2 ** (PYRAMID - 1)}.0);
-      let lod: f32 = clamp(log2(wide / ${c.scale}) + 0.5, 0.0, ${PYRAMID - 1}.0);
-      let m: f32 = t + wide * 0.5;
-      let v: vec4f = ${levels}(p + dir * m, lod);
-      acc = acc + v.rgb * (tr * wide * r * r / (r * r + m * m));
-      tr = tr * (1.0 - v.a * dim);
-      t = t + wide;
-    }
-  }
-  let l: vec3f = acc * da / (6.2831853 * 2.0 / U.cell) * ${c.u('exposure')}; // a dot of 20 pixels lights its surroundings at exposure 1
-  let top: f32 = max(${c.u('limit')}, 0.01);
-  return vec4f(l * top / (top + l), 1.0);`; } },
-    ],
-  },
-  out: Object.fromEntries(['out', 'light'].map((name) => [name, (c) => { const lit = smoothRead(c, `${c.grid}_l`, +c.scale); return `  let s: vec4f = ${c.in('source')};
-  let l: vec3f = ${lit}(p).rgb;
-  let cover: f32 = clamp(max(l.r, max(l.g, l.b)), 0.0, 1.0);
-  return ${name === 'light' ? 'vec4f(l, cover)' : lightOver(c, 'light only')};`; }])),
-};
-
-// Glow: the bright parts of the source in a pyramid of ever wider, ever coarser grids, and those added up
-// again from the widest to the finest ("u4" ... "u0"), each with its own weight and colour.
-// Every level doubles the reach, so the number of levels says how far "radius" can go: 1000 pixels here, whatever
-// the grid is. The tint of a level belongs to its reach, so a wider glow does not change the colours near the light.
-const glowLevels = (c) => 9 + ({ full: 1, quarter: -1 }[c.choice('grid')] || 0) + (c.detail === 'finest' ? 1 : 0);
-const glowWeight = (c, k) => `(pow(max(${c.u('falloff')}, 0.01), ${k}.0) * clamp(log2(max(${c.u('radius')} / ${c.scale}, 1.0)) - ${k - 1}.0, 0.0, 1.0))`;
-const glowPart = (c, k) => `${levelGrid(c, k)}At(p).rgb * mix(${c.u('inner')}, ${c.u('outer')}, ${flt(Math.min(k / (PYRAMID - 1), 1))}) * ${glowWeight(c, k)}`;
-NODES.glow = {
-  group: 'Light', title: 'Glow', also: ['Bloom', 'Halo', 'Shine', 'Blur', 'Light'], mask: true,
-  help: 'The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius". ' +
-    'It is built from blurs of ever wider reach, so a wide glow costs no more than a small one. "falloff" says whether the light stays close or spreads, the two colours tint the glow near and far.',
-  in: [{ name: 'source', type: 'color', help: 'the picture that glows' }],
-  types: { out: 'color' },
-  params: {
-    radius: { v: 160, min: 4, max: 1000, px: true, help: 'how far the glow reaches, in pixels' },
-    exposure: { v: 0.5, min: 0, max: 10, perPixel: true, help: 'how bright the glow is. A field wired into it is read at every pixel: a Falloff makes it glow only near a place' },
-    falloff: { v: 1.4, min: 0.3, max: 2.5, help: 'below 1 the glow stays close to what shines, above 1 it spreads wide' },
-    threshold: { v: 0.5, min: 0, max: 2, perPixel: true, help: 'only what is brighter than this glows; 0 lets everything glow. A field wired into it is read at every pixel' },
-    inner: { v: [1.0, 1.0, 1.0], help: 'tints the glow close to what shines' },
-    outer: { v: [1.0, 1.0, 1.0], help: 'tints the glow far away' },
-    blend: { v: 'add', choice: ['add', 'screen', 'glow only'], help: 'add: the glow on top of the source. screen: the same, and it never clips. glow only: without the source' },
-    grid: GRID_CHOICE('half', 'the resolution of the finest glow: "full" keeps a small glow around thin lines sharp (four times the work)'),
-    fieldat: FIELD_AT,
-  },
-  fresh: { fieldat: 'each' },
-  hold: {
-    prec: 'f16',
-    scale: gridScale,
-    steps: (c0) => { const n = glowLevels(c0); return [
-      { to: '', body: (c) => { c.lib('lights'); return `  return vec4f(bright(${texelMean(c, 'source')}, ${c.u('threshold')}), 1.0);`; } },
-      ...pyramidSteps(n),
-      ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i).map((k) => ({
-        to: 'u' + k, scale: 2 ** k,
-        body: (c) => {
-          c.read(levelGrid(c, k));
-          const wider = k === n - 2 ? levelGrid(c, k + 1) : `${c.grid}_u${k + 1}`;
-          c.read(wider);
-          const up = fourTaps((q) => `${wider}At(${q})`, flt(+c.scale * 2 ** k));
-          return `  return vec4f(${glowPart(c, k)} + ${up}.rgb${k === n - 2 ? ` * mix(${c.u('inner')}, ${c.u('outer')}, 1.0) * ${glowWeight(c, k + 1)}` : ''}, 1.0);`;
-        },
-      })),
-    ]; },
-  },
-  out: { out: (c) => { c.read(`${c.grid}_u0`); return `  let s: vec4f = ${c.in('source')};
-  let l: vec3f = ${c.grid}_u0At(p).rgb * ${c.u('exposure')};
-  let cover: f32 = clamp(max(l.r, max(l.g, l.b)), 0.0, 1.0);
-  return ${lightOver(c, 'glow only')};`; } },
-};
+NODES.lightspread = LIGHT_SPREAD; // (Light Spread and Glow, with their pyramid of grids: nodes/glow.js)
+NODES.glow = GLOW;
 
 // Lines and bends, worked out in plain code before the GPU starts (see ../curves/nodes.js).
 Object.assign(NODES, CURVE_NODES, { table: tableNode });
@@ -1879,6 +1054,7 @@ Object.assign(NODES, WALK_NODES);
 Object.assign(NODES, VOLUME_NODES);
 withMeshes(NODES); // (Shape 3D and Extrude give their solid as polygons as well: sop.js)
 NODES.voltransform = volumeTransform(NODES.transform); // Transform on a volume, an engine (fronts.js)
+NODES.stepago = stepAgo; // a wire into a Transform one step ago, for its speed (stepago.js)
 NODES.pointtransform = pointTransform(NODES.transform); // Transform on points, an engine (fronts.js)
 NODES.volumerender = volumeRenderNode(lampsOf);
 NODES.fog = fogNode(lampsOf);
@@ -1887,73 +1063,9 @@ NODES.fogair = fogAir;
 // A Wave with mode "simulate" while building (see ripple.js).
 NODES.ripple = rippleNode({ params: NODES.wave.params, help: NODES.wave.help, ports: { group: NODES.wave.group, title: NODES.wave.title, in: NODES.wave.in, types: NODES.wave.types } });
 
-// Soft ranges. A number that may be large (min and max say how far a wire or a typed number can go) is rarely
-// that large: "soft" is the range its field shows and drags over. Typing a number outside it makes the field
-// grow to fit (to the negative side as well), and the node keeps that range (node.ranges), as in Houdini.
-const SOFT = {
-  glow: { radius: [4, 600] },
-  lfo: { min: [-2, 2], max: [-2, 2] }, wander: { min: [-2, 2], max: [-2, 2] }, envelope: { base: [-2, 2], peak: [-2, 2] },
-  counter: { start: [0, 10], add: [-10, 10], min: [0, 10], max: [0, 10] },
-  noise: { driftX: [-100, 100], driftY: [-100, 100] }, slope: { gain: [0, 20] }, blur: { radius: [0, 100] }, sdfadjust: { offset: [-100, 100] },
-  pattern: { size: [0.5, 20] }, pattern3d: { size: [0.5, 20] }, edgepoints: { size: [0.5, 20], spread: [0, 50] }, scatter: { size: [0.5, 20] }, route: { size: [0.5, 20] },
-  pointstyle: { lift: [-200, 200] }, pointsbegin: { speed: [0, 400] }, pointforce: { x: [-400, 400], y: [-400, 400], z: [-400, 400], pull: [-500, 500] },
-  pointflow: { speed: [-400, 400] }, pointcollide: { margin: [-20, 50] }, hold: { every: [0.05, 5] },
-  camera: { right: [-200, 200], up: [-200, 200] }, cameraview: { right: [-200, 200], up: [-200, 200] },
-};
-for (const [type, list] of Object.entries(SOFT)) for (const [k, r] of Object.entries(list)) if (NODES[type]?.params?.[k]) NODES[type].params[k] = { ...NODES[type].params[k], soft: r };
-
-// The help of inputs and parameters whose definition above says nothing about them: [inputs, parameters].
-// A new node writes its help in its own definition.
-const HELP = {
-  shape: [{}, { shape: 'which shape it draws: a filled circle or box, or only the line of a ring or a line' }],
-  text: [{}, { text: 'the words; a new line starts a new line', align: 'how the lines stand against each other' }],
-  image: [{}, { fit: '"cover" fills the canvas, "contain" shows all of the picture, "stretch" ignores its proportions' }],
-  lfo: [{}, { shape: 'the way up and down: a smooth sine, straight lines, a jump, a slow rise and a fall at once (or the other way round), a bouncing ball, a triangle with soft ends, or "wander": a smooth random drift that never repeats (the Wander of before)' }],
-  math: [{ a: 'the first number or picture' }, {}],
-  levels: [{ source: 'the values to stretch' }, {}], remap: [{ source: 'the values to move' }, {}], clamp: [{ source: 'the values to keep in' }, {}],
-  function: [{ source: 'the values it works on' }, { mode: 'which function; "above" and "below" give 1 where the values are above or below "value" (the Compare of before)' }],
-  hsv: [{ source: 'the picture to colour' }, {}], contrast: [{ source: 'the picture or the values to change' }, {}],
-  compare: [{ source: 'the values to compare' }, { mode: 'gives 1 above the value, or below it' }],
-  quantize: [{ source: 'the values to round' }, { rounding: 'to the nearest step, always down, or always up' }],
-  invert: [{ source: 'what to turn round' }, {}],
-  sdfadjust: [{}, { mode: 'move the edge, keep only an outline, or swap inside and outside' }],
-  transform: [{ source: 'what to move' }, {}], warp: [{ source: 'what to push aside' }, {}],
-  slope: [{ source: 'the heights' }, { mode: '"gradient" points up the hill, "curl" goes around it' }],
-  blur: [{ source: 'what to soften' }, {}], edge: [{ source: 'where to look for edges' }, {}], sharpen: [{ source: 'what to make crisper' }, {}],
-  dilate: [{ source: 'what to make wider or narrower' }, { mode: 'make the bright parts wider, or narrower' }],
-  mirror: [{ source: 'what to mirror' }, { mode: 'mirror left and right, up and down, both, or repeat it side by side' }],
-  crop: [{ source: 'what to cut' }, {}], polar: [{ source: 'what to bend' }, { mode: 'a rectangle into a ring, or a ring into a rectangle' }],
-  mix: [{ a: 'what you see at 0', b: 'what you see at 1', by: 'how far from a to b, per place; it takes the place of the amount' }, {}],
-  blend: [{}, { mode: 'how b comes on top of a; "mix" fades from a to b by the amount, or per place by what is wired into "mask" (the Mix of before); "height" lays b where it stands higher than a (Height Blend)' }],
-  sdfblend: [{ a: 'the first distance field', b: 'the second distance field' }, { mode: 'both shapes, only where they overlap, a without b, or both with a rounded join' }],
-  curvestyle: [{}, { fill: 'keep the fill there was, give it a colour, or take it off', line: 'keep the line there was, give it a colour and a width, or take it off', corners: 'how two pieces of a line meet' }],
-  curvetransform: [{}, { around: 'the middle it turns and scales around' }],
-  curveduplicate: [{}, { pattern: 'where the copies stand' }], curvedeform: [{}, { type: 'the way the lines are pushed' }],
-  curvestopoints: [{}, { colour: 'the colour of the points' }],
-  pattern: [{}, { pattern: 'how the points lie' }], pattern3d: [{}, { pattern: 'how the points lie in space' }],
-  trail: [{}, { mode: '"brightest" keeps the brighter of what it holds and what comes in, "add" sums them' }],
-  follow: [{}, { mode: 'glide towards it, or shoot past and swing back' }],
-  toggle: [{}, { mode: '"event": an age starts again. "level": a number rises above 0.5', start: 'what it is before anything happened' }],
-  counter: [{}, { mode: '"event": an age starts again. "level": a number rises above 0.5' }],
-  accumulate: [{}, { mode: 'what "reset" listens to. "event": an age starts again. "level": a number rises above 0.5' }],
-  hold: [{}, { mode: '"event": an age starts again. "level": a number rises above 0.5. "timer": every few seconds' }],
-  key: [{}, { key: 'which key; "any" is every key' }],
-  eventout: [{}, { mode: '"event": an age starts again. "level": a number rises above 0.5' }],
-  kernel: [{ a: 'a in your code, and A(q) at another place', b: 'b in your code, and B(q) at another place', c: 'c in your code, and C(q) at another place', d: 'd in your code, and D(q) at another place' }, { code: 'the lines of WGSL; the last one returns a vec4f' }],
-  convert: [{ source: 'what to turn into another type' }, { to: 'the type that comes out' }],
-  split: [{ source: 'the picture to take apart' }, {}],
-  join: [{ r: 'the red channel', g: 'the green channel', b: 'the blue channel', a: 'the coverage; without it the picture is opaque' }, {}],
-  premultiply: [{ source: 'the picture to change' }, { mode: 'multiply the colour by the coverage, or divide it out again' }],
-  null: [{ source: 'what goes through' }, {}],
-  switch: [{ a: 'what comes out at 0', b: 'what comes out at 1', c: 'what comes out at 2', d: 'what comes out at 3' }, {}],
-  cache: [{ source: 'what to keep' }, {}],
-};
-for (const [type, [inputs, params]] of Object.entries(HELP)) {
-  const d = NODES[type];
-  if (!d) continue; // (a slim library has only some: tools/slim.mjs)
-  if (d.in) d.in = d.in.map((i) => (!i.help && inputs[i.name] ? { ...i, help: inputs[i.name] } : i));
-  for (const [k, help] of Object.entries(params)) if (!d.params[k].help) d.params[k] = { ...d.params[k], help };
-}
+// Soft ranges ("soft" on a parameter: the range its field shows and drags over; typing a number outside it makes the
+// field grow, and the node keeps that range in node.ranges, as in Houdini) and the help of every input and parameter
+// are in the definitions themselves. (Until 30 Dec 2026 two tables here, SOFT and HELP, wrote them in afterwards.)
 
 // Two situations in which a node is of use (see uses.js).
 for (const [type, uses] of Object.entries(USES)) if (NODES[type]) NODES[type].uses ||= uses;

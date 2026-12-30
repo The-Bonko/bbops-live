@@ -22,3 +22,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

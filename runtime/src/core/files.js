@@ -9,11 +9,8 @@
 // once. On another computer, or on a page at another address, it is not there:
 // then choose it again, or give the film an address.
 
-const OPEN = () => new Promise((done, fail) => {
-  const r = indexedDB.open('bbops-live-files', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('files');
-  r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
-});
+import { openDB } from './idb.js';
+const OPEN = () => openDB('bbops-live-files', ['files']);
 async function ask(mode, what) {
   const db = await OPEN();
   try {

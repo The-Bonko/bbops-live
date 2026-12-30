@@ -381,7 +381,7 @@ export const EXAMPLES = {
     short: 'Catch the sparks', added: '2026-12-29',
     ledger: { technique: 'points that hit, a game round, a sound on an event', ground: 'ink', composition: 'sparks falling over the whole canvas', motion: 'falling points', input: 'mouse or finger' },
     // The game round (29 Dec 2026, plan/game-round-29-dec-2026.md) with points:
-    //   Points Begin    sparks born at the top, three a second, falling
+    //   Points Begin    sparks born at the top, five a second, falling over the whole canvas (no drag on the Points End)
     //   Point Hits      the ones the catcher touches die there; its "count" is the score, its "hit" a pop (Play Sound)
     //   the Director    play and over: 20 seconds; a click at the end restarts (Restart), "best" with keep stays
     graph: {
@@ -390,11 +390,14 @@ export const EXAMPLES = {
       nodes: {
         top: { type: 'shape', x: 40, y: 60, name: 'where sparks are born', params: { shape: 'box', y: 2, width: 96, height: 3 } },
         sc: { type: 'scatter', x: 300, y: 60, params: { count: 400, size: 9, colour: LIME } },
-        pb: { type: 'pointsbegin', x: 560, y: 60, block: 'pe', name: 'the sparks', params: { number: 'of its own', count: 64, birth: 'rate', rate: 3, life: 6, speed: 150, direction: 90, cone: 30 } },
+        pb: { type: 'pointsbegin', x: 560, y: 60, block: 'pe', name: 'the sparks', params: { number: 'of its own', count: 64, birth: 'rate', rate: 5, life: 4, speed: 480, direction: 90, cone: 30 } },
+        cv: { type: 'canvas', x: 820, y: 1500, name: 'the size of the screen' },
+        sp: { type: 'math', x: 1080, y: 1500, name: 'the whole height in 2.5 s', params: { op: 'expression', expr: 'a * 0.4' } },
+        gd: { type: 'math', x: 560, y: 300, name: 'catches only in play', params: { op: 'expression', expr: 'a + b * 100000' } },
         pt: { type: 'pointer', x: 40, y: 1260, name: 'the hand' },
         cat: { type: 'shape', x: 300, y: 300, name: 'the catcher', params: { shape: 'circle', width: 9, height: 9 } },
         hits: { type: 'pointhits', x: 820, y: 60, name: 'caught', params: { then: 'die' } },
-        pe: { type: 'pointsend', x: 1080, y: 60, params: { fade: 0 } },
+        pe: { type: 'pointsend', x: 1080, y: 60, params: { fade: 0, drag: 0 } },
         rp: { type: 'renderpoints', x: 1340, y: 60, params: { shape: 'glow', blend: 'add' } },
         pop: { type: 'playsound', x: 1080, y: 300, name: 'a pop per catch', params: { sound: 'pop', vary: 4 } },
         dr: { type: 'director', x: 40, y: 540, name: 'the round', params: { states: 'play, over', cues: 'play > over after 20' } },
@@ -416,7 +419,8 @@ export const EXAMPLES = {
         b1: { type: 'blend', x: 2120, y: 100 }, b2: { type: 'blend', x: 2380, y: 100 }, b3: { type: 'blend', x: 2640, y: 100 },
         ou: { type: 'output', x: 2900, y: 100, params: { denoise: 'on' } },
       },
-      wires: [w('top', 'out', 'sc', 'mask'), w('sc', 'out', 'pb', 'source'), w('pb', 'out', 'hits', 'points'), w('pt', 'pos', 'cat', 'pos'), w('cat', 'distance', 'hits', 'distance'),
+      wires: [w('top', 'out', 'sc', 'mask'), w('sc', 'out', 'pb', 'source'), w('pb', 'out', 'hits', 'points'), w('pt', 'pos', 'cat', 'pos'), w('cat', 'distance', 'gd', 'a'), w('dr', 'state', 'gd', 'b'), w('gd', 'out', 'hits', 'distance'),
+        w('cv', 'height', 'sp', 'a'), w('sp', 'out', 'pb', 'p:speed'),
         w('hits', 'out', 'pe', 'points'), w('pe', 'out', 'rp', 'points'), w('hits', 'hit', 'pop', 'source'),
         w('ck', 'click', 'ev', 'a'), w('dr', 'on1', 'ev', 'open'), w('ev', 'age', 'rs', 'source'),
         w('dr', 'state', 'eb', 'source'), w('pg', 'out', 'hi', 'a'), w('hits', 'count', 'hi', 'b'), w('hi', 'out', 'eb', 'value'),
@@ -449,9 +453,13 @@ export const EXAMPLES = {
         me: { type: 'shape', x: 300, y: 60, ports: ['x', 'y'], name: 'the runner', params: { shape: 'box', width: 4, height: 7, round: 0.3, fieldat: 'each' } },
         top: { type: 'shape', x: 40, y: 300, name: 'where blocks are born', params: { shape: 'box', y: 2, width: 96, height: 3 } },
         sc: { type: 'scatter', x: 300, y: 300, params: { count: 400, size: 14, colour: ORANGE } },
-        pb: { type: 'pointsbegin', x: 560, y: 300, block: 'pe', name: 'the blocks', params: { number: 'of its own', count: 48, birth: 'rate', rate: 2.5, life: 4, speed: 230, direction: 90, cone: 4 } },
+        pb: { type: 'pointsbegin', x: 560, y: 300, block: 'pe', name: 'the blocks', params: { number: 'of its own', count: 48, birth: 'rate', rate: 2.5, life: 4, speed: 380, direction: 90, cone: 4 } },
+        cv: { type: 'canvas', x: 40, y: 1740, name: 'the size of the screen' },
+        sp: { type: 'math', x: 300, y: 1740, name: 'the whole height in 3 s', params: { op: 'expression', expr: 'a * 0.34' } },
+        np: { type: 'math', x: 1600, y: 540, name: 'in play', params: { op: 'expression', expr: '1 - a' } },
+        hp: { type: 'event', x: 1860, y: 540, name: 'a hit while it plays', params: { mode: 'gate' } },
         hits: { type: 'pointhits', x: 820, y: 300, name: 'hit', params: { then: 'die' } },
-        pe: { type: 'pointsend', x: 1080, y: 300, params: { fade: 0 } },
+        pe: { type: 'pointsend', x: 1080, y: 300, params: { fade: 0, drag: 0 } },
         rp: { type: 'renderpoints', x: 1340, y: 300, params: { shape: 'square' } },
         lives: { type: 'counter', x: 1080, y: 540, name: 'lives', params: { start: 3, add: -1, min: 0, max: 3, end: 'stop' } },
         dr: { type: 'director', x: 1340, y: 540, name: 'the round', params: { states: 'play, over', cues: 'play > over when b < 0.5' } },
@@ -481,8 +489,8 @@ export const EXAMPLES = {
         ou: { type: 'output', x: 3680, y: 100, params: { denoise: 'on' } },
       },
       wires: [w('ct', 'x', 'me', 'p:x'), w('ct', 'y', 'me', 'p:y'),
-        w('top', 'out', 'sc', 'mask'), w('sc', 'out', 'pb', 'source'), w('pb', 'out', 'hits', 'points'), w('me', 'distance', 'hits', 'distance'), w('hits', 'out', 'pe', 'points'), w('pe', 'out', 'rp', 'points'),
-        w('hits', 'hit', 'lives', 'event'), w('lives', 'out', 'dr', 'b'), w('hits', 'hit', 'thud', 'source'), w('hits', 'hit', 'kick', 'age'),
+        w('top', 'out', 'sc', 'mask'), w('sc', 'out', 'pb', 'source'), w('pb', 'out', 'hits', 'points'), w('me', 'distance', 'hits', 'distance'), w('cv', 'height', 'sp', 'a'), w('sp', 'out', 'pb', 'p:speed'), w('hits', 'out', 'pe', 'points'), w('pe', 'out', 'rp', 'points'),
+        w('hits', 'hit', 'lives', 'event'), w('lives', 'out', 'dr', 'b'), w('hits', 'hit', 'hp', 'a'), w('dr', 'state', 'np', 'a'), w('np', 'out', 'hp', 'open'), w('hp', 'age', 'thud', 'source'), w('hp', 'age', 'kick', 'age'),
         w('dr', 'on1', 'sec', 'a'), w('sec', 'out', 'secs', 'event'),
         w('ck', 'click', 'ev', 'a'), w('en', 'age', 'ev', 'b'), w('dr', 'on1', 'ev', 'open'), w('ev', 'age', 'rs', 'source'),
         w('dr', 'state', 'eb', 'source'), w('pg', 'out', 'hi', 'a'), w('secs', 'out', 'hi', 'b'), w('hi', 'out', 'eb', 'value'),

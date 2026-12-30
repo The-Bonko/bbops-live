@@ -31,6 +31,7 @@ Shapes the seconds since something happened into a pulse: it rises in "attack" s
 - recipe "Glass that breaks and falls"
 - recipe "The camera follows and shakes"
 - recipe "A sound on a click"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
 - example "Cracks: break through a palette of glass"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"

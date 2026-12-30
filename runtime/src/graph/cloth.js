@@ -4,11 +4,11 @@
 // "sheet" (holdsheet.js). A Render Sheet draws it (rendersheet.js) and a Shade lights it. When all of its pins have let go
 // and it has fallen, a Point Kill hangs up a new one.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 import { PORT } from './types.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 const SHAPES = { 'poster 5:7': [5, 7], 'wide 3:2': [3, 2], square: [1, 1], 'banner 1:3': [1, 3] }; // width and height of the sheet
 const FINE = { coarse: 1200, normal: 4800, fine: 19200 }; // points in the sheet
 const LIT = 'Light', HANG = 'Hanging', HELD = 'held back', FLICKS = 'held back, a tap flicks';

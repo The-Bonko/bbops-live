@@ -35,17 +35,31 @@
 //     mask      { on }                show the mask of the roles
 //     pulse     { index }             fire the trigger with that index
 //     highlight { index | null, scroll }   outline one element with a role
+//     hover     { x, y }              the mouse over empty space of the graph laid over the picture (0 to 1 over the page)
+//     click     { x, y }              a click there: a press, and its release a few frames later
+//     navplain  { on }                the wheel without Alt dollies the camera
+//     work      { open, lock, settle }   the workspace of a Model: open (one picture at a time), the Work Light held
+//     stops     { list }              "stop here" marks: the clock stops on the step where one happens
+//     tracker   { what, id }          a Point Tracker or Blob Tracker: track, stop, take, keep (answered with "tracked")
+//     take      { id, on }            the take of a node (answered with "take")
+//     meshfile  { id, ask }           the mesh of a Mesh Out as a file (answered with "meshfile")
+//     takerec   { on }                a take of everything from outside (answered with "takerec")
+//     record    { on }                send "driven" at every picture
+//     format    { format }            the canvas size of the project
+//     masks     { on }                send the layouts of the masks ("masks")
+//     timing    { on }                time every pass in the stats
 //
 //   page → studio
 //     state     everything the panel needs (see state() below)
 //     stats     a few numbers, twice a second (with the guessed load per node)
 //     roles     the elements with a role, whenever that list changes
 //     thumbs    the small pictures of the nodes: one bitmap of tiles
-//     record    { on }   tell 'driven' at every picture, for a view that draws it
 //     driven    { frame, values }   what every Modulate and Drive gives now, by its name in the flat graph
 //     inspected the numbers of the wire asked for (see inspectTick() below)
 //     together  { frame, paused, at, items, clip }   the outputs asked for with "together", all of one step
 //     drag      a file is being dragged over the page
+//     masks, sounds, vars, signals, stopped, midi, livesound, nav, spot, tracked, take, meshfile, takerec, error
+//               what their names say, as the handlers below send them (send(...))
 //
 // The studio never changes the page itself: no text, no layout, no styles.
 
@@ -148,7 +162,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     send('stats', {
       fps: ft.length > 10 && !st.still ? 1000 / avg : 0, ms: avg, worst: ft.length > 10 ? Math.max(...ft) : 0,
       backend: st.backend, adapter: st.adapter, quality: st.quality, working: !!l.working?.(),
-      still: st.still, stillWhy: st.stillWhy, paused: st.paused, frame: l.shown(), stateless: !!l.stateless,
+      still: st.still, stillWhy: st.stillWhy, paused: st.paused, frame: l.shown(), stateless: !!l.stateless, catchable: !!l.catchable,
       catching: st.catching ?? null, // on its way, unseen, to the start of the range that plays
       cached: l.cache?.steps || [], cacheWhy: l.cache?.why ?? '', // the steps the sim cache keeps a copy of (core/simcache.js)
       grid: [st.gridW, st.gridH], render: [st.renderW, st.renderH],
@@ -207,26 +221,35 @@ export function connect({ origin, mount, features, contract, live, options }) {
   // To the picture of a step, with the clock held while it gets there. The studio counts pictures, from 0, and the page
   // the steps it took: the picture of step 100 is there after 101 steps.
   // Only the last time asked for counts: a drag along the line asks for many.
-  let seekBusy = false, seekNext = null;
-  async function seekTo(frame) {
-    seekNext = frame;
+  // quick: a time under a drag along the line (a graph that catchTo can take, index.js). Then the steps go for about a
+  // frame at a time, a picture of where they got to between (so a far time shows it is on its way), and a newer time
+  // stops them: there is never more than one picture a frame, and never a queue. Every picture is one of playing.
+  let seekBusy = false, seekNext = null, seekQuick = false;
+  async function seekTo(frame, quick = false) {
+    seekNext = frame; seekQuick = quick;
     if (seekBusy) return;
     seekBusy = true;
     try {
       while (seekNext !== null) {
-        const l = live(), f = seekNext;
+        const l = live(), f = seekNext, q = seekQuick && !!l?.catchable;
         seekNext = null;
         if (!l || l.jump(f + 1)) { if (l) stats(); continue; }
         if (!(l.cache?.reach ? await l.cache.reach(f + 1) : l.cache?.restore(f + 1)) && f + 1 < l.st.frame && live() === l) l.jump(0); // (the nearest copy of the simulation, in memory or on disk, or the start)
         if (live() !== l) continue;
-        await forward(l, f + 1);
+        await forward(l, f + 1, q);
+        if (q && seekNext === null && live() === l && l.st.frame < f + 1) { // not there yet: on after this frame (the hand, the line and the picture have their turn; on WebGL2 the steps would else hold the page)
+          await new Promise((r) => { const t = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
+          if (seekNext === null) { seekNext = f; seekQuick = true; }
+        }
       }
     } finally { seekBusy = false; }
   }
-  async function forward(l, frame) { // frame: how many steps it has to have taken
+  async function forward(l, frame, quick = false) { // frame: how many steps it has to have taken
     const was = l.st.paused;
     l.setPaused(true);
-    for (let tries = 0; tries < 4 && l.st.frame < frame; tries++) await l.run(frame - l.st.frame);
+    if (frame - l.st.frame > 2) await l.catchTo?.(frame - 1, quick ? { ms: 24, stop: () => seekNext !== null } : undefined); // the steps between unseen, where the graph allows it (index.js catchTo)
+    if (quick && l.st.frame < frame - 1) { if (seekNext === null) await l.run(1); } // (on its way: one picture of where it got to)
+    else for (let tries = 0; tries < 4 && l.st.frame < frame; tries++) await l.run(frame - l.st.frame);
     l.setPaused(was);
     stats();
   }
@@ -513,6 +536,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
         setTimeout(() => window.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 })), 60);
         break;
       }
+      case 'acting': window.dispatchEvent(new Event('bbops-acted')); break; // (a hand on the studio: index.js waits with a build for the Web level)
       case 'navplain': plainNav = !!m.on; break; // the wheel without Alt dollies the camera (the studio, while it does not play)
       case 'still': l?.setStill(!!m.on); break;
       case 'work': if (m.open !== undefined) { workOpen = !!m.open; l?.gate?.(workOpen); } if (m.lock !== undefined) { workLocked = !!m.lock; l?.work?.({ lock: workLocked }); } if (m.settle) l?.work?.({ settle: true }); break; // (the Work Light of the workspace of a Model: key L holds it, index.js)
@@ -520,7 +544,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
       case 'stops': stopsAsked = Array.isArray(m.list) ? m.list : []; l?.setStops(stopsAsked); break; // (stop here: the clock stops on the step where it happens)
       case 'step': if (l?.st.paused) { await l.run(Math.max(1, m.n | 0)); stats(); } break;
-      case 'seek': await seekTo(Math.max(0, m.frame | 0)); break;
+      case 'seek': await seekTo(Math.max(0, m.frame | 0), !!m.live); break;
       case 'timeline': {
         if (late) late.timeline = { ...late.timeline, ...m, tracks: { ...late.timeline?.tracks, ...m.tracks }, late: { ...late.timeline?.late, ...m.late } };
         if (m.range !== undefined) range = m.range;
@@ -581,7 +605,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
           // keeps what its blocks and solvers held.
           const keep = !!m.graph && m.frame !== undefined && m.seek === undefined;
           const ran = keep && !!live()?.graph;
-          await again({ feature, held: !!m.held, poster: m.poster || undefined, graph: lookOf(m.graph) || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [], gently: !!m.gently,
+          await again({ feature, work: m.work || undefined, held: !!m.held, poster: m.poster || undefined, graph: lookOf(m.graph) || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [], gently: !!m.gently,
             stale: () => id !== mounting }); // a newer graph came while this one waited or was built: only that one is built
           const was = ran && live() ? live().st.from : null; // the step it really was at when it went: it ran on while this one was built
           if (id === mounting) {

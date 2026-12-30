@@ -60,6 +60,7 @@ ${list.map((v) => `  s = s + ${src(`p + vec3f(${v.map(num).join(', ')}) * r`)}${
   return mix(here, ${row === 'sdf' ? 'vec4f(soft.x)' : 'soft'}, clamp(${c.u('amount')}${mask ? ` * ${mask}` : ''}, 0.0, 1.0));`;
     }])),
   },
+  uses: ['a letter with its corners melted round', 'ink that spreads through a block, a little every step'],
 };
 
 const MEASURES = ['from above', 'curvature', 'hollow', 'thickness', 'height', 'distance', 'edges'];
@@ -101,6 +102,7 @@ export const volumeMeasure = {
       return `${r}${slope('r * 0.25')}  return vec4f(clamp((${d('p')} - ${d('p - n * r')}) / r, 0.0, 1.0));`;
     },
   },
+  uses: ['snow on what faces up', 'rust in the hollows of a shape, and growth only on its edges'],
 };
 
 // Where what is at p now was 1/60 s ago, in cells.
@@ -127,6 +129,7 @@ export const volumeAdvect = {
     through: 'volume',
     ...Object.fromEntries(MOVED.map((row) => [row, (c) => `  return ${c.vol('volume', row)}(${c.wired('volume') ? `${cameFrom(c)}(p.xy, p)` : 'p'});`])),
   },
+  uses: ['a letter that sags and drips off its own feet', 'a trail that drifts away on a wind'],
 };
 
 // Where a Volume Lookup asks its volume for the place "at", in cells.
@@ -153,4 +156,5 @@ export const volumeLookup = {
   volume: {
     ...Object.fromEntries(MOVED.map((row) => [row, (c) => `  return ${c.vol('volume', row)}(${c.wired('volume') ? `${lookedAt(c)}(p.xy, p)` : 'p'});`])),
   },
+  uses: ['spots of a noise on a letter that grow out into stems', 'drips that each run straight down from a spot of a noise'],
 };

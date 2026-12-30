@@ -20,7 +20,7 @@
 // this file adds what they cannot hear: the picture is a window of its own (an iframe), so its presses never reach them.
 //
 //   popup({ name, kind, open(), close(), inside(target) })  put one in the list (inside: the popup and what opens it)
-//   menusOpen(), closeMenus(), panelsOpen(), closePanels(), anyOpen(), closeAll()
+//   menusOpen(), closeMenus(), panelsOpen(), closePanels()
 //   watchPicture(win, { play, eaten })  the picture's window: its presses
 //   watchStudio(win, { picture })       the studio's window: presses over the picture's area (#stage, #gizmos), and
 //                                       Escape and presses beside the popups that close nowhere else
@@ -31,10 +31,8 @@ export function popup(p) { list.push({ kind: 'menu', inside: () => false, ...p }
 const opened = (kind) => list.filter((p) => p.kind === kind && p.open());
 export const menusOpen = () => opened('menu').length > 0;
 export const panelsOpen = () => opened('panel').length > 0;
-export const anyOpen = () => menusOpen() || panelsOpen();
 export function closeMenus(t = null) { for (const p of opened('menu')) if (!t || !p.inside(t)) p.close(); }
 export function closePanels(t = null) { for (const p of opened('panel')) if (!t || !p.inside(t)) p.close(); }
-export function closeAll() { closeMenus(); closePanels(); }
 
 // The press that closed a menu does nothing else: its pointerup, mouseup and click are eaten too.
 function swallowClick(win) {

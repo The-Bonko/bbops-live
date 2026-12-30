@@ -95,7 +95,7 @@ export function createRamp(api) {
   node.params ||= {};
   // A Ramp that gives Mono shows and keeps grey stops: the brightness is what comes out.
   const mono = () => !!def.params.output && (node.params.output ?? def.params.output.v) === 'mono';
-  const grey = (c) => { const g = +(0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]).toFixed(4); return [g, g, g]; };
+  const grey = (c) => { const g = +(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]).toFixed(4); return [g, g, g]; }; // (Rec. 709, as everywhere: runtime/src/core/colour.js)
   const seen = (c) => (mono() ? grey(c) : c);
   const here = () => api.now?.() || node; // with keys: the stops as they are at this time
   let holding = false; // a stop is being dragged

@@ -18,6 +18,8 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - bounce = 0.5 (0 to 1): how much speed is left after a bounce: 0 sticks, 1 bounces for ever
 - slide = 0.9 (0 to 1): how much speed along the edge is left: 0 stops, 1 slides freely
 - margin = 0 (-50 to 200): keeps points this far from the edge, in pixels
+- carry = 0 (0 to 1): for "volume": how much of the speed of a shape that moves by itself (a Model bent by its pins, a Transform with keys or a wire) the points near it take along, each step a part: a hand that sweeps through sand pulls a wake behind it. A shape that moves always pushes what it hits, whatever this says; 0 takes nothing along
+- reach = 30 (0 to 400): for "carry": how far from the surface points are still taken along, in pixels; it fades out to there
 - edges = "off" (one of off | sides | all | wrap): the edges of the canvas as walls, whatever its format: "sides" the left and the right one (a floor or a Shape does the rest), "all" the top and the bottom as well. A point stays inside by its size (at most a quarter of the canvas), plus "margin". "wrap" is no wall: a point that goes out at one edge comes in at the other, so a swarm never piles up at a side (a line drawn through its points then jumps across)
 - hits = "off" (one of off | on): "on" writes how hard each point last hit the shape or an edge, as a number of its own (see "name"): 1 for a blow of "hard" or more, fading back to 0. Point Style, Ramp, Point Kill ("its number") and Point Value read it
 - hitname = "hit" (text) [only when hits is on]: the name of the number it writes
@@ -34,6 +36,7 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - recipe "Letters that break where you click"
 - example "Points with memory: a crowd that makes room"
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"
+- example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"
 - example "A photo that cracks and falls in a heap of shards"
 - example "A word that falls apart into letters"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"

@@ -6,6 +6,7 @@
 //
 // On the home a demo with a Lens can be stepped into (home/stepin.js): the home hands its mouse to this Pointer.
 
+import { paramOf } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
@@ -33,7 +34,7 @@ export const LENS = {
   inside: 'made',
 };
 
-const word = (params, k) => { const p = LENS.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
+const word = (params, k) => paramOf(LENS, params, k);
 // The ring: where the window fades (b runs from 1 inside to 0 outside), brightest halfway; k1 is how strong.
 const rimCode = (c) => `let r: f32 = pow(clamp(4.0 * b.x * (1.0 - b.x), 0.0, 1.0), 2.0) * k1;
 return mix(a, vec4f(${c.map((v) => (+v).toFixed(4)).join(', ')}, 1.0), r);`;

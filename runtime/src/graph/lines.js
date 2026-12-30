@@ -77,7 +77,8 @@ export const linesNode = {
   },
   // What the names of the points may be, so a Points block keeps them.
   reads: () => ['id', 'u', 'path', 'along'],
-  out: { out: (c) => (onPage(c) ? '  return vec4f(0.0);' : `  return ${c.grid}At(p);`), surface: () => '  return vec4f(0.0);' }, // (a Shade gets all of it through lineslight.js)
+  out: { out: (c) => (onPage(c) ? '  return vec4f(0.0);' : `  return ${c.grid}At(p);`), surface: () => '  return vec4f(0.0);' }, // (a Shade gets all of it through lineslight.js),
+  uses: ['traffic on a map', 'the bones of a hand that a camera sees'],
 };
 
 // "layer: page": the points go to the page (type.js draws them there, as a Render Type does its letters). Two rows of

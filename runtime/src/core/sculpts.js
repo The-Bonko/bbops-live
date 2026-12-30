@@ -92,7 +92,8 @@ export function createSculpts(list, { backend, opt, changed, still = null, prog 
 
   return {
     has: (k) => items.some((m) => k === m.id + '_strokes'),
-    load(k, v) { const m = items.find((x) => k === x.id + '_strokes'); if (!m || m.strokes === v) return; m.strokes = v; if (!m.bricks) m.sentAt = ''; changed(); },
+    // (the strokes go in opt as well: the sig of a baked chain that the Sculpt is part of asks for them there, compile.js signer)
+    load(k, v) { const m = items.find((x) => k === x.id + '_strokes'); if (!m || m.strokes === v) return; m.strokes = v; opt[k] = v; if (!m.bricks) m.sentAt = ''; changed(); },
     // Before the steps of a frame: a grid that is new (or was made again, so it is empty) gets its dabs.
     send() { for (const m of items) if (!m.bricks && m.sentAt !== `${backend.allocW} ${backend.allocH}`) put(m); },
     // At the first step of a picture, once its numbers are set: what the passes of a Sculpt on bricks do in it.

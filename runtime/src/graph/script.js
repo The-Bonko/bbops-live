@@ -36,10 +36,13 @@ function literal(v, indent = '') {
 }
 const portOf = (name, port) => (port.startsWith('p:') && IDENT.test(port.slice(2)) ? `${name}.p.${port.slice(2)}` : IDENT.test(port) && !RESERVED.has(port) && !['p', 'set', 'inside', 'id', 'type'].includes(port) ? `${name}.${port}` : `${name}[${JSON.stringify(port)}]`);
 
-// The params a node holds that are not what its type starts with.
+// The params a node holds that are not what a node of its type made now starts with (its `fresh` values, else the
+// default): a script makes its nodes anew, and they start with the fresh values. So a node made now says nothing it was
+// made with, and one of an older graph says where it differs, such as "fieldat" each where a new one has middle.
 function paramsOf(node, d) {
-  const out = {};
-  for (const [k, v] of Object.entries(node.params || {})) if (!d?.params?.[k] || !same(v, d.params[k].v)) out[k] = v;
+  const out = {}, have = node.params || {}, fresh = d?.fresh || {};
+  for (const [k, v] of Object.entries(have)) if (!d?.params?.[k] || !same(v, k in fresh ? fresh[k] : d.params[k].v)) out[k] = v;
+  for (const [k, v] of Object.entries(fresh)) if (!(k in have) && d?.params?.[k] && !same(v, d.params[k].v)) out[k] = structuredClone(d.params[k].v);
   return out;
 }
 
@@ -227,11 +230,13 @@ function modelOf(graph, library) {
 // A node of the person that already is what the script says of it (its params by value, and the fields the script writes).
 function sameAsScript(n, cn, library) {
   for (const k of new Set([...Object.keys(n.params || {}), ...Object.keys(cn.params || {})])) {
-    const mineV = n.params?.[k] !== undefined ? n.params[k] : library[n.type]?.params?.[k]?.v;
+    const mineV = n.params?.[k] !== undefined ? n.params[k] : startOf(library, n.type, k);
     if (!same(mineV, valueOf(cn, k, library))) return false;
   }
   return WRITTEN.every((k) => n[k] === undefined || same(n[k], cn[k]));
 }
+// What a node of the script holds where it says nothing: what a node of that type made now starts with (paramsOf).
+const startOf = (library, type, k) => { const d = library[type]; return d?.fresh && k in d.fresh ? d.fresh[k] : d?.params?.[k]?.v; };
 const valueOf = (node, k, library) => (node?.params?.[k] !== undefined ? node.params[k] : library[node?.type]?.params?.[k]?.v);
 const wireKey = (w) => `${w.from.join(':')}>${w.to.join(':')}`;
 const wireShape = (w) => ({ range: w.range ?? null, add: !!w.add, delay: w.delay ?? 0 });
@@ -298,7 +303,7 @@ export function applyScript(current, text, { base = current, library, comp = nul
       if (n.type !== bn.type) { clash(`${id}`, `its type changed in the script (${bn.type} to ${n.type}): take it away and add another`); continue; }
       const keys = new Set([...Object.keys(n.params || {}), ...Object.keys(bn.params || {})]);
       for (const k of keys) {
-        const mineV = n.params?.[k] !== undefined ? n.params[k] : library[n.type]?.params?.[k]?.v, baseV = valueOf(bn, k, library), curV = valueOf(cn, k, library);
+        const mineV = n.params?.[k] !== undefined ? n.params[k] : startOf(library, n.type, k), baseV = valueOf(bn, k, library), curV = valueOf(cn, k, library);
         if (same(mineV, baseV) || same(mineV, curV)) continue;
         if (!same(curV, baseV)) { clash(`${id}.${k}`, `the person set it to ${JSON.stringify(curV)} meanwhile: it stays (the script says ${JSON.stringify(mineV)})`); continue; }
         if (setParam(at, id, k, mineV)) say(`${id}.${k} = ${JSON.stringify(mineV)}`);

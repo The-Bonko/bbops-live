@@ -119,6 +119,7 @@ ${drop('t + 3.0', '(vec2f(edge) + at * (1.0 - 2.0 * edge)) * U.grid', 'U.time - 
 ` : '') + `  let s: vec4f = ${c.in('source', 'q')};
   return vec4f(mix(s.rgb, col, hit), mix(s.a, 1.0, hit));`;
   } },
+  uses: ['marbled ink: drops that push each other into rings', 'a click that drops colour into a picture and pushes it aside'],
 };
 
 export const inkCombNode = {
@@ -167,6 +168,7 @@ export const inkCombNode = {
   let u: vec2f = (m * along + side2 * across) * speed;
   return ${c.in('source', 'p - u * U.dt')};`;
   } },
+  uses: ['pull marbled ink into feathers and waves with the mouse', 'a comb of five tines through stripes of colour'],
 };
 
 export const colorRegionsNode = {
@@ -210,4 +212,5 @@ ${pairs}` + (memory
       : `  let k: f32 = clamp(0.5 + (along - 0.5) / (valueEdge(along) * max(${c.u('edge')}, 0.05)), 0.0, 1.0);\n`) +
       `  return vec4f(mix(lo, hi, k), s.a);`;
   } },
+  uses: ['marbled ink that stays sharp while it moves', 'flat colour regions from a soft picture'],
 };

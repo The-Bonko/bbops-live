@@ -24,6 +24,7 @@
 
 import { half } from './meshvolume.js';
 
+import { toLight } from './colour.js';
 export const TRI_CELLS = 8, TRI_ACROSS = 512;
 export const OBJ_CELLS = 8, OBJ_ACROSS = 512, OBJ_MOST = 4096;
 export const MAT_CELLS = 4, MAT_MOST = 256;
@@ -40,7 +41,6 @@ export const GLOW_CELLS = 2, GLOW_MOST = 8;
 export const glowGrid = () => [GLOW_CELLS * GLOW_MOST, 1];
 export const cdfGrid = (most) => [CDF_ACROSS, Math.ceil(most / CDF_ACROSS)];
 
-const toLight = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const LIGHT = Float32Array.from({ length: 256 }, (_, i) => toLight(i / 255));
 
 // A direction of length 1 as two numbers from -1 to 1 (octahedral).

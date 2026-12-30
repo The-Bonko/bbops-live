@@ -2,8 +2,9 @@
 // over it, each at its own angle and each a little thicker where it is darker still: one layer for the light greys, the
 // next crosses it for the darker ones. The lines may wobble as a hand does, and the paper has a grain.
 // (After the pencil and ink shaders of Leon Denise: the idea of layers that come in by darkness, not the code.)
+import { LUMA } from '../core/colour.js';
 
-const W = 'vec3f(0.2126, 0.7152, 0.0722)';
+const W = LUMA;
 // the angle of each layer, in degrees, before "turn": every next layer crosses the one before
 const ANGLES = ['45.0', '-45.0', '0.0', '90.0'];
 

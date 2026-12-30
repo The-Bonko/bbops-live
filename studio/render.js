@@ -236,10 +236,21 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
   // paths to the mean (runtime/src/graph/pathtrace.js). Any other project is drawn once, as it was.
   const passes = stage.live.passes ? Math.max(1, job.passes || 1) : 1;
   result0.passes = passes;
+  // A Sculpt on bricks works out at most 256 strokes a picture (graph/sculpt.js COOK_PASSES): while one still has strokes
+  // to do, the picture is drawn again in place, without a step, so a frame is taken only once all of its clay is there.
+  const cooking = () => !!stage.live.sculpting?.().length;
+  const cookAll = () => { for (let i = 0; i < 400 && cooking(); i++) if (!stage.live.picture(() => {})) break; };
+  const step = async (n, take = null, remember = false) => {
+    let missed = false;
+    await stage.live.step(n, take && ((c) => { if (cooking()) missed = true; else take(c); }), remember);
+    if (!cooking() && !missed) return;
+    cookAll();
+    if (missed) stage.live.picture(take);
+  };
   // One picture after "steps" steps, handed to take.
   const draw = async (steps, take) => {
-    if (passes < 2) return stage.live.step(steps, take);
-    await stage.live.step(steps);
+    if (passes < 2) return step(steps, take);
+    await step(steps);
     for (let i = 1; i < passes; i += 16) { if (stopped()) return; await stage.live.refine(Math.min(16, passes - i), i + 16 >= passes ? take : null, i); }
   };
   // "steps" steps on, to the picture at "frame". Says false when it was stopped halfway the picture.
@@ -256,7 +267,7 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
     const jittered = !!job.jitter && blur && !!stage.live.jitter;
     if (moments.length === 1 && jittered) {
       // (the first picture of a film has no time before it: the same moment, shifted as often as the others are drawn)
-      await stage.live.step(steps);
+      await step(steps);
       for (let k = 0; k < job.blur; k++) { if (stopped()) { shift(0); return false; } shift(k); await stage.live.between(1, mix, Math.ceil(passes / job.blur)); }
       shift(0);
     } else if (moments.length === 1) { await draw(steps, mix); if (passes > 1 && stopped()) return false; }
@@ -265,9 +276,9 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
       // of them together are one unbroken smear, and few of them are enough.
       stage.live.shutter?.((moments[0] - moments[1]));
       let back = Math.floor(moments[0]) + 1, j = 0; // the steps the shutter is open in
-      if (steps > back) await stage.live.step(steps - back);
+      if (steps > back) await step(steps - back);
       while (back--) {
-        await stage.live.step(1, null, true);
+        await step(1, null, true);
         for (; j < moments.length && moments[j] >= back; j++) { if (stopped()) { shift(0); return false; } shift(j); await stage.live.between(1 - (moments[j] - back), mix, Math.ceil(passes / moments.length)); }
         shift(0); // (the next step is simulated as it is)
       }

@@ -209,4 +209,5 @@ ${bends ? `  let bow: f32 = swing / max(2.0 * reach, 0.001)${inside ? ' * -1.0' 
   q.size = select(q.size * grow, 0.0, off > ${mine}); // (what does not fit on the curve is not there)
   return q;`;
   } },
+  uses: ['a sentence round a badge', 'words in rings around each other'],
 };

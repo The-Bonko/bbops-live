@@ -15,7 +15,8 @@
 </style>
 </head>
 <body>
-  <!-- The whole integration: four attributes and one script. -->
+  <!-- The whole integration: four attributes and one script. data-live-feature on <html> says what runs (smoke here);
+       a graph made in the studio is data-live-src="….live.json" instead. Without either the page shows nothing. -->
   <h1 data-live="obstacle">Hello, smoke</h1>
   <button data-live="target light trigger">Puff</button>
   <footer data-live="source"></footer>

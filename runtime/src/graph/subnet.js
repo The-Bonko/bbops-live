@@ -266,7 +266,7 @@ export function flatten(root, library) {
         if (first && inside.has(first)) for (const p of outn?.ports || []) out.wires.push({ from: [P + iid + SEP + first, 'out'], to: [P + oid + SEP + p.name, 'source'] });
         continue;
       }
-      if (n.kind === 'model') (out.models ||= []).push({ prefix: P, volume: P + oid + SEP + 'volume', ...(n.space === 'cm' ? { space: 'cm', iid, oid, place: placeOf(n) } : null) }); // (modelbake.js: what a baked Model gives)
+      if (n.kind === 'model') (out.models ||= []).push({ prefix: P, volume: P + oid + SEP + 'volume', ...(n.space === 'cm' ? { space: 'cm', iid, oid, place: placeOf(n), ...(n.motion === 'always' ? { motion: 'always' } : null), ...(['x', 'y', 'z', 'scale'].some((k) => n.keys?.[k]?.length) ? { placeKeys: Object.fromEntries(['x', 'y', 'z', 'scale'].filter((k) => n.keys?.[k]?.length).map((k) => [k, n.keys[k]])) } : null) } : null) }); // (modelbake.js: what a baked Model gives)
       expand(inner, P, inside, depth + 1, bpm);
     }
     for (const w of wires) {

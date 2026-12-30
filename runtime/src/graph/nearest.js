@@ -17,36 +17,14 @@
 // Thickness is drawn as before; motion is 0 here, and id the row of the nearest splat + 1.
 
 import { cellOf, extOf, sheetOf, lastOf, LENS } from './shade.js';
+import { splatQuad } from './nodes.js';
 
 const COVER = '0.4444444'; // (2/3)^2: the disc covers two sigma of the quad's three
 const flat = (q) => `${q}.axes.x + ${q}.axes.y + ${q}.axes.z > 0.0 && ${q}.axes.z < 0.5 * min(${q}.axes.x, ${q}.axes.y)`;
 
-// The quad of a splat, as splatQuad (nodes.js) lays it, with its row in fw and the depth of the disc at each corner in col.x.
-const nearQuad = (c) => { c.lib('quat'); return `  let q: Point = ${c.pts('points')}(i);
-  let cellsz: f32 = ${cellOf(c)};
-  let ext: vec2f = ${extOf(c)};
-  let want: f32 = q.size * ${c.u('scale')};
-  var ax: vec3f = q.axes;
-  if (ax.x + ax.y + ax.z <= 0.0) { ax = vec3f(1.0); } // a point that is no splat: round
-  let sg: vec3f = ax * (0.5 * want);
-  let c0: vec3f = qRot(q.spin, vec3f(sg.x, 0.0, 0.0));
-  let c1: vec3f = qRot(q.spin, vec3f(0.0, sg.y, 0.0));
-  let c2: vec3f = qRot(q.spin, vec3f(0.0, 0.0, sg.z));
-  // never thinner than a part of a cell, so a splat seen from its side still covers a cell
-  let blur: f32 = 0.3 * cellsz * cellsz;
-  let sa: f32 = c0.x * c0.x + c1.x * c1.x + c2.x * c2.x + blur;
-  let sb: f32 = c0.x * c0.y + c1.x * c1.y + c2.x * c2.y;
-  let sd: f32 = c0.y * c0.y + c1.y * c1.y + c2.y * c2.y + blur;
-  let mid: f32 = 0.5 * (sa + sd);
-  let rad: f32 = sqrt(max(mid * mid - (sa * sd - sb * sb), 0.0));
-  let l1: f32 = mid + rad;
-  let l2: f32 = max(mid - rad, 0.000001);
-  var e1: vec2f = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), sa >= sd);
-  if (abs(sb) > 0.0000001) { e1 = normalize(vec2f(sb, l1 - sa)); }
-  let r1: f32 = min(3.0 * sqrt(l1), 4096.0);
-  let r2: f32 = min(3.0 * sqrt(l2), 4096.0);
-  let off: vec2f = e1 * (corner.x * r1) + vec2f(-e1.y, e1.x) * (corner.y * r2);
-  // a flat disc: the plane through it, as the camera sees it (steeper than 4 counts as 4)
+// The quad of a splat, as splatQuad (nodes.js) lays it, with its row in fw and the depth of the disc at each corner in col.x:
+// what follows "off" in splatQuad (c, near).
+const nearEnd = () => `  // a flat disc: the plane through it, as the camera sees it (steeper than 4 counts as 4)
   var dz: f32 = 0.0;
   if (${flat('q')}) {
     let nv: vec3f = qRot(q.spin, vec3f(0.0, 0.0, 1.0));
@@ -57,7 +35,8 @@ const nearQuad = (c) => { c.lib('quat'); return `  let q: Point = ${c.pts('point
   s.pos = vec4f((q.pos.xy + off) / ext, select(0.0, 1.0, want > 0.0 && q.col.a > 0.0), 0.5);
   s.col = vec4f(q.pos.z + dz, 0.0, 0.0, 1.0);
   s.fw = f32(i) + 1.0;
-  return s;`; };
+  return s;`;
+const nearQuad = (c) => splatQuad(c, nearEnd);
 
 const nearFrag = `  if (dot(uv, uv) > ${COVER}) { return vec4f(0.0, 0.0, 0.0, -1.0); }
   return vec4f(floor(fw + 0.5), col.x, 0.0, 1.0);`;

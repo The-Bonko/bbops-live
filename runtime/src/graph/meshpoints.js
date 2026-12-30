@@ -116,7 +116,7 @@ export const copyToPoints = {
   count: (get, input) => (input('shape') ? input('shape') : input('mesh')) * input('points'), // (with points in "shape" those are copied)
   out: {
     mesh: (c) => {
-      c.lib('notri'); c.lib('meshby');
+      c.lib('notri'); c.lib('meshby'); c.lib('linear');
       const pts = c.pts('points'), tri = c.tris('mesh');
       if (c.wired('shape')) return '  return noTri(i);'; // (points in "shape": those are copied, the mesh is left out)
       return `  let n: u32 = max(u32(${c.trisMany('mesh')} + 0.5), 1u);
@@ -132,7 +132,7 @@ ${frame(c)}  let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
   t.copy = f32(k) + 1.0; // (its number, for an Object Pick that feels every copy by itself)
   t.na = meshBy(t.na, sx, ay, sz); t.nb = meshBy(t.nb, sx, ay, sz); t.nc = meshBy(t.nc, sx, ay, sz);
   t.sa = meshBy(t.sa, sx, ay, sz); t.sb = meshBy(t.sb, sx, ay, sz); t.sc = meshBy(t.sc, sx, ay, sz);
-  let lin: vec3f = pow(max(p.col.rgb, vec3f(0.0)), vec3f(2.2));
+  let lin: vec3f = toLight(p.col.rgb);
   t.col = vec4f(mix(t.col.rgb, t.col.rgb * lin, clamp(${c.u('tint')}, 0.0, 1.0)), t.col.a);
   return t;`;
     },

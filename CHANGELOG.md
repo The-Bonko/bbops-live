@@ -1,5 +1,31 @@
 # Changelog
 
+## 30 December 2026, evening
+
+**New examples**
+- Fireworks: sparks and bursts from the eyes, the open mouth and the fingertips, over the camera.
+- Sweep: a figure waves its arms through rising smoke and a cloud of sparks and takes them along.
+
+**Things that move push the world**
+- A Transform or a Model that is dragged by hand, placed with keys or driven by a wire says how fast it moves, so Smoke 3D, Fluid 3D and points are swept along by moving walls.
+- A Model from before can follow its knobs (right click: Place follows its knobs).
+
+**The timeline**
+- Dragging the timeline on a graph with memory (a simulation, light that builds up) shows the picture as it goes, the same picture as playing; a jump to a far moment is many times faster.
+
+**The figure in a Model**
+- Glow as paint: a fifth paint material that gives light in its own colour.
+- The first material or glow brushed on a part builds quietly beside the picture, so the workspace stays usable.
+- The workspace of a heavy model opens much sooner on WebGL2, and node previews no longer hold it up.
+
+**Speed**
+- On a first visit the studio builds again at the Web level once the hand is still, so slow machines get a smooth picture sooner.
+- A limit of the browser or screen is told apart from a slow device, and quality that was turned down comes back after smooth pictures.
+- Comp cards that show the same picture share it on the video card (much less memory).
+
+**Fixes**
+- About forty fixes, among them: Mesh Out saves again, Object Pick sees past Nulls and inside comps, Restart and Play Sound work in a Comp, Pose pins through 0, kept versions of two files with the same name, and builds on WebGPU that were overtaken by a newer one.
+
 ## 30 December 2026
 
 **Games**

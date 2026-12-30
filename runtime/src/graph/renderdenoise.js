@@ -11,9 +11,10 @@
 // Nothing is left to chance: the same passes give the same picture, on both backends.
 
 import { LENS } from './shade.js';
+import { LUMA } from '../core/colour.js';
 
 const hidden = { hidden: true, group: 'Utility' };
-const LUM = 'vec3f(0.2126, 0.7152, 0.0722)';
+const LUM = LUMA;
 const ROUNDS = 5;
 const near = (q) => `clamp(${q}, vec2i(0), vec2i(U.render) - vec2i(1))`;
 

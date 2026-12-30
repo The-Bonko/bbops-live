@@ -82,6 +82,7 @@
 // JSON that a script or an agent uses too. This file adds the mouse, the keys, the selection and the drawing.
 // New editing logic goes there.
 
+import { savedNodes, keepMine, newKey, exportMine, importMine } from './mynodes.js';
 import { migrate, converts, PORT, portable, paramOf, sinkOf, takesIt, seenFor } from '../runtime/src/graph/types.js';
 import { ungrounded } from '../runtime/src/graph/ground.js';
 import * as edit from '../runtime/src/graph/edit.js';
@@ -1265,16 +1266,15 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // and the new node is wired to it. With nothing typed it shows the nodes
   // used last and the favourites, and the shelves as filters.
   const TAKEN = 'bbops-live-studio:suggested', RECENT = 'bbops-live-studio:recent', FAVS = 'bbops-live-studio:favs';
-  const stored = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch { return []; } };
+  // (RECENT holds names of node types; until 30 Dec 2026 the studio kept the addresses of pages under the same key, so
+  // what is no name of a node type is left out.)
+  const stored = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? (k === RECENT ? v.filter((t) => typeof t === 'string' && !/[/.:]/.test(t)) : v) : []; } catch { return []; } };
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: not kept */ } };
   // Does a node take a wire of this type in, or give a wire into an input of this type?
-  // "My nodes": subnets saved from the editor, kept in this browser (not in the
-  // project file: a graph that uses one holds its own copy, so a file never
-  // depends on what is saved here). They are listed in the palette as a shelf.
-  const MINE = 'bbops-live-studio:mynodes', MY = 'my:';
+  // "My nodes" (mynodes.js) are listed in the palette as a shelf.
+  const MY = 'my:';
   const LOCK = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const clone = (v) => JSON.parse(JSON.stringify(v));
-  const savedNodes = () => stored(MINE).filter((e) => e && typeof e.title === 'string' && e.graph);
   const mineEntries = () => savedNodes().map((e) => [MY + e.title, { ...defOf({ type: 'subnet', ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), graph: e.graph, refs: e.refs, params: e.params }, library),
     title: e.title, group: 'My nodes', help: e.help || (e.kind === 'model' ? 'A Model you saved: its knobs and presets. Add it and it is a copy of its own.' : 'A subnet you saved. Add it and it is a copy of its own.'), also: [], saved: e }]);
   // A frame and a note are in the palette too, on a shelf of their own.
@@ -1282,6 +1282,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   const noteEntries = () => [
     [NOTE + 'frame', { title: 'Frame', group: 'Notes', help: 'A coloured box with a title. With nodes selected it goes around them. What lies in it moves along (G)', in: [], out: [], also: ['Box', 'Group', 'Backdrop', 'Network box'] }],
     [NOTE + 'note', { title: 'Note', group: 'Notes', help: 'A piece of paper with text in the graph (N)', in: [], out: [], also: ['Sticky', 'Comment', 'Text'] }]];
+  // (a Model whose place follows its knobs keeps that: graph/modelcm.js; a Transform inside keeps its "motion" with its graph)
+  const followsKnobs = (n) => (n.motion === 'always' ? { motion: 'always' } : {});
   const motion = (n) => Object.fromEntries(['keys', 'after', 'drives', 'mute', 'states', 'was'].filter((q) => n[q]).map((q) => [q, clone(n[q])]));
   function saveMine(id) {
     const n = graph.nodes[id];
@@ -1292,45 +1294,23 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     n.link = { key, title, at };
     // (a Model keeps its kind, so it comes back as a Model, with its workspace and its Bake tab; its picture is made by
     // the library the first time it is shown, and made again when it is saved again: library.js)
-    keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, ...(n.kind ? { kind: n.kind } : null), ...(n.space ? { space: n.space } : null), help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph), key, at }]);
+    keepMine([...savedNodes().filter((e) => e.title !== title), { title, ...(n.kind ? { kind: n.kind } : null), ...(n.space ? { space: n.space } : null), ...followsKnobs(n), help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph), key, at }]);
     draw();
     return title;
   }
-  // My nodes as a file, to take them to another browser or computer. Importing adds them; one with a name that is there
-  // already and is not the same gets a number, so nothing that is saved here is written over.
   // The picture of a saved Model, made by the library (library.js modelPicture) and kept with it.
-  function minePicture(title, src) { const all = savedNodes(), e = all.find((x) => x.title === title); if (!e || e.picture === src) return; e.picture = src; keep(MINE, all); }
-  const MINE_KIND = 'bbops-live-mynodes';
-  const newKey = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  function minePicture(title, src) { const all = savedNodes(), e = all.find((x) => x.title === title); if (!e || e.picture === src) return; e.picture = src; keepMine(all); }
   // The linked blocks of this graph and My nodes made to agree (linked.js): after every change. Whether the graph changed.
   function syncLinked() {
     const entries = savedNodes();
     if (!entries.some((e) => e.key)) return false;
     const r = syncLinks(whole, entries, Date.now());
-    if (r.saved) keep(MINE, entries);
+    if (r.saved) keepMine(entries);
     if (r.graph) draw();
     return r.graph;
   }
   // A linked block as a copy of its own (the right-click menu): the rest of its copies and My nodes stay as they are.
   function detach(id) { const n = graph.nodes[id]; if (!n?.link || locked) return false; delete n.link; changed(false); return true; }
-  const exportMine = () => JSON.stringify({ kind: MINE_KIND, version: 1, nodes: savedNodes() }, null, 1);
-  function importMine(text) {
-    let data; try { data = JSON.parse(text); } catch { throw new Error('this is not a JSON file'); }
-    const list = Array.isArray(data) ? data : data?.kind === MINE_KIND ? data.nodes : null;
-    if (!Array.isArray(list)) throw new Error('there are no My nodes in this file');
-    const have = savedNodes(), out = [...have];
-    let added = 0, same = 0;
-    for (const e of list) {
-      if (!e || typeof e.title !== 'string' || !e.graph?.nodes) continue;
-      const text = JSON.stringify(e);
-      if (have.some((h) => JSON.stringify(h) === text)) { same++; continue; }
-      let title = e.title.trim() || 'Subnet', n = 1;
-      while (out.some((h) => h.title === title)) title = `${e.title.trim() || 'Subnet'} ${++n}`;
-      out.push({ ...clone(e), title }); added++;
-    }
-    if (added) { try { localStorage.setItem(MINE, JSON.stringify(out)); } catch { throw new Error('this browser has no room to keep them'); } }
-    return { added, same };
-  }
   // Everything that can be added on this level, as [type, what it is]: for the palette, and for the library panel.
   const stock = () => [...Object.entries(library).filter(([type]) => addable(type)), ...(locked ? [] : [...mineEntries(), ...noteEntries()])];
   const toggleFav = (type) => { const favs = stored(FAVS); keep(FAVS, favs.includes(type) ? favs.filter((t) => t !== type) : [...favs, type]); };
@@ -1376,7 +1356,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const row = (type, d, on, hint = false, more = null, used = null, yours = false) => { // more: a choice of it, from the catalogue; used: how often it comes here
       const favs = stored(FAVS), fav = favs.includes(type);
       const star = el('span', { className: 'star' + (fav ? ' on' : ''), textContent: fav ? '★' : '☆', title: fav ? 'Take out of the favourites' : 'Keep in the favourites', onclick: (e) => { e.stopPropagation(); toggleFav(type); fill(); search.focus(); } });
-      const gone = d.saved && el('span', { className: 'star', textContent: '✕', title: 'Remove from my nodes', onclick: (e) => { e.stopPropagation(); keep(MINE, savedNodes().filter((x) => x.title !== d.saved.title)); fill(); } });
+      const gone = d.saved && el('span', { className: 'star', textContent: '✕', title: 'Remove from my nodes', onclick: (e) => { e.stopPropagation(); keepMine(savedNodes().filter((x) => x.title !== d.saved.title)); fill(); } });
       const ic = iconOf(type); // a small line drawing in the colour of the shelf (the pictures of thumbs.js are in the library panel)
       return el('button', { type: 'button', className: (on ? 'on ' : '') + tone(d.group), title: (used ? `Here in ${used.graphs} of the ${used.of} ${yours ? 'graphs of your saved projects and My nodes' : 'examples and recipes'} that wire this on. ` : '') + (more?.help || d.help), onclick: () => choose(type, hint, more?.params) },
         ic ? el('b', { className: 'ic', innerHTML: ic }) : el('i'), el('span', { textContent: more?.name || d.title }), used ? el('em', { className: 'used', textContent: Math.round(used.share * 100) + '%' }) : '', more ? el('em', { textContent: d.title }) : gone || star); // the word you look for first: a long title is cut off
@@ -1569,7 +1549,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (!n) return null;
     const taken = new Set(savedNodes().map((e) => e.title)); let title = chain.title;
     for (let i = 2; taken.has(title); i++) title = `${chain.title} ${i}`;
-    keep(MINE, [...savedNodes(), { title, help: `${question}. ${chain.why || ''}`.trim(), params: {}, refs: [], graph: clone(n.graph) }]);
+    keepMine([...savedNodes(), { title, help: `${question}. ${chain.why || ''}`.trim(), params: {}, refs: [], graph: clone(n.graph) }]);
     return title;
   }
   function choose(type, hint = false, params = null, on = null) {
@@ -1587,8 +1567,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const id = edit.addNode(here, type.startsWith(MY) ? 'subnet' : type, menuAt[0] - (wire && !wire.fromOut ? W : 0), menuAt[1] - HEAD - PAD - ROW / 2, params);
     if (type.startsWith(MY)) {
       const e = savedNodes().find((x) => MY + x.title === type);
-      if (e && !e.key) { const all = savedNodes(), f = all.find((x) => x.title === e.title); if (f) { f.key = e.key = newKey(); f.at = e.at = Date.now(); keep(MINE, all); } }
-      if (e) Object.assign(graph.nodes[id], { ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph), ...(e.key ? { link: { key: e.key, title: e.title, at: e.at || 0 } } : null) });
+      if (e && !e.key) { const all = savedNodes(), f = all.find((x) => x.title === e.title); if (f) { f.key = e.key = newKey(); f.at = e.at = Date.now(); keepMine(all); } }
+      if (e) Object.assign(graph.nodes[id], { ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), ...followsKnobs(e), title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph), ...(e.key ? { link: { key: e.key, title: e.title, at: e.at || 0 } } : null) });
     }
     const d = def(id);
     onNew(graph.nodes[id]);
@@ -2094,6 +2074,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       // A Model as a file: the mesh it cooked, 1 cm of the Model a centimetre in the file (index.js meshFile)
       ...(one && n?.type === 'subnet' && n.kind === 'model' && tools.saveMesh ? [
         ...(n.space !== 'cm' && tools.canvasSize ? [{ label: 'Convert to cm', title: 'Made before a Model was in cm: its parts, blends and strokes into cm of its own, as it stands on this canvas now, so it is the same shape and the same file on any canvas (one step of undo)', ...act(() => { const [w, h] = tools.canvasSize(); if (edit.modelInCm(here, id, w, h)) changed(true); }) }] : []),
+        ...(n.space === 'cm' ? [{ label: n.motion === 'always' ? 'Place as fixed numbers' : 'Place follows its knobs', title: n.motion === 'always'
+          ? 'Its place and scale become fixed numbers again, as in a Model made before 30 Dec: a drag builds it again, and what it hits does not know how fast it is dragged or driven (one step of undo)'
+          : 'Its place and scale follow its knobs at every step, as in a new Model: a drag needs no new build, a wire into x, y, z or scale moves it, and points, smoke and fluid it hits know how fast it goes (one step of undo)',
+          ...act(() => { if (edit.modelFollows(here, id, n.motion !== 'always')) changed(true); }) }] : []),
         { label: 'Save as GLB', title: 'Its mesh as a glTF file with its colours, for Blender, a web page or a game engine: in cm as the Model reads them', ...act(() => tools.saveMesh(id, { format: 'glb' })) },
         { label: 'Save as OBJ', title: 'Its mesh as an OBJ file (colours after each corner), for a 3D printer or almost any program: in cm as the Model reads them', ...act(() => tools.saveMesh(id, { format: 'obj' })) }] : []),
       { sep: true },

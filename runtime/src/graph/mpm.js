@@ -147,8 +147,12 @@ ${walls ? `  if (wall < 0.5) {
     // How fast the wall comes this way: from how far it was a small step ago.
     let came: f32 = (last.w - 100.0 - wall) * wide * U.cell;
     let way: f32 = select(clamp(came / dt, -0.9 * h.y / dt, 0.9 * h.y / dt), 0.0, last.w < 1.0 || abs(last.w - 100.0) > 89.0 || abs(wall) > 89.0);
-    v = v + n * max(way - dot(v, n), 0.0);
-  }
+${c.moving('world') ? `    // (a wall that moves by itself says how fast: a Pose, a Transform with keys; elsewhere how far it came)
+    let told: vec3f = clamp(${c.vol('world', 'velocity')}(at).xyz, -0.9 * h / dt, 0.9 * h / dt);
+    v = v + n * max(select(way, dot(told, n), dot(told, told) > 0.0) - dot(v, n), 0.0);
+    v = v + ((told - n * dot(told, n)) - (v - n * dot(v, n))) * select(0.0, 0.5, dot(told, told) > 0.0); // (and along it: water at a hand that sweeps goes with it)
+` : `    v = v + n * max(way - dot(v, n), 0.0);
+`}  }
 ${jelly(c) ? `  if (wall < 1.5) { // jelly holds on to it: a cell and a half from it nothing slides along it
     let e: vec2f = vec2f(0.5, -0.5);
     var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
@@ -380,4 +384,5 @@ ${alongOf(c) ? `    q.${c.slot(alongOf(c))} = hue.w;\n` : ''}` : ''}  }
   // a Scatter may have a point here that never became water.
   if (at.w <= 0.0 && ${g}_mRaw(vec2i(0)).x > 0.0) { q.size = 0.0; }
   return q;`; } },
+  uses: ['water that fills a glass', 'letters that melt and run off', 'a pudding that wobbles'],
 });

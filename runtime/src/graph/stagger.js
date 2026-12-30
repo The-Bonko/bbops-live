@@ -176,6 +176,7 @@ ${seconds
 ${on ? `  q.${c.slot(stepOf(c.choice('name')))} = turnNo;\n` : ''}  q.${c.slot(c.choice('name'))} = v;
   return q;`;
   } },
+  uses: ['a title that comes in letter by letter', 'a menu whose buttons open from the middle'],
 };
 // What only points have.
 for (const k of ['together', 'group', 'groups', 'seed', 'vary', 'name']) if (staggerNode.params[k]) staggerNode.params[k] = { ...staggerNode.params[k], offType: ['cells'] };

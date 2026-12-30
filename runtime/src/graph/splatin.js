@@ -68,4 +68,5 @@ export const splatIn = {
   q.cap = select(vec4f(0.0), vec4f(${c.splatSlot() + 1}.0, f32(i), 1.0, 0.0), there);` : ''}
   return q;`;
   } },
+  uses: ['a scanned object or room drawn sharp from every side', 'one capture that turns into another (a morph)'],
 };

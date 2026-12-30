@@ -7,10 +7,10 @@
 // Points draws them as soft dark blobs through the same camera. What comes out is the shadow alone, with its alpha, to
 // lay under the points with a Blend.
 
+import { paramOf as word } from './paramof.js';
 import { keep, knobs, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 
 // The code of the Point Code (places and sizes of points are in cells of the grid, U.cell CSS pixels each): the sliders are {name v}, so the knobs of the recipe reach them (n1 … n6, in this order).
 const CODE = {

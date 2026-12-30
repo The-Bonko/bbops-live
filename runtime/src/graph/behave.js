@@ -246,5 +246,3 @@ export function removePin(at, pose, pin) {
   return true;
 }
 
-// The knob of a behaviour on the Model, as it is now: its value, or null.
-export const knobValue = (g, model, name) => (name ? +(model?.params?.[name] ?? knobsOf(g).find((k) => k.name === name)?.v) : null);

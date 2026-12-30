@@ -44,6 +44,7 @@ export const SUBNET = {
       cw: { v: 0, hidden: true }, ch: { v: 0, hidden: true }, tw: { v: 0, hidden: true }, th: { v: 0, hidden: true },
     },
     out: { out: (c) => `  return ${compPixelAt(c)}(p);`, mask: (c) => `  return vec4f(${compPixelAt(c)}(p).a);` },
+    uses: ['twelve buttons from one design, each with its own numbers', 'a title or a background that several screens share'],
   },
   // Internal: the picture a comp gives, kept as large as its raster, for the comps that show it (instances.js).
   compout: {

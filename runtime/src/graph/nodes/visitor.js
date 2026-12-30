@@ -91,11 +91,12 @@ export const VISITOR = {
     help: 'One key of the keyboard. "held" is 1 while it is down, "age" is the seconds since it was last pressed (wire it into a Toggle or a Counter). "any" is every key. ' +
       'The canvas must have the focus: in the studio switch on Play (M) and click the canvas.',
     types: { held: 'value', age: 'value' },
-    params: { key: { v: 'space', choice: KEYS } },
+    params: { key: { v: 'space', choice: KEYS, help: 'which key; "any" is every key' } },
     out: {
       held: (c) => `  return vec4f(f32((u32(U.keysHeld) >> ${KEYS.indexOf(c.choice('key'))}u) & 1u));`,
       age: (c) => `  return vec4f(U.time - U.keyAt${KEYS.indexOf(c.choice('key'))});`,
     },
+    uses: ['an arrow key that turns a page', 'a game with the space bar'],
   },
   scroll: {
     moves: true,
@@ -107,6 +108,7 @@ export const VISITOR = {
       wheel: () => '  return vec4f(U.wheel);',
       speed: () => '  return vec4f(U.scrollVel * U.cell / U.view.y);',
     },
+    uses: ['a story that goes on while you scroll', 'a background that moves slower than the page'],
   },
   hotspot: {
     moves: true,
@@ -182,6 +184,7 @@ export const VISITOR = {
         { from: ['hot', 'click'], to: ['out', 'click'] }, { from: ['spring', 'out'], to: ['out', 'on'] },
       ],
     },
+    uses: ['a choice on a screen in a museum', 'a switch between two looks of a product'],
   },
   // Buttons on points: one node feels the pointer on every point of a pattern. Its memory is a grid of
   // 256 x 2 cells. Row 0 holds a cell per button (x: hover as it glides, y: on as 0 or 1, z: on as it
@@ -261,6 +264,7 @@ export const VISITOR = {
       click: (c) => `  let g: vec4f = ${c.grid}Raw(vec2i(0, 1));
   return vec4f(select(${UNREACHED}, U.time - g.w, g.z > 0.5 && g.w > -100000.0));`,
     },
+    uses: ['a menu of thirty items', 'a piano whose keys light up'],
   },
   // The style of the project on its way to one of its modes. The runtime works it out (modes.js).
   stylemode: {
@@ -278,6 +282,7 @@ export const VISITOR = {
     },
     types: { out: 'value' },
     out: { out: (c) => `  return vec4f(${c.u('now')} + 0.0 * (${c.u('amount')} + ${c.u('glide')}));` },
+    uses: ['from day to night with keys, or with a click in a Menu', 'a website that follows the dark setting of the device'],
   },
   // A list of choices with real links under it (menu.js). What is open and chosen is worked out by the runtime at every
   // step; the kernels read it as numbers. The words are elements of the page.
@@ -325,6 +330,7 @@ export const VISITOR = {
     count: (get) => Math.max(1, menuItems(get('items')).length),
     names: () => ['hover', 'open', 'on'],
     out: { ...MENU_OUT, click: (c) => `  return vec4f(select(${UNREACHED}, max(U.time - ${c.u('at')}, 0.0), ${c.u('at')} > -100000.0));` },
+    uses: ['the navigation of a website, with real links', 'a museum screen where every choice is a point that smoke comes from'],
   },
   eventout: {
     event: true,
@@ -337,7 +343,7 @@ export const VISITOR = {
     types: { out: 'value' },
     params: {
       name: { v: 'event', text: true, asset: true, help: 'the name the page hears it by' },
-      mode: { v: 'event', choice: ['event', 'level'] },
+      mode: { v: 'event', choice: ['event', 'level'], help: '"event": an age starts again. "level": a number rises above 0.5' },
     },
     // x: how many times it fired, y: what came in one step ago, z: 1 once it has started
     state: {
@@ -348,6 +354,7 @@ export const VISITOR = {
   return vec4f(s.x + select(0.0, 1.0, ${fires(c, 'e', 's.y')}), e, 1.0, 0.0);`,
     },
     out: { out: (c) => `  return vec4f(${c.grid}Raw(vec2i(0)).x);` },
+    uses: ['a page that opens a panel after an animation', 'a sound the page plays on a hit'],
   },
 
   // The other way round: a number the page gives. input.js keeps what came in, the runtime fills the hidden numbers.
@@ -366,6 +373,7 @@ export const VISITOR = {
       now: { v: 0, hidden: true }, at: { v: -1000000, hidden: true }, letters: { v: 0, hidden: true, outs: ['length'] },
     },
     out: { length: (c) => `  return vec4f(${c.u('letters')});`, out: (c) => `  return vec4f(U.${c.id}_now);`, age: (c) => `  return vec4f(U.time - U.${c.id}_at);` },
+    uses: ['a shop that sets the colour of a product', 'a form that says how far it is filled in'],
   },
 
   // A knob, a fader or a key of a MIDI device as a Value. Like a Page In: input.js keeps what came in with the time of the step it

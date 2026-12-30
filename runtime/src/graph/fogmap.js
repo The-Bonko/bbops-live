@@ -15,7 +15,7 @@
 // far that shape is), against how far behind the shape it is. Lamps after the fourth keep the walk. Nothing is left to
 // chance: the same step gives the same picture.
 
-import { FRAME, smokeBox } from './smokemap.js';
+import { FRAME, smokeBox, octLift } from './smokemap.js';
 
 export const FOG_MAP = 512;
 export const FOG_LAMPS = 4;
@@ -30,7 +30,7 @@ const smokeSpan = (c) => c.fn('fogSmokeSpan', 'vec2f', () => `${smokeBox(c, 'smo
 
 // The ray of the smoke map at p (in its cells): where along it the smoke starts, where half of it lies behind, where it
 // ends, and how much light it takes in all (x, y, z, w; w 0: none). The same rays as those of the world (fogRays).
-function smokeRays(c, lamps) {
+function fogSmokeRays(c, lamps) {
   const list = lamps.slice(0, FOG_LAMPS), rho = c.vol('smoke', 'density');
   return `  let tile: i32 = i32(floor(p.x / ${FOG_SMOKE}.0));
   var la: vec4f = vec4f(0.0);
@@ -42,9 +42,7 @@ ${smokeBox(c, 'world')}${FRAME}  let u: vec2f = (vec2f(p.x - f32(tile) * ${FOG_S
   var d: vec3f = w;
   if (sun) { o = eye + (a * u.x + b * u.y) * fit.x; }
   else {
-    var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-    if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-    l = normalize(l);
+${octLift('    ')}    l = normalize(l);
     d = a * l.x + b * l.y + w * l.z;
   }
   let span: vec2f = ${smokeSpan(c)}(p, o, d);
@@ -86,9 +84,7 @@ ${smokeBox(c, 'world')}${FRAME}  let u: vec2f = (vec2f(p.x - f32(tile) * ${FOG_M
   var far: f32 = 2.0 * (U.grid.x + U.grid.y);
   if (sun) { o = eye + (a * u.x + b * u.y) * fit.x; t = 0.0; far = 2.0 * big; }
   else {
-    var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-    if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-    l = normalize(l);
+${octLift('    ')}    l = normalize(l);
     d = a * l.x + b * l.y + w * l.z;
   }
   // (the walk of airShadow, as long as the light goes: where it first goes into a shape)
@@ -104,9 +100,7 @@ ${smokeBox(c, 'world')}${FRAME}  let u: vec2f = (vec2f(p.x - f32(tile) * ${FOG_M
 
 // (the way of a cell of the map of a lamp with a place)
 const wayOf = (c) => c.fn('fogMapWay', 'vec3f', () => `  let u: vec2f = (cell + 0.5) / ${FOG_MAP}.0 * 2.0 - 1.0;
-  var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
-  if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
-  l = normalize(l);
+${octLift('  ')}  l = normalize(l);
   return a * l.x + b * l.y + w * l.z;`, ', cell: vec2f, a: vec3f, b: vec3f, w: vec3f');
 
 // Kernel text for fog.js: how much of lamp la, lc (number k) reaches place at of the air, between 0 and 1.
@@ -206,7 +200,7 @@ export const fogMapNode = (lampsOf) => ({
   hold: {
     prec: 'f32',
     scale: () => 1,
-    steps: (c0) => [...(c0.wired('smoke') ? [{ to: 's', size: [FOG_SMOKE * FOG_LAMPS, FOG_SMOKE], body: (c) => { c.lib('lights'); return smokeRays(c, lampsOf(c, '0.3')); } }] : []),
+    steps: (c0) => [...(c0.wired('smoke') ? [{ to: 's', size: [FOG_SMOKE * FOG_LAMPS, FOG_SMOKE], body: (c) => { c.lib('lights'); return fogSmokeRays(c, lampsOf(c, '0.3')); } }] : []),
       { to: 'h', size: [FOG_MAP * FOG_LAMPS, FOG_MAP], body: (c) => { c.lib('lights'); return fogRays(c, lampsOf(c, '0.3')); } },
       ...Array.from({ length: FLOODS + 1 }, (_, i) => ({ to: (FLOODS - i) % 2 === 0 ? '' : 'b', size: [FOG_MAP * FOG_LAMPS, FOG_MAP], body: (c) => { c.lib('lights'); return flood(c, i, lampsOf(c, '0.3')); } }))],
   },

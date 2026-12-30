@@ -121,6 +121,7 @@ const handTracker = tracker('hand', {
     points, pos: spot(HAND_NUMBERS, 'x'), tip: spot(HAND_NUMBERS, 'tipx'), down: num(HAND_NUMBERS, 'down'), click: since(HAND_NUMBERS, 'click'), release: since(HAND_NUMBERS, 'release'),
     open: num(HAND_NUMBERS, 'open'), fingers: num(HAND_NUMBERS, 'fingers'), seen: num(HAND_NUMBERS, 'seen'),
   },
+  uses: ['a light you hold between your fingers', 'a screen that nobody has to touch'],
 });
 
 const faceTracker = tracker('face', {
@@ -138,6 +139,7 @@ const faceTracker = tracker('face', {
   out: {
     points, pos: spot(FACE_NUMBERS, 'x'), ...Object.fromEntries(['mouth', 'smile', 'blink', 'brows', 'turn', 'tilt', 'roll', 'expression', 'size', 'seen'].map((k) => [k, num(FACE_NUMBERS, k)])),
   },
+  uses: ['a mask that follows a face', 'a title that opens when someone smiles'],
 });
 
 // The mask: mixed between its cells, over the whole canvas.
@@ -164,6 +166,7 @@ const bodyTracker = tracker('body', {
     points, mask: maskOut, pos: spot(BODY_NUMBERS, 'x'), head: spot(BODY_NUMBERS, 'headx'), left: spot(BODY_NUMBERS, 'leftx'), right: spot(BODY_NUMBERS, 'rightx'),
     ...Object.fromEntries(['arms', 'lean', 'size', 'seen'].map((k) => [k, num(BODY_NUMBERS, k)])),
   },
+  uses: ['a visitor cut out in front of the type, without a green screen', 'a skeleton of light that follows a dancer'],
 });
 
 export const TRACKER_NODES = { handtracker: handTracker, facetracker: faceTracker, bodytracker: bodyTracker };

@@ -46,7 +46,9 @@ export function modelNode() {
   graph.nodes.in.knobs = PLACE_KNOBS.map((k) => ({ ...k }));
   graph.nodes.part.params = { ...graph.nodes.part.params, x: 71, y: 44 };
   graph.nodes.join.params = { ...graph.nodes.join.params, blendb: 2.5 };
-  return { type: 'subnet', kind: 'model', title: 'Model', space: 'cm', graph };
+  // motion: its place follows its knobs at every step, so a wall it is says how fast it goes while it is dragged or a wire
+  // drives it (modelcm.js, voltransform.js); a Model of a graph from before has its place as fixed numbers.
+  return { type: 'subnet', kind: 'model', title: 'Model', space: 'cm', motion: 'always', graph };
 }
 
 // A Model by itself, for its mesh as a file (step 4, part F: "Save as GLB" in the studio, export of tools/agent.mjs):
@@ -110,14 +112,16 @@ export const movable = (g, defOf) => { const t = modelSteps(g, defOf).filter((s)
 // Move a step of the trunk to another place in it (1 is right after the first). The trunk is wired again in the new order;
 // what the last step fed (the output, the Volume to Mesh) the new last one feeds. Gives whether anything changed.
 export function moveStep(g, defOf, id, to) {
-  const trunk = modelSteps(g, defOf).filter((s) => s.role === 'trunk').map((s) => s.id), from = trunk.indexOf(id);
+  const steps = modelSteps(g, defOf), trunk = steps.filter((s) => s.role === 'trunk').map((s) => s.id), from = trunk.indexOf(id);
   to = Math.max(1, Math.min(trunk.length - 1, Math.round(to)));
   if (from < 1 || from === to) return false;
   const order = [...trunk]; order.splice(from, 1); order.splice(to, 0, id);
   const outOf = (x) => { const o = defOf(g.nodes[x])?.out; return (Array.isArray(o) ? o[0] : Object.keys(o || {})[0]) || 'out'; }; // (the library of the studio lists them, that of the runtime has them as an object)
   const last = trunk[trunk.length - 1], inTrunk = new Set(trunk);
-  // what the old top fed outside the trunk
-  const fed = g.wires.filter((w) => w.from[0] === last && !inTrunk.has(w.to[0]));
+  // what the old top fed after the steps (the output, the Volume to Mesh); a part that reads that step itself goes on
+  // reading it (were it moved to the new top, which may be built from that part, it would be a loop)
+  const parts = new Set(steps.filter((s) => s.role === 'part' || s.role === 'base').map((s) => s.id));
+  const fed = g.wires.filter((w) => w.from[0] === last && !inTrunk.has(w.to[0]) && !parts.has(w.to[0]));
   g.wires = g.wires.filter((w) => !fed.includes(w) && !order.slice(1).some((x) => w.to[0] === x && w.to[1] === mainIn(defOf(g.nodes[x]))));
   order.slice(1).forEach((x, i) => g.wires.push({ from: [order[i], outOf(order[i])], to: [x, mainIn(defOf(g.nodes[x]))] }));
   const top = order[order.length - 1];

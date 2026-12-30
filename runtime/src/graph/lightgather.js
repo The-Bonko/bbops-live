@@ -14,8 +14,9 @@
 
 import { boxOf } from './box.js';
 import { BOX, atlasOf, cellPlace, inBox } from './volume.js';
+import { LUMA } from '../core/colour.js';
 
-const LUM = 'vec3f(0.299, 0.587, 0.114)';
+const LUM = LUMA;
 // One cell: all points, one after another. part: what is kept of it.
 const gather = (c, a, part) => `${cellPlace(c, a)}  if (layer >= ${a.n}) { return vec4f(0.0); }
   let r: f32 = max(${c.u('reach')} * 0.01 * U.grid.y, 0.0001);
