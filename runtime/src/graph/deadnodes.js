@@ -49,6 +49,9 @@ export function deadNodes(graph, compileGraph, library = {}, { ms = 4000 } = {})
       if (!p.choice) continue;
       // (where every new node of this type starts, as the studio and add write it: nobody chose it, so it is no mistake to tell of)
       if (d.fresh && k in d.fresh && JSON.stringify(v) === JSON.stringify(d.fresh[k])) continue;
+      // (a number read by the name its writer gave it: that name can be the very place the start reads, as the "t" of a
+      // Stagger is "a", so it builds the same; but it says which number it means, and stays right when the writer changes)
+      if (v === 'name' && p.choice.includes('name')) continue;
       const g = copy(graph); delete g.nodes[id].params[k];
       if (same(g)) dead.push({ node: id, kind: 'slider', param: k });
     }

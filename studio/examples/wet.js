@@ -157,6 +157,8 @@ export const EXAMPLES = {
     wall: { at: 1.2 },
     // A block of points falls as water (Fluid 3D) over a ball, into a shallow dish in the floor (two Shape 3Ds, shown by
     // a Volume Surface). The dish is what holds the water: without it, it runs to the walls of the box of the Fluid 3D.
+    // The floor is in the world of the Fluid 3D too: water that spills lies on it, not on the floor of the box below it,
+    // where its skin and the top of the floor were one surface and showed as grey stripes (31 Dec 2026).
     // The Shade sends its rays to the lamp through a Points to Density of the water, wired into "smoke": "smoke" is how
     // dark the shadow of the water is, and "caustics" how much the water bends the light, which gives the bright lines on
     // the floor and on the ball. Set "caustics" to 0 for the shadow alone.
@@ -181,7 +183,7 @@ export const EXAMPLES = {
         n5: { type: 'shade', x: 820, y: 240, params: { ambient: 0.22, environment: [0.9, 0.92, 1], reflections: 0.04, index: 1.33, smokeDensity: 2, caustics: 4, tone: 'film' } },
         n6: { type: 'output', x: 1080, y: 240 },
       },
-      wires: [w('n1', 'out', 'n2', 'source'), w('gr', 'out', 'fl', 'a'), w('dish', 'out', 'fl', 'b'), w('s1', 'out', 'wo', 'a'), w('dish', 'out', 'wo', 'b'), w('wo', 'out', 'n2', 'world'), w('n2', 'out', 'n3', 'points'), w('s1', 'out', 'n4', 'volume'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'n4', 'camera'),
+      wires: [w('n1', 'out', 'n2', 'source'), w('gr', 'out', 'fl', 'a'), w('dish', 'out', 'fl', 'b'), w('s1', 'out', 'wo', 'a'), w('fl', 'out', 'wo', 'b'), w('wo', 'out', 'n2', 'world'), w('n2', 'out', 'n3', 'points'), w('s1', 'out', 'n4', 'volume'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'n4', 'camera'),
         w('n3', 'surface', 'n5', 'surface'), w('n4', 'surface', 'n5', 'surface2'), w('l1', 'light', 'n5', 'light'), w('s1', 'out', 'un', 'a'), w('fl', 'out', 'un', 'b'), w('un', 'out', 'n5', 'world'), w('fl', 'out', 'gs', 'volume'), w('c1', 'out', 'gs', 'camera'), w('gs', 'surface', 'n5', 'surface3'),
         w('n2', 'out', 'den', 'points'), w('den', 'out', 'n5', 'smoke'), w('n5', 'out', 'n6', 'source')],
     },

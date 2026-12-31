@@ -99,7 +99,9 @@ export function createSimCache({ backend, grids, budget = 512 * 2 ** 20, every =
     passed(from, to, cpu) {
       if (can && !big && !kept.size && to > 0) big = backend.sizeOf(grids) > budget;
       if (big) {
-        if (to <= 0 || busy || Math.floor(from / diskGap) === Math.floor(to / diskGap)) return false;
+        // (a copy of this step is on disk already: the same, since a change empties the cache; writing it again in its folder
+        // and then dropping the old one would take the new files away)
+        if (to <= 0 || busy || onDisk.has(to) || Math.floor(from / diskGap) === Math.floor(to / diskGap)) return false;
         busy = true;
         spill(to, backend.readOut(grids), cpu, gen);
         return true;

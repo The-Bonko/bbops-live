@@ -48,7 +48,7 @@ import { resolveLines } from './lineslight.js';
 import { resolveMotion } from './motion.js';
 import { resolvePaint } from './paint.js';
 import { resolveGrains } from './grains.js';
-import { coarserSkins, fewerBefore, fewerPoints, hasFewer, hasFewerBefore, hasFineSkins, resolveWeb } from './weblimits.js';
+import { coarserSkins, fewerBefore, fewerPoints, hasFewer, hasFewerBefore, hasFineSkins, hasManySteps, oneStepFluids, resolveWeb } from './weblimits.js';
 import { resolveLive } from './live.js';
 import { resolveWorldCache } from './worldcache.js';
 import { resolveCombines, resolveDetailSkip, resolveExtrudes, resolveHeights } from './volume.js';
@@ -100,7 +100,7 @@ function unmuted(g) {
   return { ...g, nodes, wires: (g.wires || []).filter((w) => !w.mute) };
 }
 
-export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, points, floor, viewLive, listen, watchClicks, clear, size, cuts }) {
+export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, solve, points, floor, viewLive, listen, watchClicks, clear, size, cuts }) {
   // An older graph: read it as today's, and leave the graph itself as it was given.
   if (graph && outdated(graph, LIBRARY)) { graph = structuredClone(graph); migrate(graph, LIBRARY); }
   // A muted wire (the Motion view) is left out, so the slider it went into has its own number again.
@@ -114,6 +114,9 @@ export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, po
   // Coarser skins of the Fluid Surfaces, where the governor asks it (weblimits.js); fine: whether there are any to make so.
   const fineSkins = hasFineSkins(graph);
   if (skins) graph = coarserSkins(graph);
+  // A Fluid 3D in one substep with pressure "solve", where the governor asks it (weblimits.js oneStepFluids).
+  const manySteps = hasManySteps(graph);
+  if (solve) graph = oneStepFluids(graph);
   if (graph && hasSubnets(graph, LIBRARY)) graph = flatten(graph, LIBRARY);
   graph = resolveCompEvents(graph); // (the event outputs of a Comp node: project.js)
   graph = resolveBakes(graph, level); // (a Volume to Mesh with "output" live, baked or auto, and a Model baked: modelbake.js)
@@ -238,5 +241,5 @@ export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, po
     }
     types = inferTypes(graph, LIBRARY);
   }
-  return { graph, given, types, pastLive, fewer, fineSkins };
+  return { graph, given, types, pastLive, fewer, fineSkins, manySteps };
 }

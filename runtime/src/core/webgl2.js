@@ -478,6 +478,7 @@ void main() {
       grids[name].tex.forEach((t) => gl.deleteTexture(t)); grids[name].fbo.forEach((x) => gl.deleteFramebuffer(x));
       const tex = Array.from({ length: copiesOf(prog.grids[name]) }, () => (single(name) ? r32 : halved(name) ? f16 : f32)(w, h));
       grids[name] = { tex, fbo: tex.map((t) => fbo(t)), cur: 0, w, h };
+      api.refitted?.(name); // (a grid made anew is empty: what kept it, core/still.js, has to work it out again)
     }
   }
   const small = (w, h) => tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);

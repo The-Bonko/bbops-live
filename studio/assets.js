@@ -41,7 +41,8 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name, w
       return r.ok;
     } catch { return false; }
   }
-  async function read(v) { return isLocal(v) ? readFile(v) : (await fetch(address(v))).blob(); }
+  // (a page that says 404 is no file: it is said missing, not packed as the picture)
+  async function read(v) { if (isLocal(v)) return readFile(v); const r = await fetch(address(v)); if (!r.ok) throw new Error(`${nameOf(v)}: ${r.status}`); return r.blob(); }
   async function look() { const found = assetsIn(get()); return Promise.all(found.map(async (v) => ({ v, name: nameOf(v), where: where(v), ok: await there(v) }))); }
 
   // A file chosen for one that is missing: a film or a sound into this browser, a picture or a font into the project.

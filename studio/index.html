@@ -44,6 +44,7 @@
         <button type="button" id="b-pick" title="The colour under the mouse, of the picture now and of the one you hold, as the screen has it (E)">Colour under the mouse <kbd>E</kbd></button>
         <button type="button" id="b-wall" title="The work live in 16:9, 1:1 and 9:16 side by side, and in every Output with a format of its own. A click on one takes that format (S; Esc closes it)">All formats side by side <kbd>S</kbd></button>
         <button type="button" id="b-floor" title="A floor grid, the edges of the canvas and the axes in its middle, while a Camera is displayed (G). Flat pictures stand there as a card. It is never in a render">Floor grid <kbd>G</kbd></button>
+        <button type="button" id="b-lighter" title="While you turn the view or drag a slider and a picture is slow (under 20 a second), the picture is made with fewer pixels and the bounced light waits; on release the full picture comes back and the light settles as always. Never in a render">Lighter while moving</button>
       </div></div>
     <div class="tabs" role="group" aria-label="What is open">
       <button type="button" id="b-project" title="Quality, the page and its roles, saving">Project <span class="dirty" id="dirty2" hidden>●</span></button>
@@ -132,6 +133,7 @@
   <div class="work behind" id="work">
     <section class="stage" id="stage">
       <div class="frame" id="frame"><iframe id="page" title="Your page" allow="microphone; camera; midi; autoplay"></iframe></div>
+      <script src="studioposter.js"></script>
       <div class="note" id="note"></div>
       <div class="drop" id="drop" hidden><p>Drop the preset file here</p></div>
     </section>

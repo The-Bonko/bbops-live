@@ -50,7 +50,9 @@ export function withChoices(graph, nodes, fail) {
     if (many > MOST) throw fail(`${def.title}: the keys on its choices make ${many} versions of it, and ${MOST} is the most`, id);
     first.versions = [];
     for (let i = 0; i < many; i++) {
-      const params = { ...first.params }, at = id + 'K' + i;
+      const params = { ...first.params };
+      let at = id + 'K' + i;
+      while (src[at] || out.nodes[at]) at += '_'; // (a node of that name is there: the version gets another)
       let rest = i;
       for (const k of ks) { params[k] = words[k][rest % words[k].length]; rest = Math.floor(rest / words[k].length); }
       const { words: _w, versions: _v, ...bare } = first;

@@ -165,11 +165,13 @@ const kept = new Map(), KEPT_FOR = 4000;
 
 // ------------------------------------------------------------- for one graph
 // list: "trackers" of the graph (compile.js). The rest as for createDepths (depths.js).
-export function createTrackers(list, { opt, backend, feed, changed, offline, own, playing, phone = false, overlap = true }) {
+// work: the work the page shows (mount option work): what is kept of a node is that of the same node in the same work.
+export function createTrackers(list, { opt, backend, feed, changed, offline, own, playing, phone = false, overlap = true, work = '' }) {
+  const keyOf = (id) => work + '\n' + id;
   const me = {}; // who uses an engine and what is kept of a node
-  let dead = false, version = 0, pictures = 0, byHand = 0, made = null, waits = 0, at = 0;
+  let dead = false, version = 0, pictures = 0, byHand = 0, made = null, waits = 0, at = 0, turn = 0; // (turn: counts up at a restart; a look from before it is not heard)
   const items = list.map((l) => {
-    const old = kept.get(l.id), same = old && old.tracks === l.tracks && old.state.length === l.many;
+    const old = kept.get(keyOf(l.id)), same = old && old.tracks === l.tracks && old.state.length === l.many;
     if (old) clearTimeout(old.closing);
     return { ...l, state: 'loading', message: '', missing: 0, busy: false, sig: '', last: 0, runs: 0, ms: 0, perSecond: 0, size: null, fresh: true, en: null,
       now: same && !offline ? old.state : nothing(l.many), before: null, step: NaN, told: -1, news: 0, table: new Float32Array(TRACK_GRID[0] * TRACK_GRID[1] * 4),
@@ -240,7 +242,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
   return {
     touch() { version++; },
     film() { pictures++; },
-    again() { for (const x of items) { x.fresh = true; x.sig = ''; x.step = NaN; x.now = nothing(x.many); x.speed = null; show(x, x.now); if (x.matte) { x.matte.fill(0); x.matteNews++; } } }, // back at the start
+    again() { turn++; for (const x of items) { x.fresh = true; x.sig = ''; x.step = NaN; x.now = nothing(x.many); x.speed = null; show(x, x.now); if (x.matte) { x.matte.fill(0); x.matteNews++; } } }, // back at the start
     // Right before a frame: what is new goes to the video card.
     update() {
       const now = phone ? performance.now() : 0;
@@ -272,8 +274,9 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
         // A picture that stands still is looked at by itself, and nothing glides.
         const runs = x.moves && playing();
         let read = false;
+        const mine = turn;
         look(x, runs, () => { read = true; x.reading = false; if (!dead) changed(); }).then((found) => {
-          if (!found || byHand) return; // (a step made by hand goes its own way)
+          if (!found || byHand || mine !== turn) return; // (a step made by hand goes its own way)
           const was = x.now;
           x.now = follow(runs ? x.now : nothing(x.many), found, ways(x, Math.min(since, 1), at * DT));
           x.fresh = true; show(x, x.now);
@@ -312,8 +315,8 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
       dead = true; stop(); clearTimeout(waits);
       for (const x of items) {
         x.en?.leave(me);
-        const k = { tracks: x.tracks, state: x.now }; kept.set(x.id, k);
-        k.closing = setTimeout(() => { if (kept.get(x.id) === k) kept.delete(x.id); }, KEPT_FOR);
+        const k = { tracks: x.tracks, state: x.now }; kept.set(keyOf(x.id), k);
+        k.closing = setTimeout(() => { if (kept.get(keyOf(x.id)) === k) kept.delete(keyOf(x.id)); }, KEPT_FOR);
       }
     },
   };

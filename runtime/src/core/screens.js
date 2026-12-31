@@ -56,7 +56,8 @@ export function createScreens(info, { put, base: first, keyed = () => null }) {
     const tab = given(e.tablet) ? e.tablet : b, tall = given(e.tall) ? e.tall : tab;
     return k <= 0.5 ? mix(b, tab, k * 2) : mix(tab, tall, k * 2 - 1);
   };
-  const write = (key, e, k) => { const b = keyed(key) ?? e.base, v = at(b, e, k); if (!same(e.shown, v)) { e.shown = v; put(key, v); } };
+  // (keys go first, as above: a slider with keys is what its keys say, on every screen; its tall value waits until the keys go)
+  const write = (key, e, k) => { if (keyed(key) != null) { e.shown = undefined; return; } const b = e.base, v = at(b, e, k); if (!same(e.shown, v)) { e.shown = v; put(key, v); } };
   const own = (c) => (key, v) => {
     const e = all.get(key);
     if (!given(v)) { if (!e) return; delete e[c]; e.shown = undefined; if (!given(e.tall) && !given(e.tablet)) { all.delete(key); put(key, e.base); } return; }

@@ -146,8 +146,10 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
       if (memo) {
         for (const [to, x] of wired) if (to.startsWith(id + '.')) first(x.from[0], new Set(), fill);
         let m = memory.get(id);
-        if (!m || step < m.step) memory.set(id, m = { step: step - 1, s: null });
-        for (let s = Math.max(m.step + 1, step - LINE + 1); s <= step; s++) m.s = memo.step(valueContext(id, s * DT), m.s);
+        if (!m || step < m.step) memory.set(id, m = { step: step - 1, s: null, first: step, past: [] });
+        // (past: its state at every step of the last LINE, so a node behind it that catches up on missed steps reads it as
+        // it was at each of them, and a frame of two steps gives what two frames of one give)
+        for (let s = Math.max(m.step + 1, step - LINE + 1); s <= step; s++) { m.s = memo.step(valueContext(id, s * DT), m.s); m.past[cell(s)] = m.s; }
         m.step = step;
         return;
       }
@@ -164,7 +166,11 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
   const colour = (id, k, time) => { const w = wired.get(id + '.' + PORT + k); return w ? value(w.from, time).slice(0, 3) : keyed(id, k, time) ?? plain(id, k); };
   function value([id, out], time) {
     const n = nodes[id], memo = MEMORY[n.type];
-    if (memo) { if (!known.has(id)) return [0, 0, 0, 0]; const s = memory.get(id)?.s ?? memo.step(valueContext(id, time), null), v = memo.out(s, out); return [v, v, v, v]; }
+    if (memo) {
+      if (!known.has(id)) return [0, 0, 0, 0];
+      const m = memory.get(id), at = Math.round(time / DT), then = m && at < m.step && at >= m.first && at > m.step - LINE ? m.past[cell(at)] : undefined;
+      const s = then ?? m?.s ?? memo.step(valueContext(id, time), null), v = memo.out(s, out); return [v, v, v, v];
+    }
     return VALUES[n.type](valueContext(id, time), out);
   }
   function valueContext(id, time) {
@@ -266,8 +272,10 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     const f = files.get(id), t = held.get(id);
     f.src = src = src.trim(); f.then = then; f.asked = Date.now();
     if (!src) { t.set(t.typed); f.busy = null; problems.delete(id); then(); return null; }
-    const mine = f.busy = readRows(src, f.part).then((text) => { if (f.src !== src) return; t.set(text, true); problems.delete(id); then(); })
-      .catch((e) => { if (f.src !== src) return; const m = `the rows at "${src.slice(0, 80)}" could not be read: ${e.message}`; if (problems.get(id) !== m) console.warn(`bbops live: ${m}`); problems.set(id, m); then(); })
+    // (turn: only the answer to the last ask counts, also when an older one for the same address comes after it)
+    const turn = f.turn = (f.turn || 0) + 1;
+    const mine = f.busy = readRows(src, f.part).then((text) => { if (f.turn !== turn) return; t.set(text, true); problems.delete(id); then(); })
+      .catch((e) => { if (f.turn !== turn) return; const m = `the rows at "${src.slice(0, 80)}" could not be read: ${e.message}`; if (problems.get(id) !== m) console.warn(`bbops live: ${m}`); problems.set(id, m); then(); })
       .finally(() => { if (f.busy === mine) f.busy = null; });
     return mine;
   }
@@ -361,9 +369,10 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
       const f = files.get(id);
       if (held.has(id)) return far(id, src, then);
       f.src = src; f.read = null; f.version++; problems.delete(id);
+      const turn = f.turn = (f.turn || 0) + 1; // (only the answer to the last ask counts)
       f.busy = !src ? null : READ[nodes[id].type][1](src).then((r) => {
-        if (f.src === src) { f.read = r; f.version++; then(); }
-      }).catch((e) => { if (f.src !== src) return; problems.set(id, `the ${READ[nodes[id].type][0]} file "${src.slice(0, 80)}" could not be read: ${e.message}`); console.warn(`bbops live: could not read the ${READ[nodes[id].type][0]} file "${src.slice(0, 80)}" (${e.message})`); });
+        if (f.turn === turn) { f.read = r; f.version++; then(); }
+      }).catch((e) => { if (f.turn !== turn) return; problems.set(id, `the ${READ[nodes[id].type][0]} file "${src.slice(0, 80)}" could not be read: ${e.message}`); console.warn(`bbops live: could not read the ${READ[nodes[id].type][0]} file "${src.slice(0, 80)}" (${e.message})`); });
       return f.busy;
     },
     // A number a Text says, as it is in the picture that was made last; null when it is none of these.

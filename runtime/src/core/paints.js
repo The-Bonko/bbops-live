@@ -19,7 +19,9 @@ function playing(m) {
 }
 export function createPaints(list, { backend, changed }) {
   const items = list.map((m) => ({ param: 'paint', ...m, sentAt: '' }));
+  let resting = false; // (rest: every Pose is sent without places, so it bends nothing; its own text is kept)
   return {
+    rest(on) { if (resting === on) return false; resting = on; for (const m of items) if (m.param === 'pose') m.sentAt = ''; return true; },
     has: (k) => items.some((m) => k === m.id + '_' + m.param || (m.more && Object.keys(m.more).some((n) => k === m.id + '_' + n))),
     load(k, v) {
       const m = items.find((x) => k === x.id + '_' + x.param), o = !m && items.find((x) => x.more && Object.keys(x.more).some((n) => k === x.id + '_' + n));
@@ -32,6 +34,11 @@ export function createPaints(list, { backend, changed }) {
     // before: its recordings where they were then, and what is wired into its pins as it went since the frame before.
     send(time = 0, said = null, h = 0) {
       for (const m of items) {
+        if (resting && m.param === 'pose') {
+          const at = `rest ${backend.allocW} ${backend.allocH}`;
+          if (backend.allocW && m.sentAt !== at) { backend.writeRowsAt(m.grid, 0, m.rows || BAKE.pose[1], bakePose('', m.rows === 6 ? '' : null, h).data); m.sentAt = at; m.going = false; }
+          continue;
+        }
         const played = m.param === 'pose' && playing(m);
         const moved = played && movedBy((k) => (m.says?.includes(k) ? said?.(m.id, k) : null) ?? m.more[k]);
         const fast = m.param === 'pose' && m.rows === 6;
@@ -55,8 +62,9 @@ export function createPaints(list, { backend, changed }) {
       }
     },
     // (whether something plays: then the page draws every frame)
-    plays: () => items.some((m) => m.param === 'pose' && playing(m) && (playing(m).tracks.length || playing(m).wired)),
+    plays: () => !resting && items.some((m) => m.param === 'pose' && playing(m) && (playing(m).tracks.length || playing(m).wired)),
     text: (id, param = 'paint') => items.find((m) => m.param === param && (m.id === id || m.id.endsWith('_' + id)))?.text,
+    resting: () => resting,
     forget() { for (const m of items) m.sentAt = ''; },
   };
 }

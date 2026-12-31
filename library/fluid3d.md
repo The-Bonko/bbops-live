@@ -33,6 +33,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - calm = 5 (0 to 50): how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time
 - stiff = 1 (0.1 to 1): how hard it is to squeeze the water: lower makes it springy, like jelly
 - resolution = "48" (one of 24 | 32 | 48 | 64 | 96 | 128): how many cells the box has each way: more shows finer splashes, and needs more points and more substeps
+- pressure = "squeeze" (one of squeeze | solve) [only when body is liquid]: how the water pushes back. "squeeze" remembers how much every point was pushed together, as a push that travels from cell to cell, and needs about four "substeps" to hold. "solve" works out the push in all cells together, so that no water piles up: it holds with one substep, so set "substeps" to 1 and it costs about a quarter. It comes to rest as still as "squeeze", sloshes a little longer, does not take "stiff" and pulls drops together less ("cohesion")
 - points = "65536" (one of 65536 | 262144 | 1048576): the most points it holds: what comes in past that is left out. More points show finer drops and thinner sheets, and cost as much more; give them more cells too ("resolution"), about one for every four points of water
 - width = 100 (5 to 400) [takes no wire]: how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
 - height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height

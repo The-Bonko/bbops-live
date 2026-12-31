@@ -1,5 +1,32 @@
 # Changelog
 
+## 31 December 2026
+
+**Opening the studio**
+- The studio shows the picture of what it opens (an example by its address, or the first visit) before its code has loaded, and an example by its address draws live 0.5 to 1.1 s sooner on a slow computer.
+
+**Turning and changing by hand**
+- Lighter while moving (on, and a choice in the View menu): while a hand changes a number or turns a slow 3D scene, the bounced light waits and the picture is made at half size inside; the full picture comes on release. Turning a heavy scene on a small video card went from seconds a picture to about half a second.
+- The view camera turns like Blender's turntable, with Invert orbit in the camera bar (kept per browser).
+- Dragging the timeline on a graph with memory takes steps as long as the last picture took, so it keeps up on slow machines.
+
+**Light**
+- A Shade's bounced light is worked out every 4th step while the light changes (new Shades and Studio Look) and every step at rest, so it settles on the same picture: Coral grows about 1.5x faster.
+- Glow on rays: what a mirror or glass ray meets is lit by glowing shapes. The glass ball of the Cornell Box now shows the lit room.
+
+**Water**
+- Fluid 3D has a pressure choice 'solve': the cells work out the push together, so water holds with one substep and a bowl of water comes to rest. On a slow computer the studio turns to it before it takes points away.
+
+**The figure in a Model**
+- Every tool of a mode is in sight in named groups; the figure stands straight outside Move; no flashes while painting; clay strokes are cheaper; the workspace, the work light and a held pose stay as they were when the studio rebuilds on its own.
+
+**Speed**
+- The studio remembers what it turned down for a slow device across builds, judges sooner (three slow pictures in a row), and starts a 3D scene with light gently on a slow computer.
+- Node previews are only drawn when the picture changed (a paused workspace no longer keeps a weak card busy).
+
+**Fixes**
+- Many fixes from two bug hunts over the whole code, among them: Save never writes an example over the open file, a new sound file on an Audio In is heard, keys on a slider win over Screens values, Table columns reach the video card as numbers, a dropped file lands in the work it was dropped on, and a picture drawn while another was being built no longer stays on the canvas.
+
 ## 30 December 2026, evening
 
 **New examples**

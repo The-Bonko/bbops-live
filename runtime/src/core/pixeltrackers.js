@@ -25,14 +25,16 @@ const kept = new Map(), KEPT_FOR = 4000;
 const same = (a, b) => a && b && a.x === b.x && a.y === b.y && a.at === b.at;
 
 // list: "pixels" of the graph (compile.js). The rest as for createDepths (depths.js).
-export function createPixelTrackers(list, { opt, backend, feed, changed, offline, playing, ready, span }) {
+// work: the work the page shows (mount option work): what is kept of a node is that of the same node in the same work.
+export function createPixelTrackers(list, { opt, backend, feed, changed, offline, playing, ready, span, work = '' }) {
+  const keyOf = (id) => work + '\n' + id;
   let dead = false, version = 0, pictures = 0, byHand = 0, made = null;
   const view = () => `${pane.w}x${pane.h}`, shape = () => pane.w / pane.h;
   const num = (x, k) => opt[`${x.id}_${k}`];
   const signed = (x) => x.sig(opt, shape().toFixed(2));
   const fresh = (x) => (x.tracks === 'point' ? noPoints(x.many) : noBlobs(x.many));
   const items = list.map((l) => {
-    const old = kept.get(l.id), x = { ...l, state: 'on', message: '', busy: false, seenAt: '', last: 0, ms: 0, perSecond: 0, size: null, step: NaN, told: -1, news: 0, cut: 0, track: null, loading: null, job: null, take: null,
+    const old = kept.get(keyOf(l.id)), x = { ...l, state: 'on', message: '', busy: false, seenAt: '', last: 0, ms: 0, perSecond: 0, size: null, step: NaN, told: -1, news: 0, cut: 0, track: null, loading: null, job: null, take: null,
       table: new Float32Array(PIX_W * PIX_ROWS * 4), out: null };
     if (old) clearTimeout(old.closing);
     x.s = fresh(x); x.move = createMotion(); x.m = SAME;
@@ -125,16 +127,19 @@ export function createPixelTrackers(list, { opt, backend, feed, changed, offline
   }
   const onto = (m, n) => (n ? { a: m.a * n.a - m.b * n.b, b: m.a * n.b + m.b * n.a, x: m.a * n.x - m.b * n.y + m.x, y: m.b * n.x + m.a * n.y + m.y } : m);
   const pictureToo = (x, step) => { if (x.seen) feed('full_' + x.id, step); }, shown = (x, step) => { if (x.seen) feed(x.seen, step); };
-  const reset = (x) => { x.cut++; x.s = fresh(x); x.move = createMotion(); x.m = SAME; x.out = null; x.step = NaN; x.seenAt = ''; x.base = null; };
+  const reset = (x) => { x.cut++; x.s = fresh(x); x.move = createMotion(); x.m = SAME; x.out = null; x.step = NaN; x.seenAt = ''; x.base = null; x.trackAt = NaN; }; // (trackAt: the table of a saved track is made again)
 
   // ------------------------------------------------------------- a saved track
   const load = (x, text) => (x.loading = (async () => {
     x.message = ''; x.saved = text;
+    const turn = x.loadTurn = (x.loadTurn || 0) + 1; // (a track given after this one wins, also when this one is read later)
     try {
-      x.track = text ? await unpackTrack(text) : null;
+      const track = text ? await unpackTrack(text) : null;
+      if (turn !== x.loadTurn) return;
+      x.track = track;
       if (x.track && x.track.kind !== x.tracks) throw new Error('it was made by another kind of tracker');
       if (x.track) { x.bytes = text.length; x.ages = agesOf(x.track); x.moves = movesOf(x); if (!x.live && x.track.sig !== signed(x)) x.message = 'the picture or the points changed since this track was made: press Track again'; }
-    } catch (e) { x.track = null; x.message = `the saved track cannot be read: ${e.message}`; }
+    } catch (e) { if (turn !== x.loadTurn) return; x.track = null; x.message = `the saved track cannot be read: ${e.message}`; }
     x.told = -1; x.trackAt = NaN;
   })().finally(() => { x.loading = null; if (!dead) changed(); }));
   // How long every point is there already, and how all of them moved, at every step.
@@ -277,7 +282,7 @@ export function createPixelTrackers(list, { opt, backend, feed, changed, offline
     destroy() {
       if (dead) return;
       dead = true;
-      for (const x of items) { const k = { tracks: x.tracks, choose: x.choose, looks: x.looks, side: x.side, places: x.places, s: x.s, move: x.move, m: x.m, step: x.step }; kept.set(x.id, k); k.closing = setTimeout(() => { if (kept.get(x.id) === k) kept.delete(x.id); }, KEPT_FOR); }
+      for (const x of items) { const k = { tracks: x.tracks, choose: x.choose, looks: x.looks, side: x.side, places: x.places, s: x.s, move: x.move, m: x.m, step: x.step }; kept.set(keyOf(x.id), k); k.closing = setTimeout(() => { if (kept.get(keyOf(x.id)) === k) kept.delete(keyOf(x.id)); }, KEPT_FOR); }
     },
   };
 }

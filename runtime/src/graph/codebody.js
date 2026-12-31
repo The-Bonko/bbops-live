@@ -13,12 +13,14 @@ const KIND = { number: 'f32', colour: 'vec3f' };
 // The functions of a code at its top level: fn name(…) -> type { … }, taken out of the text: [{ name, args, type, body }].
 export function ownFunctions(text) {
   const fns = []; let out = '', i = 0;
+  // (found and counted in a copy without its comments, of the same length: a brace or an fn in a comment is no code)
+  const scan = text.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
   const re = /\bfn\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([\w<>]+)\s*)?\{/g;
-  for (let m; (m = re.exec(text));) {
+  for (let m; (m = re.exec(scan));) {
     let depth = 1, j = re.lastIndex;
-    for (; j < text.length && depth; j++) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; }
+    for (; j < scan.length && depth; j++) { if (scan[j] === '{') depth++; else if (scan[j] === '}') depth--; }
     out += text.slice(i, m.index) + '\n'.repeat((text.slice(m.index, j).match(/\n/g) || []).length); i = j; re.lastIndex = j; // (its lines stay, empty: a line said later is the line of the code)
-    fns.push({ name: m[1], args: m[2].trim(), type: m[3] || 'void', body: text.slice(m.index + m[0].length, j - 1) });
+    fns.push({ name: m[1], args: text.slice(m.index, j).match(/\(([^)]*)\)/)[1].trim(), type: m[3] || 'void', body: text.slice(m.index + m[0].length, j - 1) });
   }
   return { fns, rest: out + text.slice(i) };
 }
@@ -37,6 +39,10 @@ export function codeBody(code, c, { letter, around = '', given = {}, get = (k) =
   if (!/\bfn\s/.test(text)) return text;
   const { fns, rest } = ownFunctions(text), names = fns.map((f) => f.name), call = new RegExp(`(^|[^.\\w])(${names.join('|')})\\s*\\(`, 'g');
   const renamed = (s) => s.replace(call, (all, before, name) => `${before}${c.helperName(name)}(`);
-  fns.forEach((f, k) => c.helper(f.name, f.args, f.type, renamed(f.body), names.slice(0, k).filter((n) => new RegExp(`\\b${n}\\s*\\(`).test(f.body))));
+  // A function comes after those it calls, also when the code says it first (WebGL2 knows a function only once it is said).
+  const calls = (f) => names.filter((n) => n !== f.name && new RegExp(`\\b${n}\\s*\\(`).test(f.body)), order = [], seen = new Set();
+  const visit = (f) => { if (seen.has(f)) return; seen.add(f); for (const n of calls(f)) visit(fns.find((g) => g.name === n)); order.push(f); };
+  fns.forEach(visit);
+  for (const f of order) c.helper(f.name, f.args, f.type, renamed(f.body), calls(f));
   return renamed(rest);
 }

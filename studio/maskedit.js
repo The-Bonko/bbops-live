@@ -28,7 +28,8 @@ const namesIn = (p) => blockList(p.rows, p.tall ?? '', p.tablet ?? '');
 export const goodMask = (s) => /^[a-z_][\w-]*$/i.test(s) && !/^(min|max|hug|at|in|row|column|grid|detail|left|right|top|bottom|middle)$/i.test(s);
 // A name that is not there yet: "mask", "mask2", or "logo", "logo2" when one is asked for.
 export function freeName(p, wish = 'mask', more = []) {
-  const taken = new Set([...namesIn(p), ...more].map(baseOf)), stem = goodMask(wish) ? wish : 'mask';
+  // (p.others: the names of the other Layouts, as renaming by hand checks: two Layouts with one name let only one count)
+  const taken = new Set([...namesIn(p), ...(p.others || []), ...more].map(baseOf)), stem = goodMask(wish) ? wish : 'mask';
   for (let i = 1; ; i++) { const n = i > 1 ? stem + i : stem; if (!taken.has(n.toLowerCase())) return n; }
 }
 
@@ -256,7 +257,7 @@ export function stackMasks(p, inTall, name, used) {
     for (const n of flowOf(T)) n.said = saidOf(keep.get(baseOf(n.name)));
     tidy(T); return { p: { ...p, [secondOf(inTall)]: writeLayout(T) }, key: '', map: same(p) };
   }
-  const old = own(now).filter((d) => used.includes(baseOf(d.name))), taken = [...[...keep.values()].map(saidOf), ...old.map((d) => d.said), ...left.map(saidOf)];
+  const old = own(now).filter((d) => used.includes(baseOf(d.name))), taken = [...[...keep.values()].map(saidOf), ...old.map((d) => d.said), ...left.map(saidOf), ...(p.others || [])];
   const called = new Map(); for (const s of slots) { const n = keep.has(s) ? saidOf(keep.get(s)) : freeName({ rows: '', tall: '' }, s, taken); called.set(s, n); if (!keep.has(s)) taken.push(n); }
   for (const n of [...flowOf(T), ...T.details]) n.said = called.get(baseOf(n.name));
   for (const n of left) T.items.push(fresh(saidOf(n)));

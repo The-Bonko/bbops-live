@@ -11,7 +11,7 @@
 // Running JavaScript cannot see the name of a const: an id is given in the third argument ({ id }) or made (blur1). A
 // script read as data (script.js, W) takes the name of the const as the id: fromScript(text) does that.
 import { describe } from './nodes.js';
-import { levelOf, addNode, connect, setParam, removeNodes, shapeWire } from './edit.js';
+import { levelOf, addNode, connect, setParam, removeNodes, shapeWire, pathOf } from './edit.js';
 import { inferTypes, converts } from './types.js';
 import { placeAll } from './chain.js';
 
@@ -67,7 +67,7 @@ export function graph(opts = {}, library = LIB, root = (({ comp, name, ...rest }
       if (!d) throw new Error(`there is no node "${type}": ${near(type, Object.keys(library).filter((k) => !library[k].hidden))}`);
       const a = at(), made = addNode(a, type, x ?? 0, y ?? 0);
       let nid = made;
-      if (id && id !== made) { if (a.g.nodes[id]) throw new Error(`there is a node "${id}" already`); a.g.nodes[id] = a.g.nodes[made]; delete a.g.nodes[made]; nid = id; }
+      if (id && id !== made) { if (a.g.nodes[id]) throw new Error(`there is a node "${id}" already`); a.g.nodes[id] = a.g.nodes[made]; delete a.g.nodes[made]; nid = id; const was = pathOf(a, made); if (root.camera === was) root.camera = pathOf(a, nid); }
       if (x === undefined && y === undefined) a.g.nodes[nid].unplaced = true;
       if (title) a.g.nodes[nid].title = title;
       if (block) a.g.nodes[nid].block = block;

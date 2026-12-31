@@ -32,6 +32,11 @@ export function createStill(backend, prog) {
   // (a grid handed out may be written by whoever has it: Live Depth, a comp)
   { const f = backend.gridTexture; if (typeof f === 'function') backend.gridTexture = (name) => { bump(name); return f(name); }; }
   for (const k of ['reset', 'again', 'restore', 'ensureGrid', 'enter', 'free', 'between', 'writeIn', 'forget']) whole(k);
+  // A grid as large as the picture is made anew, empty, when the size inside changes (the half picture of the Work Light
+  // while a hand paints, index.js work): what wrote it has to write it again, also when the size comes back to the one it
+  // was last worked out at. A writer that slept meanwhile (worklight.js) kept an empty grid, and the picture after the
+  // work light showed the background alone for a moment (B, 30 Dec: a flash after Fill in Paint).
+  backend.refitted = (name) => { bump(name); for (const [id, to] of writes) if (to.has(name)) kept.delete(id); };
 
   // A number a function puts in a name it never uses (the time of a Kernel whose code does not ask for it: "let t: f32 =
   // P[1].y;") is not read: those lines are left out before the places are counted.

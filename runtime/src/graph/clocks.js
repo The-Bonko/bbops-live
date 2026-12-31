@@ -34,7 +34,7 @@ export function createClocks(list, { put }) {
   check();
   return {
     has: (key) => list.some((c) => key === c.id + '_moment' || key === c.id + '_starts'),
-    set(key, v) { const c = list.find((x) => key.startsWith(x.id + '_')); c[key.slice(c.id.length + 1)] = String(v); check(); },
+    set(key, v) { const c = list.find((x) => key === x.id + '_moment' || key === x.id + '_starts'); c[key.slice(c.id.length + 1)] = String(v); check(); },
     get problems() { return wrong; },
     // Before the steps of a picture. time: the seconds of the step that comes now; live: the clock of the graph runs along
     // with the one of the computer; fixed: a render, or steps made by hand.

@@ -68,7 +68,7 @@ export const AUDIO_NODES = {
       src: { show: { from: ['file'] }, v: '', text: true, file: 'audio/*', asset: true, help: 'the address of a sound file, or choose one (mp3, wav, ogg, m4a or flac)' },
       start: { show: { from: ['file'] }, v: 0, min: 0, max: 36000, soft: [0, 60], wire: false, help: 'which second of the file plays at the start of the timeline' },
       gain: { v: 1, min: 0, max: 4, wire: false, help: 'louder or softer: every loudness of the blocks behind it times this, and what you hear' },
-      end: { show: { from: ['file'] }, v: 'loop', fixed: true, choice: ['loop', 'hold'], help: 'after the end of the file: start again, or stay silent' },
+      end: { show: { from: ['file'] }, v: 'loop', fixed: true, choice: ['loop', 'hold'], help: 'after the end of the file: start again, or hold: silent, and the numbers stay as they were at its last moment' },
       hear: { show: { from: ['file'] }, v: 'on', fixed: true, choice: ['on', 'off'], help: 'whether you hear it while the timeline plays; the numbers are the same either way' },
       steps: { v: 0, hidden: true }, // how many steps the file lasts, filled in when it has loaded (0: none)
     },

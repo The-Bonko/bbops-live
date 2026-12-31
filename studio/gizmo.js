@@ -36,6 +36,7 @@ import { PORT } from '../runtime/src/graph/types.js';
 import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
 import { afterTurn, ringBasis } from './turnrings.js';
+import { orbitBy } from './viewcam.js';
 import { SIDES, cursorOf, inSteps, label, lockAxis, resize, rim } from './handles.js';
 import { SHAPE_HANDLES, circle } from '../runtime/src/graph/shapehandles.js';
 import { hitPart } from './modelparts.js';
@@ -957,7 +958,7 @@ export function createGizmos(host, api) {
       start: (n) => ({ turn: val(n, 'turn'), tilt: val(n, 'tilt'), distance: val(n, 'distance'), zoom: val(n, 'zoom'), right: val(n, 'right'), up: val(n, 'up'), back: val(n, 'back') }),
       move(n, f, name, p, s) {
         const dx = p[0] - s.p[0], dy = p[1] - s.p[1], free = val(n, 'mode') === 'free';
-        if (name === 'move') return free ? { turn: wrap(s.turn + dx * 0.2), tilt: s.tilt - dy * 0.2 } : { turn: wrap(s.turn - dx * 0.4), tilt: s.tilt + dy * 0.4 };
+        if (name === 'move') return free ? { turn: wrap(s.turn + dx * 0.2), tilt: s.tilt - dy * 0.2 } : (([a, b]) => ({ turn: wrap(s.turn + a), tilt: s.tilt + b }))(orbitBy(dx, dy));
         if (!free) return dolly(n, s, Math.exp(dy * 0.006));
         return fly({ ...s }, s.turn, s.tilt, (-dy / f.h) * 300, (dx / f.h) * 300, 0);
       },
@@ -1339,7 +1340,9 @@ export function createGizmos(host, api) {
       let b; try { b = s.getBBox(); } catch { continue; }
       if (b.width <= 0 && b.height <= 0) continue;
       box = box ? { l: Math.min(box.l, b.x), t: Math.min(box.t, b.y), r: Math.max(box.r, b.x + b.width), b: Math.max(box.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height };
-      if (!got && CLOSED.has(s.tagName) && s.isPointInFill?.(pt)) got = Math.max(1, b.width * b.height);
+      // (isPointInFill asks in the shape's own space: a turned ellipse has a transform)
+      const m = s.transform?.baseVal?.consolidate?.()?.matrix, own = m ? pt.matrixTransform(m.inverse()) : pt;
+      if (!got && CLOSED.has(s.tagName) && s.isPointInFill?.(own)) got = Math.max(1, b.width * b.height);
     }
     // nothing closed (the lines of a cube around a Mesh In): the box all its lines lie in
     if (!got && box && !built.shapes.some((s) => CLOSED.has(s.tagName)) && p[0] >= box.l && p[0] <= box.r && p[1] >= box.t && p[1] <= box.b) got = Math.max(1, polyArea([[box.l, box.t], [box.r, box.t], [box.r, box.b], [box.l, box.b]]));
@@ -1424,7 +1427,7 @@ export function createGizmos(host, api) {
   // picture takes it, also where the picture lies next to the graph). X again or Esc leaves it. X held down while
   // something is dragged does not switch it (that X is for the drag: snapping), and X in a field is a letter.
   let xmode = false, xHover = null, xKey = null;
-  const inField = (t) => !!t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+  const inField = (t) => !!t?.isContentEditable || !!t?.closest?.('input, textarea, select'); // (also the text editor on the canvas, contenteditable="plaintext-only")
   function setXmode(on) {
     on = !!on && !!api.canPick?.() && api.visible();
     if (on === xmode) return;
@@ -1789,7 +1792,7 @@ export function createGizmos(host, api) {
       patch = free ? fly(now, now.turn, now.tilt, (-dy / h) * 60, (dx / h) * 60, 0) : dolly(n, now, Math.exp(dy * 0.0015));
       if (!free && dx) patch.turn = wrap(now.turn - dx * 0.15); // two fingers sideways turn around the middle
     } else if (m.phase !== 'end') {
-      if (m.button === 0) patch = free ? { turn: wrap(s.turn + m.dx * 0.2), tilt: s.tilt - m.dy * 0.2 } : { turn: wrap(s.turn - m.dx * 0.4), tilt: s.tilt + m.dy * 0.4 };
+      if (m.button === 0) patch = free ? { turn: wrap(s.turn + m.dx * 0.2), tilt: s.tilt - m.dy * 0.2 } : (([a, b]) => ({ turn: wrap(s.turn + a), tilt: s.tilt + b }))(orbitBy(m.dx, m.dy));
       // nearer and further: to the right or up goes in, to the left or down goes out (as in Maya and Houdini)
       else if (m.button === 2) { const d = m.dy - m.dx; patch = free ? fly({ ...s }, s.turn, s.tilt, (-d / h) * 300, 0, 0) : dolly(n, s, Math.exp(d * 0.006)); }
       else if (m.button === 1 && free) patch = fly({ ...s }, s.turn, s.tilt, 0, (-m.dx / h) * 300, (m.dy / h) * 300);

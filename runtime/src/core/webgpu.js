@@ -461,9 +461,11 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     fullW = rw; fullH = rh;
     for (const [name, w, h] of refits(prog.grids, grids, rw, rh)) {
       const tex = Array.from({ length: copiesOf(prog.grids[name]) }, () => texture({ size: [w, h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST }));
-      grids[name].tex.forEach(drop);
+      // (all of the grid of the size before: its depth and its copies too, or every new size keeps one more on the card)
+      { const o = grids[name]; o.tex.forEach(drop); drop(o.depth); drop(o.was); drop(o.mid); }
       grids[name] = { tex, view: tex.map((t) => t.createView()), cur: 0, w, h };
       groups.clear();
+      api.refitted?.(name); // (a grid made anew is empty: what kept it, core/still.js, has to work it out again)
     }
   }
   const anyFull = Object.values(prog.grids).some((g) => g.full);

@@ -183,7 +183,7 @@ export function fillPoints(data, shapes, c) {
       data[o + row * 2] = u; data[o + row * 2 + 1] = k; data[o + row * 2 + 2] = q.shape; data[o + row * 2 + 3] = a;
     }
   });
-  for (; i < n; i++) { const o = at(i); data.fill(0, o, o + 4); } // no curves: points of no size
+  for (; i < n; i++) { const o = at(i); data.fill(0, o, o + 4); data.fill(0, o + row, o + row + 4); data.fill(0, o + row * 2, o + row * 2 + 4); } // no curves: points of no size, no colour, nothing along (the buffer is shared)
   return Math.ceil(n / POINTS_W) * TEXELS;
 }
 

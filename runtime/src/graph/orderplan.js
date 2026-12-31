@@ -129,6 +129,12 @@ export function patternPlaces(kind, pattern, get, n, view) {
       grid: (k) => { const c = whole('columns'), r = whole('rows'), l = whole('layers'), cz = Math.floor(k / (c * r)), rest = k - cz * c * r; return [(part(rest % c, c) - 0.5) * bx, (part(Math.floor(rest / c), r) - 0.5) * by, (part(cz, l) - 0.5) * bz]; },
       helix: (k) => { const u = (k + 0.5) / n, a = u * get('turns') * TAU; return [Math.cos(a) * bx / 2, (u - 0.5) * by, Math.sin(a) * bx / 2]; },
       random: (k) => [(rnd(k, s, 21) - 0.5) * bx, (rnd(k, s, 22) - 0.5) * by, (rnd(k, s, 23) - 0.5) * bz],
+      // (as the kernel of pattern3d "cylinder" in nodes/points.js: a grid rolled up, wound "wind" times)
+      cylinder: (k) => {
+        const c = whole('columns'), r = whole('rows'), w = Math.max(get('wind') ?? 1, 1), cy = Math.floor(k / c), along = part(k - cy * c, c), across = part(cy, r);
+        const a = along * w * TAU, rise = w * Math.min(w - 1, 1), band = by / (1 + rise);
+        return [Math.sin(a) * bx / 2, (across - 0.5) * band - (along - 0.5) * band * rise, Math.cos(a) * bx / 2];
+      },
       ball: (k) => { const up = 1 - 2 * rnd(k, s, 21), r = Math.sqrt(Math.max(1 - up * up, 0)), a = rnd(k, s, 22) * TAU, d = Math.cbrt(rnd(k, s, 23)) / 2; return [Math.cos(a) * r * bx * d, up * by * d, Math.sin(a) * r * bz * d]; },
     },
   }[kind][pattern];

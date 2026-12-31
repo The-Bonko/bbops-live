@@ -193,7 +193,9 @@ const KEPT_FOR = 4000;
 // list: "models" of the graph (compile.js). feed(pass, step): draw the picture a model looks at, for that step; says
 // whether the node is in view. ready(step): the films are at that step. changed(): there is a new depth, or news, while
 // the clock stands still. own: the folder with the page's own copies. srcOf(id): which film a Film In shows now.
-export function createDepths(list, { opt, backend, feed, ready, changed, offline, own, span, scened, srcOf }) {
+// work: the work the page shows (mount option work): what is kept of a node is that of the same node in the same work.
+export function createDepths(list, { opt, backend, feed, ready, changed, offline, own, span, scened, srcOf, work: workId = '' }) {
+  const keyOf = (id) => workId + '\n' + id;
   const usable = backend.name === 'webgpu' && backend.device.features.has('shader-f16');
   const device = usable ? backend.device : null, kit = usable ? kitOf(device) : null;
   const me = {}; // who uses what is kept of a node
@@ -203,16 +205,18 @@ export function createDepths(list, { opt, backend, feed, ready, changed, offline
   const items = list.map((l) => ({ ...l, state: 'loading', message: '', missing: 0, busy: false, sig: '', last: 0, times: [], runs: 0, made: 0, reused: 0, film: null, ms: 0, perSecond: 0, scanned: -1, fresh: true, size: null, grids: null }));
 
   const buffers = (x, w, h) => {
-    const id = x.id, side = w * h;
+    const id = keyOf(x.id), side = w * h;
     let k = kept.get(id);
-    if (k && (k.device !== device || k.side < side)) { if (k.device === device) k.all.forEach((b) => b.destroy()); k = null; }
+    // (another page that still draws holds them: its own, not to take and never to destroy)
+    if (k && k.user && k.user !== me && !k.free) k = null;
+    else if (k && (k.device !== device || k.side < side)) { if (k.device === device) k.all.forEach((b) => b.destroy()); k = null; }
     if (!k) {
       const make = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
       k = { device, side, first: true, w: 0, h: 0, was: make(side * 4, GPUBufferUsage.STORAGE), range: make(16, GPUBufferUsage.STORAGE), ends: make(8, GPUBufferUsage.STORAGE), job: make(32, GPUBufferUsage.UNIFORM), size: make(16, GPUBufferUsage.UNIFORM) };
       k.all = [k.was, k.range, k.ends, k.job, k.size];
       kept.set(id, k);
     }
-    clearTimeout(k.closing); k.user = me;
+    clearTimeout(k.closing); k.user = me; k.free = false;
     return x.k = k;
   };
 
@@ -355,7 +359,7 @@ export function createDepths(list, { opt, backend, feed, ready, changed, offline
     // Right before a frame: the last depth into a grid that is new (another graph, another size).
     update() {
       for (const x of items) {
-        const k = x.k || (usable && kept.get(x.id)?.device === device ? kept.get(x.id) : null);
+        const left = kept.get(keyOf(x.id)), k = x.k || (usable && left?.device === device && (left.free || !left.user) ? left : null);
         if (!k?.w) continue;
         const grid = backend.gridTexture(x.grid);
         if (grid === x.texture || k.w > grid.width || k.h > grid.height) continue;
@@ -417,7 +421,7 @@ export function createDepths(list, { opt, backend, feed, ready, changed, offline
     destroy() {
       if (dead) return;
       dead = true; stop(); clearTimeout(waits);
-      for (const x of items) { const k = x.k; if (k) { clearTimeout(k.closing); k.closing = setTimeout(() => { if (k.user !== me) return; if (kept.get(x.id) === k) kept.delete(x.id); k.all.forEach((b) => b.destroy()); }, KEPT_FOR); } }
+      for (const x of items) { const k = x.k; if (k) { clearTimeout(k.closing); if (k.user === me) k.free = true; k.closing = setTimeout(() => { if (k.user !== me) return; if (kept.get(keyOf(x.id)) === k) kept.delete(keyOf(x.id)); k.all.forEach((b) => b.destroy()); }, KEPT_FOR); } }
     },
   };
 }

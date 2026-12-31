@@ -56,7 +56,9 @@ export function createCaches(list, { backend, opt, changed, value, DT }) {
         const at = `${backend.allocW} ${backend.allocH}`; // (a grid that was made again is empty)
         if (m.sentAt !== at) { m.slots.fill(-1); m.sentAt = at; }
         const need = [];
-        for (const s of steps) { const { a, b } = moment(m, s); for (const f of [a, b]) if (!need.includes(f) && need.length < CACHE_SLOTS) need.push(f); }
+        // (the last step first: it is the one that is drawn, and it is exact; a frame of more steps than the slots hold
+        // gives the steps before it the nearest picture there is, see at)
+        for (const s of [...steps].reverse()) { const { a, b } = moment(m, s); for (const f of [a, b]) if (!need.includes(f) && need.length < CACHE_SLOTS) need.push(f); }
         for (const f of need) {
           if (m.slots.includes(f)) continue;
           let slot = m.slots.findIndex((x) => x < 0);
@@ -69,7 +71,9 @@ export function createCaches(list, { backend, opt, changed, value, DT }) {
     at(step) {
       for (const m of items) {
         if (!m.got) { opt[m.id + '_ready'] = 0; continue; }
-        const { a, b, mix, way } = moment(m, step), sa = m.slots.indexOf(a), sb = m.slots.indexOf(b);
+        const { a, b, mix, way } = moment(m, step);
+        let sa = m.slots.indexOf(a), sb = m.slots.indexOf(b);
+        if (sa < 0 && sb < 0) { let best = Infinity; m.slots.forEach((f, i) => { if (f >= 0 && Math.abs(f - a) < best) { best = Math.abs(f - a); sa = i; } }); }
         // (a frame with more steps than the slots hold: the picture that is there, without a blend)
         opt[m.id + '_a'] = sa >= 0 ? sa : Math.max(sb, 0); opt[m.id + '_b'] = sb >= 0 ? sb : Math.max(sa, 0); opt[m.id + '_mix'] = sa >= 0 && sb >= 0 ? mix : 0;
         opt[m.id + '_rate'] = sa >= 0 && sb >= 0 && a !== b ? m.got.fps * Math.abs(value(m.id + '_speed', step)) * way : 0;

@@ -155,8 +155,11 @@ export function resolveCompEvents(graph) {
   if (!list.length) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: wires.filter((w) => !list.includes(w)) };
   for (const w of list) {
-    const [id, port] = w.from, name = port.slice(EVENT_PORT.length), ear = `${id}Ev${name.replace(/\W/g, '')}`;
-    out.nodes[ear] ||= { type: 'pagein', params: { name: ownName(id, name), value: 0 } };
+    const [id, port] = w.from, name = port.slice(EVENT_PORT.length), heard = ownName(id, name);
+    // (one ear per event: "a-b" and "ab" are two events, so the second gets an id of its own)
+    let ear = `${id}Ev${name.replace(/\W/g, '')}`;
+    while (out.nodes[ear] && out.nodes[ear].params?.name !== heard) ear += '_';
+    out.nodes[ear] ||= { type: 'pagein', params: { name: heard, value: 0 } };
     out.wires.push({ ...w, from: [ear, 'age'] });
   }
   return out;

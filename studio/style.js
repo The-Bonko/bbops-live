@@ -70,7 +70,7 @@ export function createStyle(host, io) {
     return el('section', { className: 'block' }, el('h2', { textContent: 'File' }), el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: 'Save…', title: 'The whole style as a file, for another project or another tool', onclick: save }), el('button', { type: 'button', textContent: 'Load…', title: 'A file of tokens, or a project: its values come in. Undo brings back what was there', onclick: load })), note);
   }
   const isOpen = (part, name) => open?.[0] === part && open[1] === name;
-  const plus = (style, part, wish, title) => el('button', { type: 'button', className: 'styleadd', textContent: '+', title, ariaLabel: title, onclick: () => { const made = addTo(style, part, wish); open = [part, made.name]; finish(made.style); host.querySelector('.stylename')?.select(); } });
+  const plus = (style, part, wish, title) => el('button', { type: 'button', className: 'styleadd', textContent: '+', title, ariaLabel: title, onclick: () => { const made = addTo(io.get(), part, wish); /* (the style itself, not as a mode shows it: else the mode's values became those of every mode) */ open = [part, made.name]; finish(made.style); host.querySelector('.stylename')?.select(); } });
   function partBlock(style, part) {
     const block = el('section', { className: 'block' }, el('h2', { textContent: { colours: 'Colours', type: 'Type', boxes: 'Boxes', sizes: 'Space', times: 'Movement' }[part] }));
     const uses = (name) => { const n = usesOf(io.graphs(), part, name); return n ? `used ${n}×` : 'not used yet'; };

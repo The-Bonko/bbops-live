@@ -90,7 +90,7 @@ export function liveBlock(type, n) {
     };
   }
   if (type === 'beat') {
-    let tempo = n.tempo > 0 ? n.tempo : 120, anchor = 0, seen = 0;
+    let tempo = n.tempo > 0 ? n.tempo : 120, anchor = 0, seen = 0, found = false;
     return {
       marks: () => ({ tempo, first: anchor / FPS + n.nudge, bar: n.bar, live: true }),
       next(t, k) {
@@ -99,7 +99,10 @@ export function liveBlock(type, n) {
           const m = Math.min(seen, 8 * FPS), part = { steps: m, bands: new Float32Array(m * BANDS) };
           for (let i = 0; i < m; i++) part.bands.set(t.bands.subarray(row(t, k - m + 1 + i), row(t, k - m + 1 + i) + BANDS), i * BANDS);
           const got = beat(part, n.tempo);
-          tempo = got.tempo; anchor = k - m + 1 + Math.round(got.first * FPS);
+          // (the first beat of the window moves on with it: the anchor goes to the beat of it nearest to the one before, so
+          // the count of beats and bars goes on, and does not jump back every second)
+          const a = k - m + 1 + Math.round(got.first * FPS), P = 60 / got.tempo * FPS;
+          tempo = got.tempo; anchor = found ? a - Math.round((a - anchor) / P) * P : a; found = true;
         }
         const per = 60 / tempo, b = ((k - anchor) / FPS - n.nudge) / per, c = Math.floor(b), beats = Math.max(1, Math.round(n.bar) || 4);
         return { phase: b - c, beat: Math.max(0, c), bar: Math.floor(Math.max(0, c) / beats), hit: b < 0 ? NEVER : (b - c) * per, tempo };

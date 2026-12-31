@@ -9,7 +9,7 @@
 // or of what goes in, starts again from the first stroke while the old clay stays in sight.
 
 import { packDabs } from '../graph/sculptstrokes.js';
-import { planBricks, firstChange, boxIn, ROW, FAR, TILE } from '../graph/sculptbricks.js';
+import { planBricksOn, firstChange, boxIn, ROW, FAR, TILE } from '../graph/sculptbricks.js';
 import { FEATURE_BASE } from './dialect.js';
 
 const COOK_PASSES = 256; // (graph/sculpt.js)
@@ -66,7 +66,7 @@ export function createSculpts(list, { backend, opt, changed, still = null, prog 
     const box = OWN.slice(0, 3).map((k) => +opt[`${id}_${k}`] || 100), played = opt[id + '_played'] ?? 1, a = aspect();
     const key = `${played} ${a} ${box.join(' ')}\n${m.strokes}`;
     if (key !== m.key) {
-      const plan = planBricks(m.strokes, { layout: L, played, aspect: a, box });
+      const plan = planBricksOn(m.plan, m.strokes, { layout: L, played, aspect: a, box }); // (from the plan before: an update of the last stroke works out that stroke alone)
       if (firstChange(m.plan, plan) < m.done) m.done = 0;
       m.plan = plan; m.key = key; m.dirty = true; send(m, plan);
       m.full = plan.full;

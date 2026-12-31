@@ -858,6 +858,11 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
       join(id, 'bouncedSpot', spot, 'source'); join(id, 'bouncedSpotN', spotN, 'source'); join(id, 'bouncedAgain', again, 'source');
       join(spot, 'out', id, 'spotAt'); join(spotN, 'out', id, 'spotN');
     }
+    // Bounced light while something changes: worked out again at every step, or every 2nd or 4th (the Shade's "bounce while
+    // it changes"). The passes of it all go together, its front and probe too, so what it keeps is of one moment; compile.js
+    // leaves them out at the other steps while the light has not come to rest (calm), and never once it is at rest.
+    const every = { 'every 2nd step': 2, 'every 4th step': 4 }[nodes[id].params?.bounceSteps] || 1;
+    const thin = (key) => { if (bounces && out.nodes[key]) { out.nodes[key].bounced = true; if (every > 1) out.nodes[key].every = every; } }; // (bounced: left out while a hand moves, index.js light hand)
     for (const [part, input, G] of ways) {
       const edges = G === 'B' && bounces && nodes[id].params?.bounceFilter === 'edges'; // (a Render keeps lightWide)
       const rays = add('rays' + G, 'lightrays'), kept = add('kept' + G, 'lightmemory'), soft = add('soft' + G, edges ? 'lightatrous' : G === 'B' ? 'lightwide' : 'lightsoft');
@@ -889,7 +894,10 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
       if ((nodes[id].params?.tone ?? 'off') !== 'off' && !edges) out.nodes[soft].params = { kind: 'light' };
       if (level === 'ultra') join(eye, 'out', soft, 'eye');
       join(kept, 'out', soft, 'kept'); join(soft, 'out', id, input);
+      if (G === 'B') for (const k of ['rays', 'kept', 'soft', 'probe', 'grain']) thin(`${id}_${k}B`);
     }
+    if (apart) { thin(frontB); thin(movedB); }
+    if (bounces) for (const k of ['spotB', 'spotNB', 'againB']) thin(`${id}_${k}`);
     // What a sharp mirror and clear glass show gets the light of the shapes around it too, per pixel (pathtrace.js).
     if (level === 'ultra' && speaks(id, 'bounce')) for (const [part, input, G] of [...(mirror(id) || metalWorld(id, 'world') ? [['sharp', 'more', '']] : []), ...(glass(id) || glassWorld(id, 'world') ? [['pane', 'moreGlass', 'G']] : [])]) {
       const sum = add('sum' + G, 'lightsum');

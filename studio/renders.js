@@ -143,20 +143,25 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
       const url = (file) => { const u = URL.createObjectURL(file); urls.push(u); return u; };
       const head = el('div', { className: 'playhead' }, el('b', { textContent: item.name }), el('span', { textContent: about(item) }),
         el('span', { className: 'grow' }), el('button', { type: 'button', textContent: 'Back to the canvas', title: 'Esc', onclick: closePlay }));
-      let body, timer = 0;
+      let body, timer = 0, closed = false, shown = '', cleanup = () => {};
       if (item.kind === 'mp4' || item.kind === 'webm') body = el('video', { src: url(await store.read(item.name)), controls: true, loop: true, autoplay: true, muted: true });
       else if (isStill(item.kind)) body = el('img', { src: url(picture(await store.read(item.name), item.kind)), alt: item.name });
       else {
         // A folder of pictures: shown one after the other, each read from the folder when it is its turn.
-        const list = await store.list(item.name), img = el('img', { alt: item.name });
+        // (only its pictures: the sound of a render, base.wav, sorts before base_00001.png)
+        const all = await store.list(item.name), ext = isVector(item.kind) ? /\.svg$/i : /\.png$/i;
+        const list = { ...all, names: all.names.filter((n) => ext.test(n)), read: (n) => all.read(n) }, img = el('img', { alt: item.name });
         const bar = el('input', { type: 'range', min: 0, max: Math.max(0, list.names.length - 1), step: 1, value: 0 }), label = el('span', { className: 'pframe' });
         const btn = el('button', { type: 'button', textContent: '⏸' });
         let at = 0, on = true, loading = false;
+        cleanup = () => { closed = true; if (shown) URL.revokeObjectURL(shown); };
         const go = async (i) => {
           if (loading || !list.names.length) return;
           loading = true; at = (i + list.names.length) % list.names.length;
-          const old = img.src, u = URL.createObjectURL(picture(await list.read(list.names[at]), item.kind));
-          img.src = u; bar.value = at; label.textContent = `${at + 1} / ${list.names.length}`;
+          const old = img.src, file = await list.read(list.names[at]);
+          if (closed) { loading = false; return; } // (closed while it was read)
+          const u = URL.createObjectURL(picture(file, item.kind));
+          img.src = u; shown = u; bar.value = at; label.textContent = `${at + 1} / ${list.names.length}`;
           if (old) setTimeout(() => URL.revokeObjectURL(old), 200);
           loading = false;
         };
@@ -166,7 +171,7 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
         await go(0);
         body = el('div', { className: 'pseq' }, img, el('div', { className: 'pbar' }, btn, bar, label));
       }
-      stopPlay = () => { clearInterval(timer); for (const u of urls) URL.revokeObjectURL(u); };
+      stopPlay = () => { clearInterval(timer); cleanup(); for (const u of urls) URL.revokeObjectURL(u); };
       play.replaceChildren(head, el('div', { className: 'pbody' }, body));
       play.hidden = false;
     } catch (e) { note(`Could not open ${item.name}: ${e.message}`); }

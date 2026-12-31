@@ -170,11 +170,13 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     async exact(step) {
       byHand++;
       try {
-        for (let k = 0; k < 64 && !dead; k++) {
+        // (until it is done: a heavy Boolean, or the first one that fetches its engine, takes seconds; a minute at most)
+        for (let k = 0; k < 1200 && !dead; k++) {
           ask(step);
           if (!pending()) break;
           await new Promise((r) => { settle = r; setTimeout(r, 50); });
         }
+        if (!dead && pending()) console.warn('bbops live: a cook was not done after a minute; this step goes on without it');
         put();
       } finally { byHand--; }
     },

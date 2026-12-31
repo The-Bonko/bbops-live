@@ -118,7 +118,6 @@ export function createModelSpace(api) {
   mirrored.onclick = () => { brush.mirror = !brush.mirror; draw(); };
   const twinned = el('button', { type: 'button', className: 'kind mirror twins on', title: 'Auto mirror: an outline drawn onto a part in the middle, on one side, gets a twin on the other side that follows every change of it' }, el('span', { textContent: 'mirror' }));
   twinned.onclick = () => { twins = !twins; draw(); };
-  const brushes = el('span', { className: 'kinds' }, ...kinds, mirrored);
   // Paint (partpaint.js): five colours of the scene and a dropper, the brushes, and on a second click the materials.
   const PAINT_BRUSHES = [['spot', 'Spot', 'a dab where you press, and one more wherever the drag goes on'], ['stripe', 'Stripe', 'a line of paint along the drag'], ['fill', 'Fill', 'a click colours the whole part']];
   const MATS = MATERIALS; // (the five of the part card, also the sentence "material arm metal": modelsay.js)
@@ -136,7 +135,6 @@ export function createModelSpace(api) {
   const wallBtn = el('button', { type: 'button', className: 'kind wall', title: 'Wall: the wall of the hole this cutter makes takes its colour (the colour row picks it)' }, el('span', { textContent: 'wall' }));
   wallBtn.onclick = () => { const id = api.editor().selected, p = parts().find((q) => q.id === id); if (!p) return; const on = String(p.param('holewall') ?? 'off') !== 'on'; api.set(id, 'holewall', on ? 'on' : 'off'); api.done(id); say(on ? `The wall of the hole of ${nameOf(p)} in its colour` : `The wall of the hole of ${nameOf(p)} as what it cuts`); draw(); };
   const matRow = el('span', { className: 'kinds mats' }, ...mats, wallBtn);
-  const paints = el('span', { className: 'kinds paints' }, swatches, dropper, ...paintKinds, matRow);
   // A picture (dropped on the workspace, or chosen here): its outline a body that swells, its colours parts of their
   // own on its front (pictureoutline.js), with its knobs while those parts are there.
   const choose = el('input', { type: 'file', accept: 'image/*', hidden: true });
@@ -154,34 +152,37 @@ export function createModelSpace(api) {
   const toStudio = el('button', { type: 'button', className: 'modelback', title: 'Back to the studio (Esc: first the selection, then out)' }, el('span', { textContent: '← Studio' }), el('kbd', { textContent: 'Esc' }));
   toStudio.onclick = (e) => { e.stopPropagation(); const ed = api.editor(); if (ed?.level.path.length) ed.leave(); };
   toStudio.addEventListener('pointerdown', (e) => e.stopPropagation());
-  // The top: only the five modes. The left: the tools of this mode, three to see and the rest under "more". The right: the
+  // The top: only the five modes. The left: every tool of this mode, in named groups. The right: the
   // selected part, its size and (in Paint) its materials, and Parameters for every knob of it.
   // An agent that follows this file (api.agent): a quiet mark in the bar, no field to type in; lilac while it is at work.
   const agentMark = el('span', { className: 'agentmark', hidden: true, title: 'An agent is connected: it writes this file, its steps have a lilac edge in the strip and wait while you drag, and it sees the mode, the part you chose and the part under the pointer' }, el('i'), el('span', { textContent: 'agent' }));
   bar.append(...buttons, busy, agentMark);
   const rail = el('div', { className: 'modelrail', role: 'toolbar', ariaLabel: 'The tools of this mode' });
-  const more = el('button', { type: 'button', className: 'kind more', title: 'More tools of this mode' }, el('span', { textContent: 'more' }));
-  let railOpen = false, railKey = '', railAt = '', partAt = '';
-  more.onclick = () => { railOpen = !railOpen; railKey = ''; draw(); };
+  let railKey = '', railAt = '', partAt = '';
   for (const t of ['pointerdown', 'wheel', 'dblclick']) rail.addEventListener(t, (e) => e.stopPropagation());
   const partCard = el('div', { className: 'modelpart', hidden: true, role: 'group', ariaLabel: 'The selected part' });
   const partName = el('b'), partSize = el('small');
   partCard.append(partName, partSize, matRow, allParams);
   for (const t of ['pointerdown', 'wheel', 'dblclick']) partCard.addEventListener(t, (e) => e.stopPropagation());
   api.host.append(rail, partCard, toStudio, choose);
-  // (what each mode shows first, and what is under "more")
-  const railOf = () => mode === 'shape' ? [draws.slice(0, 3), [...draws.slice(3), fromPicture, twinned]]
-    : mode === 'clay' ? [kinds.slice(0, 3), [...kinds.slice(3), mirrored, tintClay]]
-      : mode === 'paint' ? [[swatches, dropper, paintKinds[0]], [...paintKinds.slice(1), brushMat]] : [[], []];
+  // Every tool of a mode in sight, in a few groups with a name (B, 30 Dec: "more" with two things under it was not
+  // clear). cls: how a group lays out its tools (icons in a row, the brushes of Clay in two columns).
+  const group = (word, cls, ...tools) => el('div', { className: `railgroup ${cls}`, role: 'group', ariaLabel: word }, el('small', { className: 'raillabel', textContent: word }), el('div', { className: 'railtools' }, ...tools));
+  twinned.firstChild.textContent = 'auto mirror'; mirrored.firstChild.textContent = 'mirror'; tintClay.firstChild.textContent = 'paint colour';
+  const RAIL = {
+    shape: [group('Draw a part', 'icons', ...draws, fromPicture), group('Options', 'list', twinned)],
+    clay: [group('Brush', 'two', ...kinds), group('Options', 'list', mirrored, tintClay)],
+    paint: [group('Colour', 'list', swatches, dropper), group('Brush', 'list', ...paintKinds), group('Carries', 'list', brushMat)],
+  };
   function drawRail(on) {
-    const [first, rest] = on ? railOf() : [[], []];
-    const k = `${on} ${mode} ${railOpen}`;
-    // (what is under "more" stays in the rail, hidden, so its keys and a script still reach it)
-    if (k !== railKey) { railKey = k; rail.replaceChildren(...first, ...(rest.length ? [more] : []), ...rest, brushNow); for (const e of first) e.hidden = false; for (const e of rest) e.hidden = !railOpen; }
-    rail.hidden = !on || !first.length; more.classList.toggle('on', railOpen);
+    const groups = (on && RAIL[mode]) || [];
+    const k = `${on} ${mode}`;
+    if (k !== railKey) { railKey = k; rail.replaceChildren(...groups, brushNow); }
+    const first = groups;
+    rail.hidden = !on || !first.length;
     toStudio.hidden = !on;
     if (on && !rail.hidden) {
-      const f = F(), top = Math.max(f.t + 56, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 12 : 40)), k = `${f.l} ${f.t} ${f.w} ${f.h} ${top} ${rail.offsetHeight} ${Math.floor(performance.now() / 1000)}`;
+      const f = F(), top = Math.max(f.t + 56, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 12 : 40)), k = `${f.l} ${f.t} ${f.w} ${f.h} ${top} ${rail.offsetHeight} ${heldNow()}`;
       if (k !== railAt) { railAt = k; const ys = []; for (let y = top; y <= top + (rail.offsetHeight || 200); y += 24) ys.push(y); const room = freeRoom(f, ys); rail.style.left = `${room.l + 6}px`; rail.style.top = `${top}px`; }
     }
     if (on) { const f = F(); toStudio.style.left = `${f.l + 10}px`; toStudio.style.top = `${f.t + 10}px`; }
@@ -192,7 +193,7 @@ export function createModelSpace(api) {
       const name = nameOf(p), size = sizeWords(p);
       if (partName.textContent !== name) partName.textContent = name; if (partSize.textContent !== size) partSize.textContent = size;
       matRow.hidden = mode !== 'paint';
-      const f = F(), top = Math.max(f.t + 56, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 12 : 40)), k = `${f.l} ${f.t} ${f.w} ${f.h} ${top} ${partCard.offsetHeight} ${Math.floor(performance.now() / 1000)}`;
+      const f = F(), top = Math.max(f.t + 56, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 12 : 40)), k = `${f.l} ${f.t} ${f.w} ${f.h} ${top} ${partCard.offsetHeight} ${heldNow()}`;
       if (k !== partAt) { partAt = k; const ys = []; for (let y = top; y <= top + (partCard.offsetHeight || 120); y += 24) ys.push(y); const room = freeRoom(f, ys, f.l + f.w - 60); partCard.style.left = `${room.r - 6}px`; partCard.style.top = `${Math.max(top, room.t + 8)}px`; }
     }
   }
@@ -242,6 +243,9 @@ export function createModelSpace(api) {
 
   // ---------------------------------------------------------------- what is where
   const F = () => api.frame();
+  // (the lists look again for their free room once a second, by elementFromPoint along their height: some 150 ms of the
+  // main thread each time on a slow laptop, a hitch in a stroke. While a hand is down they stay where they are.)
+  const heldNow = () => (drag ? 'held' : Math.floor(performance.now() / 1000));
   // The bar of the modes in the free room at the top of the picture: between the pills of the studio on the left and on
   // the right of the top bar (never under them), and on two lines or more where it does not fit on one.
   let barAt = '', barSaw = null, tipAt = '';
@@ -298,7 +302,7 @@ export function createModelSpace(api) {
     if (!inFrame(f, p)) return null;
     const ps = parts(), eye = eyeFor(ps);
     if (!eye) return null;
-    const ray = rayAt(f, eye, p), posed = mode !== 'clay' && poseNow(), got = posed ? bentPick(ps, ray, posed) : pick(ps, ray);
+    const ray = rayAt(f, eye, p), posed = mode === 'move' && poseNow(), got = posed ? bentPick(ps, ray, posed) : pick(ps, ray);
     if (mode === 'move') return got && { ...got, ps, eye, f, p };
     if (mode === 'clay') { const c = onClay(got, ps, ray, f); return c && { ...c, ps, eye, f, p }; }
     // Near the faint dot of another part (draw): that part, also when it lies inside another or is cut away; never over
@@ -369,7 +373,7 @@ export function createModelSpace(api) {
     return spec.outline(p.h, p.param).map((line) => line.map((v) => at(plus(p.P, turned(v, p.turn)))).filter(Boolean));
   }
   const path = (pts, close) => (pts.length ? `M ${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join(' L ')}${close ? ' Z' : ''}` : '');
-  let drawn = '';
+  let drawn = '', handSaid = false;
   function draw() {
     const any = api.active(), lite = any === 'lite', on = !!any && !lite; // (lite: the picture of a Model outside it, studio.js modelLite)
     if (lite && !wasLite) { mode = 'shape'; drawing = null; arrows = turning = rings = false; }
@@ -383,12 +387,22 @@ export function createModelSpace(api) {
     fromPicture.hidden = mode !== 'shape';
     drawTakes(on && mode === 'move');
     drawHint(on);
-    if (document.body.dataset.modelmode !== (on ? mode : '')) { document.body.dataset.modelmode = on ? mode : ''; }
+    // (a hand down, or the next graph being built: the page keeps its quick light until it is over, index.js work hand)
+    { const h = on && (!!drag || !!api.building()); if (h !== handSaid) { handSaid = h; api.work?.({ hand: h }); } }
+    if (document.body.dataset.modelmode !== (on ? mode : '')) {
+      const was = document.body.dataset.modelmode;
+      document.body.dataset.modelmode = on ? mode : '';
+      // Only Move shows the figure bent and its loops: every other mode shows it straight, at rest, with the clock still
+      // (B, 30 Dec: "1 goes back to the rest pose, the animation only in Move"). The Pose stays where it is in the graph:
+      // the page sends it without places (rest, core/paints.js), so nothing builds, and its walk ends at once.
+      api.work?.({ rest: on && mode !== 'move' });
+      if (was === 'move' && api.paused && !api.paused()) api.pause?.();
+    }
     { const show = on && brushOn(), text = !show ? '' : mode === 'clay' ? `⌀ ${cm(2 * brush.radius)} · ${Math.round(brush.strength * 100)} %` : `⌀ ${cm(2 * paint.r)} · soft ${Math.round(paint.soft * 100)} %`;
       if (brushNow.textContent !== text) brushNow.textContent = text; brushNow.hidden = !show;
       const tip = `${GESTURE}: size and ${mode === 'clay' ? 'strength' : 'softness'}`;
       if (brushTip.textContent !== tip) brushTip.textContent = tip; brushTip.hidden = !show;
-      if (show) { const f = F(), k = `${f.l} ${f.t} ${f.w} ${f.h} ${Math.floor(performance.now() / 1000)}`; if (k !== tipAt) { tipAt = k; const room = freeRoom(f, f.t + f.h - 30, f.l + f.w - 80); brushTip.style.left = `${room.r - 8}px`; brushTip.style.top = `${room.b - 8}px`; } } }
+      if (show) { const f = F(), k = `${f.l} ${f.t} ${f.w} ${f.h} ${heldNow()}`; if (k !== tipAt) { tipAt = k; const room = freeRoom(f, f.t + f.h - 30, f.l + f.w - 80); brushTip.style.left = `${room.r - 8}px`; brushTip.style.top = `${room.b - 8}px`; } } }
     if (on && !takes.hidden) placeTakes();
     // (the camera bar of the studio goes above the list of the pins: told at once when that list comes, goes or moves,
     // not at the next tick of the studio, which may be a second away)
@@ -834,10 +848,10 @@ export function createModelSpace(api) {
   // A recording: R held, or Record pressed for the next drag (press, drag, let go)
   let armed = false;
   const takeNow = () => recording || armed;
-  // Outside Move the outlines, rings and boxes are drawn on the bent figure: every place goes where the Pose put it.
-  // The handles of the selected part (gizmo.js) are moved along by as much as its middle moved on the screen.
+  // (Outside Move the figure is straight since 30 Dec (work rest), so nothing is bent here any more; kept for the
+  // handles of the selected part (gizmo.js), whose shift it takes away again.)
   function bendEye(eye) {
-    const st = mode !== 'move' && mode !== 'clay' && poseNow(), gz = api.host.querySelector('svg.gizmo');
+    const st = false, gz = api.host.querySelector('svg.gizmo'); // (outside Move the figure is straight: work rest)
     if (!eye || !st?.bent) { if (gz?.style.transform) gz.style.transform = ''; return eye; }
     const bent = { ...eye, to: (P) => eye.to(bentOf(st.sk, st.bent, P)) };
     const p = parts().find((q) => q.id === api.editor().selected), f = F();
@@ -922,7 +936,7 @@ export function createModelSpace(api) {
   // (bottom left in the free room: over the strip and the camera bar, beside the panel; again when the room changes)
   let takesAt = '';
   function placeTakes() {
-    const f = F(), k = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${f.h} ${takes.offsetHeight} ${Math.floor(performance.now() / 1000)}`;
+    const f = F(), k = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${f.h} ${takes.offsetHeight} ${heldNow()}`;
     if (k === takesAt) return;
     takesAt = k;
     const h = takes.offsetHeight || 120, low = f.t + f.h - 60, ys = [];
@@ -932,7 +946,7 @@ export function createModelSpace(api) {
   }
   let lookAt = '';
   function placeLook() {
-    const f = F(), k = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${f.h} ${Math.floor(performance.now() / 1000)}`;
+    const f = F(), k = `${innerWidth} ${innerHeight} ${f.l} ${f.t} ${f.w} ${f.h} ${heldNow()}`;
     if (k === lookAt) return;
     lookAt = k;
     const top = Math.max(f.t + 52, bar.offsetTop + bar.offsetHeight + (hint.hidden ? 8 : 36)), h = look.offsetHeight || 200, ys = [];

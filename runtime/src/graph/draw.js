@@ -28,7 +28,7 @@ export function anchorsOf(d) {
     if (closed && pts.length > 1) { const end = pts.pop(); pts[0].ix = end.ix; pts[0].iy = end.iy; }
     // One anchor alone is written as a bend to itself (parsePath keeps no path without a bend).
     if (!closed && pts.length === 2 && Math.abs(pts[0].x - pts[1].x) < 1e-9 && Math.abs(pts[0].y - pts[1].y) < 1e-9) { const [q, back] = pts; q.ix = back.ix; q.iy = back.iy; pts.pop(); }
-    return { closed: closed && pts.length > 2, pts };
+    return { closed: closed && pts.length > 1, pts }; // (two anchors closed by two bends is a closed shape too)
   });
 }
 
@@ -38,7 +38,7 @@ export function writePen(paths) {
     const seg = (a, b) => out.push(`C ${r2(a.ox)} ${r2(a.oy)} ${r2(b.ix)} ${r2(b.iy)} ${r2(b.x)} ${r2(b.y)}`);
     for (let i = 1; i < pts.length; i++) seg(pts[i - 1], pts[i]);
     if (pts.length === 1) seg(pts[0], pts[0]);
-    if (closed && pts.length > 2) { seg(pts[pts.length - 1], pts[0]); out.push('Z'); }
+    if (closed && pts.length > 1) { seg(pts[pts.length - 1], pts[0]); out.push('Z'); }
     return out.join(' ');
   }).join(' ');
 }

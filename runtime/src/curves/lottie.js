@@ -115,13 +115,14 @@ const num = (p, f, none = 0) => +(first(value(p, f, none)) ?? none);
 const times = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 const turn = (deg) => { const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD); return [c, s, -s, c, 0, 0]; };
 const ONE = [1, 0, 0, 1, 0, 0];
-// n: how many times over (the copies of a Repeater).
-function placeOf(t, f, n = 1) {
+// n: how many times over (the copies of a Repeater); rep: the place of a Repeater copy, also its first (n 1), as a
+// Repeater places them: p * n, about its anchor.
+function placeOf(t, f, n = 1, rep = false) {
   if (!t) return ONE;
   const a = value(t.a, f, [0, 0]), p = value(t.p, f, [0, 0]), s = value(t.s, f, [100, 100]), sk = num(t.sk, f) * n, sa = num(t.sa, f), size = (v) => (n === 1 ? v / 100 : Math.sign(v) * Math.abs(v / 100) ** n);
   let m = times(turn(num(t.r, f) * n), sk ? times(turn(-sa), times([1, 0, Math.tan(-sk * RAD), 1, 0, 0], turn(sa))) : ONE);
   m = times(m, [size(s[0]), 0, 0, size(s[1] ?? s[0]), 0, 0]);
-  return n === 1 ? times([1, 0, 0, 1, p[0], p[1]], times(m, [1, 0, 0, 1, -a[0], -a[1]])) : times([1, 0, 0, 1, p[0] * n + a[0], p[1] * n + a[1]], times(m, [1, 0, 0, 1, -a[0], -a[1]]));
+  return !rep ? times([1, 0, 0, 1, p[0], p[1]], times(m, [1, 0, 0, 1, -a[0], -a[1]])) : times([1, 0, 0, 1, p[0] * n + a[0], p[1] * n + a[1]], times(m, [1, 0, 0, 1, -a[0], -a[1]]));
 }
 const grows = (m) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])), moved = (q, m) => move(q, (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
 
@@ -227,7 +228,7 @@ function group(list, f) {
     } else if (s.ty === 'rp') {
       const many = clamp(Math.ceil(num(s.c, f)), 0, 500), shift = num(s.o, f), was = paths.splice(0), ink = inks.splice(0), so = num(s.tr?.so, f, 100) / 100, eo = num(s.tr?.eo, f, 100) / 100, copies = [];
       for (let k = 0; k < many; k++) {
-        const m = k + shift === 0 ? ONE : placeOf(s.tr, f, k + shift), fresh = new Map(was.map((q) => [q, { list: q.list.map((x) => moved(x, m)) }]));
+        const m = k + shift === 0 ? ONE : placeOf(s.tr, f, k + shift, true), fresh = new Map(was.map((q) => [q, { list: q.list.map((x) => moved(x, m)) }]));
         paths.push(...fresh.values());
         copies.push(ink.map((q) => ({ ...q, on: q.on.map((x) => fresh.get(x)), alpha: q.alpha * mix(so, eo, many > 1 ? k / (many - 1) : 0), k: q.k * grows(m) })));
       }

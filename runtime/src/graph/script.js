@@ -46,8 +46,9 @@ function paramsOf(node, d) {
   return out;
 }
 
-function writeLevel(g, library, gname, lines, prefix = '') {
-  const names = new Map(), taken = new Set([gname, 'graph']);
+// taken: the names of every level (one script has one scope: node "sub_a" and "a" inside "sub" are two consts).
+function writeLevel(g, library, gname, lines, prefix = '', taken = new Set(['graph'])) {
+  const names = new Map(); taken.add(gname);
   for (const id of Object.keys(g.nodes || {})) {
     let n = prefix + (IDENT.test(id) ? id : id.replace(/\W/g, '_').replace(/^(\d)/, '_$1'));
     if (RESERVED.has(n) || taken.has(n)) { let k = 2; while (taken.has(n + '_' + k)) k++; n = n + '_' + k; }
@@ -61,7 +62,7 @@ function writeLevel(g, library, gname, lines, prefix = '') {
     lines.push(`const ${name} = ${gname}.add(${JSON.stringify(node.type)}${Object.keys(params).length || Object.keys(opts).length ? `, ${literal(params)}` : ''}${Object.keys(opts).length ? `, ${literal(opts)}` : ''});`);
     if (node.type === 'subnet' && node.graph) {
       lines.push(`// inside ${name}`);
-      writeLevel(node.graph, library, `${name}.inside`, lines, name + '_');
+      writeLevel(node.graph, library, `${name}.inside`, lines, name + '_', taken);
       lines.push(`// end of ${name}`);
     }
   }
@@ -290,7 +291,8 @@ export function applyScript(current, text, { base = current, library, comp = nul
       }
       for (const k of WRITTEN) if (n[k] !== undefined && k !== 'why') at.g.nodes[id][k] = structuredClone(n[k]);
       if (n.why !== undefined) setWhy(at, id, n.why);
-      for (const [k, v] of Object.entries(n.params || {})) if (!setParam(at, id, k, v)) { if (library[n.type]?.params?.[k]) clash(`${id}.${k}`, `${JSON.stringify(v)} is not a value of ${k}`); else (at.g.nodes[id].params ||= {})[k] = structuredClone(v); }
+      // ("version" among the sliders is the version of the node, which addNode sets: not a slider of its own; Codex round 31 Dec)
+      for (const [k, v] of Object.entries(n.params || {})) if (!(k === 'version' && !library[n.type]?.params?.version) && !setParam(at, id, k, v)) { if (library[n.type]?.params?.[k]) clash(`${id}.${k}`, `${JSON.stringify(v)} is not a value of ${k}`); else (at.g.nodes[id].params ||= {})[k] = structuredClone(v); }
     }
     // nodes the script takes away
     const gone = Object.keys(b.nodes).filter((id) => !mine.nodes[id] && c.nodes[id]);

@@ -88,12 +88,22 @@ export function createInput() {
     midi.heard = heard;
     document.dispatchEvent(new CustomEvent('bbops-live:midi', { detail: heard }));
   }
+  // (the ports and the access are given back with this input: a closed work does not hear notes any more)
+  let midiAccess = null, midiGone = false;
+  const hear = (e) => takeMidi(e.data);
+  function dropMidi() {
+    midiGone = true;
+    const m = midiAccess; midiAccess = null; if (!m) return;
+    if (m.access.onstatechange === m.hook) m.access.onstatechange = null;
+    for (const port of m.access.inputs.values()) if (port.onmidimessage === hear) port.onmidimessage = null;
+  }
   function enableMidi() {
     if (midiAsked) return midiAsked;
     if (!navigator.requestMIDIAccess) { midi.error = 'this browser has no MIDI (Chrome, Edge and Opera have)'; return (midiAsked = Promise.resolve(false)); }
     midiAsked = navigator.requestMIDIAccess().then((access) => {
-      const hook = () => { midi.devices = []; for (const port of access.inputs.values()) { midi.devices.push(port.name || port.id); port.onmidimessage = (e) => takeMidi(e.data); } };
-      hook(); access.onstatechange = hook; midi.on = true; midi.error = '';
+      if (midiGone) return false;
+      const hook = () => { midi.devices = []; for (const port of access.inputs.values()) { midi.devices.push(port.name || port.id); port.onmidimessage = hear; } };
+      hook(); access.onstatechange = hook; midiAccess = { access, hook }; midi.on = true; midi.error = '';
       return true;
     }, (err) => { midi.error = err?.name === 'SecurityError' || err?.name === 'NotAllowedError' ? 'MIDI is blocked for this site' : err?.message || 'no MIDI'; midiAsked = null; return false; });
     return midiAsked;
@@ -325,7 +335,9 @@ export function createInput() {
     document.documentElement.classList.toggle('live-audio', audio.active);
     document.dispatchEvent(new CustomEvent('bbops-live:audio', { detail: { active: audio.active, source: audio.source, error } }));
   }
+  let micTurn = 0, audioGone = false;
   function stopAudio() {
+    micTurn++;
     try { node?.disconnect(analyser); node?.disconnect(wide); node?.disconnect(tap); if (ear) node?.disconnect(ear); } catch {}
     got = read = 0;
     stream?.getTracks().forEach((t) => t.stop());
@@ -335,12 +347,16 @@ export function createInput() {
   }
   async function useMic() {
     stopAudio(); ensure();
+    const mine = micTurn; // (stopAudio counts up: a stop, another ask, or the end of this input while the browser asks)
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('this page may not use the microphone (it needs https)');
       // Phones clean up a call: echo cancelling and noise suppression remove
       // exactly the room sound this wants to hear.
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (mine !== micTurn || audioGone) { got.getTracks().forEach((t) => t.stop()); return false; } // (it came too late: nobody listens)
+      stream = got;
     } catch (err) {
+      if (mine !== micTurn || audioGone) return false;
       setActive('', err.name === 'NotAllowedError' ? 'the microphone is blocked for this site' : err.message);
       throw err;
     }
@@ -426,6 +442,6 @@ export function createInput() {
         return new Promise((ok) => { r.onstop = () => ok(new Blob(parts, { type: r.mimeType || 'audio/webm' })); r.stop(); });
       },
     },
-    destroy() { stopAudio(); try { analyser?.disconnect(); wide?.disconnect(); ear?.port.close(); } catch {} ear = null; off.forEach((f) => f()); }, // (the context stays: see SHARED)
+    destroy() { audioGone = true; stopAudio(); dropMidi(); try { analyser?.disconnect(); wide?.disconnect(); ear?.port.close(); } catch {} ear = null; off.forEach((f) => f()); }, // (the context stays: see SHARED)
   };
 }

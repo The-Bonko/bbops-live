@@ -70,8 +70,12 @@ function uncover() { $('cover').hidden = true; $('demos').hidden = true; documen
 // ------------------------------------------------------------------ playing
 async function play() {
   clearTimeout(P.timer);
-  if (!P.work || P.building) return;
-  P.building = true;
+  if (P.building) { P.again = true; return; } // (asked again while one is built: once it is there, see below)
+  if (!P.work) return;
+  P.building = true; P.again = false;
+  const work = P.work;
+  // Another work (or none, the gallery) was asked for while this one was built: this one goes, that one starts.
+  const overtaken = () => { if (P.work === work) return false; const later = P.again; P.again = false; if (later) play(); return true; };
   const url = URL.createObjectURL(P.work); // (the runtime knows a package by its type, application/zip)
   let api;
   try {
@@ -86,12 +90,15 @@ async function play() {
     api = await mount(opts);
   } catch (e) {
     P.building = false; URL.revokeObjectURL(url);
+    if (overtaken()) return;
     const nodes = (e.nodes || []).length ? `\n\nNodes: ${e.nodes.join(', ')}` : '';
     note('could not build: ' + e.message);
     card('error', 'This work cannot be built', `${esc(P.name || 'The file')} has a graph that does not work in this version. Open it in the studio to see which node is wrong.`, e.message.replace(/^bbops live: /, '') + nodes);
     return;
   }
   P.building = false; URL.revokeObjectURL(url);
+  if (P.work !== work) { api?.destroy?.(); overtaken(); return; }
+  if (P.again) { P.again = false; api?.destroy?.(); play(); return; } // (the same work asked again meanwhile, as the panel does with new values)
   P.api = api; P.mounts++;
   if (api.backend === 'none') {
     note('no backend: ' + api.st.tried.join(' | '));
@@ -113,7 +120,9 @@ function showPanel(api) {
   const panel = published(api.graph, describe());
   if (!panel) return;
   P.panel = controls({ panel, side: q.get('panel') === 'right' ? 'right' : 'left', title: P.name.replace(/\.live\.(json|zip)$/i, ''),
-    set: (params) => P.api?.set(params),
+    // (a slider moved while the work is built again has no page to go to: it is built once more with what the panel says)
+    set: (params) => { if (P.api) P.api.set(params); else if (P.building) P.again = true; },
+    changed: (values) => { P.values = values; }, // (so a restart after a lost GPU has what the panel shows)
     build: async (values) => { P.values = values; note('built again for the panel'); P.api?.destroy(); P.api = null; await play(); } });
   if (P.panel) note(`panel with ${panel.controls.length} controls`);
 }

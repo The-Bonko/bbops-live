@@ -94,7 +94,13 @@ function fewerDrops(graph) {
     out.nodes[id] = { ...n, params: { ...n.params, points: String(DROPS) } };
     const from = wires.find((w) => w.to[0] === id && w.to[1] === 'source')?.from[0], s = nodes[from];
     if (!s || !['scatter', 'pattern3d'].includes(s.type) || s.keys?.count || !(+s.params?.count > DROPS) || !(+s.params?.size > 0)) continue;
-    out.nodes[from] = { ...s, params: { ...s.params, count: DROPS, size: +(+s.params.size * Math.cbrt(+s.params.count / DROPS)).toFixed(3) } };
+    const fewer = { ...s, params: { ...s.params, count: DROPS, size: +(+s.params.size * Math.cbrt(+s.params.count / DROPS)).toFixed(3) } };
+    // A Scatter that feeds more than this fluid stays as it is for the others: the fluid gets a copy of its own.
+    if (!wires.some((w) => w.from[0] === from && !(w.to[0] === id && w.to[1] === 'source'))) { out.nodes[from] = fewer; continue; }
+    let copy = `${from}_web`; while (out.nodes[copy]) copy += '_';
+    out.nodes[copy] = fewer;
+    out.wires = (out.wires || wires).flatMap((w) => (w.from[0] === from && w.to[0] === id && w.to[1] === 'source' ? [{ ...w, from: [copy, w.from[1]] }]
+      : w.to[0] === from ? [w, { ...w, to: [copy, w.to[1]] }] : [w]));
   }
   return out || graph;
 }
@@ -222,3 +228,20 @@ export function coarserSkins(graph) {
   return out || graph;
 }
 export const hasFineSkins = (graph) => coarserSkins(graph) !== graph;
+// Every liquid Fluid 3D that takes more than one substep with pressure "squeeze" on pressure "solve" with one substep
+// (mpm.js), at the top of a graph and in its subnets: about a quarter of the simulation, for a device that cannot keep
+// up. The governor of index.js asks for it at the Web level after the coarser skin and before fewer points: the points
+// go on where they were (keep), and the water moves much as it did, where fewer points start it again.
+export function oneStepFluids(graph) {
+  if (!graph?.nodes) return graph;
+  let out = null;
+  for (const [id, n] of Object.entries(graph.nodes)) {
+    let m = n;
+    const p = n.params || {};
+    if (n.type === 'fluid3d' && (p.body ?? 'liquid') === 'liquid' && (p.pressure ?? 'squeeze') === 'squeeze' && !n.keys?.substeps && +(p.substeps ?? 4) > 1) m = { ...n, params: { ...p, pressure: 'solve', substeps: 1 } };
+    else if (n.graph) { const g = oneStepFluids(n.graph); if (g !== n.graph) m = { ...n, graph: g }; }
+    if (m !== n) ((out ||= { ...graph, nodes: { ...graph.nodes } }).nodes[id] = m);
+  }
+  return out || graph;
+}
+export const hasManySteps = (graph) => oneStepFluids(graph) !== graph;

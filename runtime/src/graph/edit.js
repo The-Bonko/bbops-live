@@ -164,7 +164,7 @@ export function pasteNodes(at, copy, dx = 30, dy = 30) {
     if (n.block) { if (map[n.block]) n.block = map[n.block]; else delete n.block; }
     for (const d of Object.values(n.drives || {})) if (d.pick && map[d.pick[0]]) d.pick[0] = map[d.pick[0]];
   }
-  for (const w of copy.wires) if (map[w.from[0]] && map[w.to[0]]) g.wires.push({ from: [map[w.from[0]], w.from[1]], to: [map[w.to[0]], w.to[1]], ...(w.range ? { range: w.range } : {}), ...(w.add ? { add: true } : {}), ...(w.delay ? { delay: w.delay } : {}), ...(w.draw ? { draw: w.draw } : {}) });
+  for (const w of copy.wires) if (map[w.from[0]] && map[w.to[0]]) g.wires.push({ from: [map[w.from[0]], w.from[1]], to: [map[w.to[0]], w.to[1]], ...(w.range ? { range: w.range } : {}), ...(w.add ? { add: true } : {}), ...(w.delay ? { delay: w.delay } : {}), ...(w.draw ? { draw: w.draw } : {}), ...(w.mute ? { mute: true } : {}) }); // (a muted wire stays muted)
   return Object.values(map);
 }
 // The frames and notes of a copy; gives the new ids.

@@ -146,6 +146,24 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   let memory = null;          // the flat ids of what keeps something from one step to the next, as the page built it (null: not known)
   let tiles = [];             // the names of the flat graph the page last sent a picture for
   const typed = Object.values(library).some((d) => d.outs); // an older runtime knows no types
+  // (editor.prepare, set)
+  function prepared(whole) {
+    whole.nodes ||= {}; whole.wires ||= [];
+    if (typed) migrate(whole, library); // port names of an older graph
+    // The Colour and Blend of the ground that the page once wrote into the graph (before they stayed out of it): the
+    // studio's own, untouched pairs go (ground.js).
+    { const u = ungrounded(whole); if (u !== whole) { whole.nodes = u.nodes; whole.wires = u.wires; } }
+    // A graph from before the nodes carried a picture: give it the room.
+    if (!whole.ui) {
+      whole.ui = { v: 2 };
+      for (const n of Object.values(whole.nodes)) { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
+      // (a note about a node, such as the notes of a demo: examples/notes.js, stays just above it)
+      for (const n of Object.values(whole.notes || {})) {
+        const on = n.at && whole.nodes[n.at];
+        if (on) { n.x = on.x - 8; n.y = on.y - n.h - 16; } else { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
+      }
+    }
+  }
   let types = null;           // the type of every wire, worked out at every draw
 
   root.tabIndex = 0;
@@ -2236,23 +2254,14 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   new ResizeObserver(() => { if (wantFit && root.clientWidth) { wantFit = false; fit(); } else draw(); }).observe(root);
 
   return {
+    // What set does to a graph before it shows it (the port names of an older graph, the ground the page once wrote, the
+    // room of the pictures), without showing it: the studio sends the first graph it opens to the page in this form,
+    // before the editor draws it (studio.js openStart), so both have the same graph. set does it again: nothing changes.
+    prepare(g) { prepared(g); },
     set(g, keepView = false) {
-      whole = g; whole.nodes ||= {}; whole.wires ||= [];
+      whole = g;
       editing = null; lastClick = { id: null, at: 0 };
-      if (typed) migrate(whole, library); // port names of an older graph
-      // The Colour and Blend of the ground that the page once wrote into the graph (before they stayed out of it): the
-      // studio's own, untouched pairs go (ground.js).
-      { const u = ungrounded(whole); if (u !== whole) { whole.nodes = u.nodes; whole.wires = u.wires; } }
-      // A graph from before the nodes carried a picture: give it the room.
-      if (!whole.ui) {
-        whole.ui = { v: 2 };
-        for (const n of Object.values(whole.nodes)) { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
-        // (a note about a node, such as the notes of a demo: examples/notes.js, stays just above it)
-        for (const n of Object.values(whole.notes || {})) {
-          const on = n.at && whole.nodes[n.at];
-          if (on) { n.x = on.x - 8; n.y = on.y - n.h - 16; } else { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
-        }
-      }
+      prepared(whole);
       // The same place in the new graph (after undo), or the top when it is gone.
       const before = path.join(PATH);
       let p = keepView ? [...path] : [];

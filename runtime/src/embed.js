@@ -98,10 +98,16 @@ export async function embed(into, src, options = {}) {
   const onEvent = (e) => { for (const k of [e.detail?.name, '*']) for (const f of hear.get(k) || []) f(e.detail); };
   document.addEventListener('bbops-live:event', onEvent);
 
+  // The GPU took the device away: start again, as often as it takes (also when a start fails, or finds no backend yet).
+  function again() {
+    if (gone) return;
+    clearTimeout(retry);
+    retry = setTimeout(() => start().then(() => { if (api?.backend === 'none' && !gone) { api.destroy(); api = null; again(); } }, again), Math.min(30000, 1000 * 2 ** tries++));
+  }
   async function start() {
     if (gone) return;
     try {
-      api = await mount({ ...rest, into: host, src, values, onLost: () => { api = null; retry = setTimeout(() => start().catch(() => {}), Math.min(30000, 1000 * 2 ** tries++)); } });
+      api = await mount({ ...rest, into: host, src, values, onLost: () => { api = null; again(); } });
     } catch (e) { cannotBuild(host, e); throw e; }
     if (gone) { api.destroy(); return; }
     tries = 0;
@@ -121,9 +127,10 @@ export async function embed(into, src, options = {}) {
     get api() { return api; },
     async set(name, value) {
       const c = find(name);
-      if (!c && (work.values.includes(name) || work.inputs.includes(name))) { api?.input(name, value); return true; } // (a value of the project, a Page In)
+      // (kept in values too, as a control is: a start after a lost GPU, or a build, gives them again)
+      if (!c && (work.values.includes(name) || work.inputs.includes(name))) { values[name] = value; api?.input(name, value); return true; } // (a value of the project, a Page In)
       const dot = String(name).lastIndexOf('.'), node = !c && dot > 0 ? work.find(String(name).slice(0, dot)) : null;
-      if (node) return node.set(String(name).slice(dot + 1), value); // (a node by its path, and its parameter)
+      if (node) { const done = node.set(String(name).slice(dot + 1), value); if (done !== false) values[name] = value; return done; } // (a node by its path, and its parameter)
       if (!c) { console.warn(`bbops live: the work publishes nothing called "${name}", has no value or Page In of that name, and no node at that path`, work.controls.map((x) => x.name)); return false; }
       values[c.name] = value;
       if (c.builds || !c.key) { api?.destroy(); api = null; await start(); } else api?.set({ [c.key]: value });

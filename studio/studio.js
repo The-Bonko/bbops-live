@@ -94,7 +94,7 @@ import { createWall } from './wall.js';
 import { screenByShape } from '../runtime/src/core/screens.js';
 import { createMasks } from './masks.js';
 import { MIX_SLOTS, blendCams, cameraFor, turned } from './view3d.js';
-import { createViewCam, viewCopy, cameraHere, VIEW_ID } from './viewcam.js';
+import { createViewCam, viewCopy, cameraHere, VIEW_ID, orbitInverted, setOrbitInverted } from './viewcam.js';
 import { createRamp } from './ramp.js';
 import { createPlane, paintPlane } from './plane.js';
 import { mixOf, outsOf, piecesOf, pointsOf, restOf, roomsOf, wandered } from '../runtime/src/graph/blendspace.js';
@@ -135,6 +135,48 @@ let studioTitle; // the title in the tab: that of studio/index.html, with ● wh
 let floats = null; // the panels that can float (float.js), made at the end
 const $ = (id) => document.getElementById(id) || floats?.find(id) || null; // (a panel can be in another window)
 const frame = $('page'), box = $('frame'), stage = $('stage'), note = $('note'), panel = $('panel'), work = $('work');
+// The still that studioposter.js put in the frame before this module loaded (fix A, plan/speed-top10-31-dec-2026.md). It
+// goes once the page shows a picture of its own, its poster (the same still: nothing to see) or its live picture, and at
+// once when the studio opens something else or has something to say instead. The height of the time bar is kept for
+// the next start, which keeps its room free under the poster (dockShown).
+const earlyHeld = () => document.documentElement.classList.contains('early-poster');
+function earlyGone(now = false) {
+  if (!earlyHeld()) return;
+  document.documentElement.classList.remove('early-poster');
+  for (const i of box.querySelectorAll('img.studio-poster')) { if (now) i.remove(); else { i.style.opacity = '0'; setTimeout(() => i.remove(), 300); } }
+}
+// The room for the time bar goes once the bar is there (or the page of its own has none); its height is kept for the next start.
+function dockShown() {
+  const html = document.documentElement, dock = $('timeline');
+  if (!html.classList.contains('early-dock')) return;
+  html.classList.remove('early-dock');
+  const h = dock.hidden ? 0 : dock.getBoundingClientRect().height; // (not offsetHeight, which rounds: a pixel would move)
+  if (h) try { localStorage.setItem('bbops-live-studio:dock', h.toFixed(2)); } catch { /* not kept */ }
+}
+// The first graph the studio opens is drawn in the editor after the page has drawn it (fix B, plan/speed-top10-31-dec-2026.md):
+// the page and the studio share one thread, and the graph view with its panels took some 0.7 s of it on a slow computer
+// before the page could build. Meanwhile the graph pane is empty and takes no clicks (an edit there would be of the empty
+// canvas); a page that does not draw (kernels that do not compile, no backend) shows it at its answer, and 6 s at most.
+let lateEditor = 0;
+// Has the page in the frame set this mark (performance.mark of index.js)? Never for a page of another origin.
+function frameMarked(name) { try { return frame.contentWindow?.performance.getEntriesByName(name).length > 0; } catch { return false; } }
+function editorLate() {
+  const id = ++lateEditor, t0 = performance.now();
+  $('graph').classList.add('late');
+  // (a hand that begins to work before that: the graph at once, before its key or click is taken)
+  for (const t of ['keydown', 'pointerdown']) addEventListener(t, editorNow, { capture: true, once: true });
+  const tick = () => { if (id !== lateEditor) return; if (frameMarked('bbops:live') || performance.now() - t0 > 6000) editorNow(); else setTimeout(tick, 50); };
+  setTimeout(tick, 50);
+}
+function editorNow() {
+  if (!$('graph').classList.contains('late')) return;
+  lateEditor++; $('graph').classList.remove('late');
+  for (const t of ['keydown', 'pointerdown']) removeEventListener(t, editorNow, { capture: true });
+  if (!editor || !S.graph) return;
+  editor.set(S.graph); editor.fit();
+  drawNodePanel(); showErrors(); drawExport(); // (drawExport: what the editor knows of linked blocks, and the canvas kept)
+}
+{ const watch = () => { if (!earlyHeld()) return; if (frameMarked('bbops:picture')) earlyGone(); else setTimeout(watch, 50); }; watch(); }
 
 const S = {
   url: '',          // the address in the frame
@@ -262,9 +304,12 @@ let liveRoom = null; // the live room (room.js), made once the studio is there
 // ?backend=webgpu or webgl2 in the address of the studio: the canvas uses that backend (stage.html); anything else, the
 // usual choice (WebGPU where there is one).
 const BACKEND = ['webgpu', 'webgl2'].find((b) => new URLSearchParams(location.search).get('backend') === b) || '';
+// ?nogov in the address of the studio: the canvas plays without its governor, at the level and scale it began with (a
+// measurement that compares runs, tools/speedaudit.mjs --gate).
+const NOGOV = new URLSearchParams(location.search).has('nogov');
 function withBackend(url) {
-  if (!BACKEND || !url) return url;
-  try { const u = new URL(url, location.href); if (u.pathname !== STAGE || u.searchParams.has('backend')) return url; u.searchParams.set('backend', BACKEND); return u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; } catch { return url; }
+  if ((!BACKEND && !NOGOV) || !url) return url;
+  try { const u = new URL(url, location.href); if (u.pathname !== STAGE || (BACKEND ? u.searchParams.has('backend') : u.searchParams.has('nogov'))) return url; if (BACKEND) u.searchParams.set('backend', BACKEND); if (NOGOV) u.searchParams.set('nogov', ''); return u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; } catch { return url; }
 }
 function load(text, keepFile = false) {
   const url = withBackend(normalise(text));
@@ -276,7 +321,8 @@ function load(text, keepFile = false) {
   if (!keepFile) { S.handle = null; S.fileName = ''; stops.clear(); }
   $('url').value = url;
   panel.hidden = true;
-  showNote('<h1>Loading…</h1>');
+  if (earlyHeld() && !isStage()) earlyGone(true); // (a page of its own: the still was of the canvas)
+  showNote(earlyHeld() ? '' : '<h1>Loading…</h1>');
   frame.allow = ownPage(url) ? 'microphone; camera; midi; autoplay' : 'autoplay';
   frame.classList.toggle('own', !isStage()); // white behind a page of your own, as a browser has it; the canvas page paints its own dark
   frame.src = url;
@@ -313,7 +359,7 @@ function choices(back = false) {
 function startScreen() {
   const back = isStage();
   S.url = ''; S.page = null; frame.removeAttribute('src'); panel.hidden = true;
-  $('topbar').hidden = $('timeline').hidden = $('graphpane').hidden = $('split').hidden = $('nodefloat').hidden = $('pinfloat').hidden = $('viewing').hidden = true;
+  $('topbar').hidden = $('timeline').hidden = $('graphpane').hidden = $('split').hidden = $('nodefloat').hidden = $('pinfloat').hidden = $('viewing').hidden = true; dockShown();
   $('address').hidden = false;
   clearInterval(helloTimer);
   // From a canvas, the start screen is a step in the history: the Back of the browser brings the canvas back.
@@ -354,7 +400,7 @@ frame.addEventListener('load', () => {
 
 // A note for after the next canvas is built (a canvas that is built clears the note).
 const takeTold = () => { const t = S.told || ''; S.told = ''; return t; };
-function showNote(html, soft = false) { note.className = 'note' + (soft ? ' soft' : ''); note.innerHTML = html; }
+function showNote(html, soft = false) { if (html && earlyHeld()) earlyGone(true); note.className = 'note' + (soft ? ' soft' : ''); note.innerHTML = html; }
 
 let heardLibrary = null;
 window.addEventListener('message', (e) => {
@@ -439,6 +485,9 @@ function onState(m, origin) {
   // loads again sends its library again, and every example was laid out anew, 40 ms at 4x)
   // The empty canvas has just loaded: put the graph on it that was last made
   // here, or the one to start from. Its answer is then the fresh state.
+  // straight: an example by its address is sent to the page from this very answer, not after a held canvas of its own and
+  // the answer to that: its build begins a round trip and a drawing of the editor sooner (fix B, plan/speed-top10-31-dec-2026.md).
+  let straight = false;
   if (S.fresh && !S.booted && !S.pending && isStage() && m.library) {
     if (!keptRead) { bootRead.then(() => { if (!S.booted) onState(m, origin); }); return; } // (it is read from IndexedDB)
     S.booted = true; S.origin = origin; S.graph = null;
@@ -455,13 +504,17 @@ function onState(m, origin) {
     S.heldStart = opens && !example;
     // The canvas kept here shows the still of it that was taken last (snapshot.js), if that still is of this same graph.
     if (!opens && mine && snapNow?.sign === mineSign) S.posterNext = URL.createObjectURL(snapNow.blob);
-    say('mount', { floor: UI.floor, graph: first, quality: 'auto', ...(opens ? { held: true } : null) });
-    if (!opens) offerKept(); // (another work opens at once: what was kept before is not its business)
-    return;
+    else if (!opens && !mine) S.posterNext = 'demos/posters/rings.webp'; // (the example it starts with: studioposter.js showed it already)
+    if (example) straight = true; // (this answer is taken as that of the empty canvas, and the example goes out from it: below)
+    else {
+      say('mount', { floor: UI.floor, graph: first, quality: 'auto', ...(opens ? { held: true } : null) });
+      if (!opens) offerKept(); // (another work opens at once: what was kept before is not its business)
+      return;
+    }
   }
   // The page may tell about its own empty canvas once more while ours is on its way. Taken for the answer, it
   // would be shown, and kept in this browser over the canvas that was there.
-  if (S.fresh && S.booted && !S.page && !S.broken && isStage() && !m.answered) return;
+  if (S.fresh && S.booted && !S.page && !S.broken && isStage() && !m.answered && !straight) return;
   const quiet = (S.viewUpgrading || S.lookQuiet) && !!m.graph; // (the answer to the quiet build of the switch: nothing else changed)
   S.page = m; S.building = false; S.viewUpgrading = false; S.lookQuiet = false; viewFirstSent = null;
   // The answer to the quiet build that put in the switch of the view camera (viewSoon): the graph, its panels and its
@@ -480,14 +533,15 @@ function onState(m, origin) {
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: chosen, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); modelVariants.draw(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: chosen, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); modelVariants.draw(); liveRoom?.redraw(); blankAsk(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
   stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
   if (S.drawer === undefined || (S.mode === 'graph') !== wasGraph) S.drawer = S.mode !== 'graph'; // a built-in feature has its parameters in the drawer
   syncLayout();
-  $('timeline').hidden = false; $('topbar').hidden = false;
+  $('timeline').hidden = false; $('topbar').hidden = false; dockShown();
   say('previews', { on: S.mode === 'graph' && UI.thumbs && UI.graph });
+  say('lighter', { on: UI.lighter !== false }); drawLighter();
   motion.again();
   say('timing', { on: !!UI.load }); if (masksAsked) say('masks', { on: true }); reader.again();
   if (S.mode === 'graph' && (S.fresh || !S.graph || !wasGraph)) {
@@ -503,6 +557,7 @@ function onState(m, origin) {
     S.problems = [];
     showErrors();
   }
+  if (m.wrong?.length || m.backend === 'none' || S.stuck) editorNow(); // (a page that will not draw it: the graph at once)
   if (S.fresh) remember(S.url);
   if (S.fresh && S.pending) {
     // A preset was dropped before its page was there: apply it now.
@@ -514,15 +569,17 @@ function onState(m, origin) {
   if (S.rooming && S.mode === 'graph' && editor) { const code = S.rooming; S.rooming = null; history.replaceState(null, '', location.pathname + location.search); setTimeout(() => liveRoom.join(code)); } // (#room=: a live room)
   if (S.sharing && S.mode === 'graph' && editor) { const code = S.sharing; S.sharing = null; setTimeout(() => openShared(code)); } // (#live=: a work in the link)
   if (S.fresh && S.following && S.mode === 'graph' && editor) { const address = S.following; S.following = null; setTimeout(() => followAddress(address)); } // (?follow=: the file of an agent)
+  const before = straight ? presetText() : null; // (what counts as unsaved stays as it was: measured against the canvas before)
   if (S.fresh && S.opening && S.mode === 'graph' && editor) { // (once, after the first canvas: what the address asked for)
     const pick = openingOf(S.opening, S.page.library);
     const key = S.opening.startsWith('example/') ? S.opening.slice(8) : '';
     if (pick) window.bbCount?.(S.opening.startsWith('example/') ? S.opening : 'open/' + S.opening);
     S.opening = null;
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]open=[^&]*/, '').replace(/^&/, '?') + location.hash);
-    if (pick) setTimeout(() => openStart(pick, key));
+    if (pick && straight) openStart(pick, key, true); // (the graph goes to the page before the editor draws it)
+    else if (pick) setTimeout(() => openStart(pick, key));
   }
-  if (S.fresh) { S.fresh = false; S.baseline = presetText(); if (S.mode === 'graph') assets.check(true); }
+  if (S.fresh) { S.fresh = false; S.baseline = before ?? presetText(); if (S.mode === 'graph') assets.check(true); }
   showNote(m.backend === 'none'
     ? (S.mode === 'graph' ? '' : '<p><b>No WebGPU and no WebGL2 here.</b> The page runs without the live layer, so there is nothing to see. ' + escapeHtml((m.tried || []).join('; ')) + '</p>')
     : takeTold(), true);
@@ -787,7 +844,7 @@ function studioCommands() {
   return [['b-style', 'Style of the project', 'style colours colors type fonts space theme brand palette'], ['b-renders', 'Renders', 'render export film movie video picture sequence'],
     ['b-library', 'Library', 'library nodes browse'], ['g-share', 'Share a link', 'share link send url'], ['g-kept', 'Versions kept in this browser', 'versions history kept restore backup'],
     ['g-perpixel', 'Read fields per pixel', 'field per pixel map mapping falloff middle one number each'], ['g-assets', 'Files of the project', 'files package zip assets missing collect'], ['b-compare', 'Compare with a held picture', 'compare hold'], ['b-pick', 'Colour under the mouse', 'colour color pick picker eyedropper'],
-    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-full', 'Present', 'full screen fullscreen presentation present picture only canvas only'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
+    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-lighter', 'Lighter while moving', 'lighter fast faster light hand moving drag orbit quality pixels'], ['b-full', 'Present', 'full screen fullscreen presentation present picture only canvas only'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
     ['b-player', 'Open in Player', 'player window show'], ['b-web', 'Export for web', 'export web zip site embed']]
     .map(([id, title, words]) => { const b = $(id); return b && { title, words, help: b.title, where: WHERE[b.closest('.drop2')?.id] || 'studio', off: b.hidden || b.disabled, run: () => b.click() }; }).filter(Boolean);
 }
@@ -1318,6 +1375,15 @@ function syncLayout() {
   if (!graph || !UI.graph) $('nodefloat').hidden = $('pinfloat').hidden = true; else if (!panels.some((p) => $(p).querySelector('.dragging'))) drawNodePanel();
   layout();
 }
+// Nodes in view without their small picture (another level, a new node): the page makes a set only when it drew something
+// new since the last one (runtime/src/studio.js), so it is asked once for these.
+let blankSaid = '';
+function blankAsk() {
+  if (!UI.thumbs || S.mode !== 'graph') return;
+  const ids = [...document.querySelectorAll('#graph .node.pictured.blank')].map((n) => n.dataset.id).join(',');
+  if (ids && ids !== blankSaid) say('previews', { on: S.mode === 'graph' && UI.thumbs && UI.graph, again: true });
+  blankSaid = ids;
+}
 const flip = (key) => { UI[key] = !UI[key]; keepUI(); syncLayout(); say('previews', { on: S.mode === 'graph' && UI.thumbs && UI.graph }); };
 $('b-graph').onclick = () => flip('graph');
 $('b-thumbs').onclick = () => flip('thumbs');
@@ -1326,6 +1392,9 @@ $('b-quiet').onclick = () => flip('quiet');
 $('b-corner').onclick = () => flip('corner');
 // The floor grid (runtime/src/graph/floor.js): there while a Camera is displayed, and never in a render.
 const camShown = () => S.mode === 'graph' && !!S.graph && !!S.page?.library && isCamShown(S.graph, S.page.library);
+// Lighter while moving (runtime/src/index.js handLight): on unless turned off here; the choice of this browser.
+const drawLighter = () => { const b = $('b-lighter'); if (b) { b.hidden = S.mode !== 'graph'; b.classList.toggle('on', UI.lighter !== false); } };
+$('b-lighter').onclick = () => { UI.lighter = UI.lighter === false; keepUI(); drawLighter(); say('lighter', { on: UI.lighter }); };
 function flipFloor() { UI.floor = !UI.floor; keepUI(); drawFloor(); if (camShown()) sendGraph(); gizmos.draw(); }
 function drawFloor() {
   const b = $('b-floor'), on = camShown();
@@ -2269,14 +2338,15 @@ function tintNow() {
 }
 const tinted = (g, tint) => (tint == null ? g : { ...g, tint });
 function retint() { if (S.page && editor && tintNow() !== tintSent) sendGraph(); }
-function sendGraph() {
+// now: at once, not 120 ms later (the first graph the studio opens: openStart).
+function sendGraph(now = false) {
   clearTimeout(graphTimer);
   S.stuck = ''; S.stuckNodes = []; // what was wrong was wrong with the graph before
   // The clock carries on from where it is: a new wire does not send time back to 0.
   // building: until the page answers, a number goes along even when the page did not know its node yet.
   // was: a Drive that just became a node, so that what it remembers goes along.
   liveRoom?.changed();
-  graphTimer = setTimeout(() => {
+  const go = () => {
     // The first material of a Model in its workspace makes the Work Light read the look of every part (looksOf), which
     // builds a heavier Work Light: that build goes quietly beside the picture (gently, as the view switch did), the plain
     // Work Light draws on meanwhile, and the material shows once it is there (plan/material-quiet-30-dec-2026.md).
@@ -2293,7 +2363,8 @@ function sendGraph() {
     sendingGraph = true; try { say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}), ...(quiet ? { gently: true } : null) }); } finally { sendingGraph = false; }
     if (quiet) S.lookQuiet = true;
     S.renamed = null;
-  }, 120);
+  };
+  if (now) go(); else graphTimer = setTimeout(go, 120); // (edits that come one after another go as one)
 }
 // What is wrong with the graph: the line under it, the nodes that caused it in red, and the message in the
 // panel of such a node. In this order: the graph could not be built (S.stuck), a kernel does not compile
@@ -2569,7 +2640,13 @@ function viewed(g) {
   const focus = modelOpen() ? focusOf(g) : null, mats = modelOpen() ? editor.level.path : null;
   const under = camUnder(); wasUnder = under;
   // (without a hand, a view and a Model to shape or focus: the graph itself, with the switch of the view camera once it has it)
-  if (!byEye && !viewCam?.active && !shaping && !focus && !kinds && !under && !mats) return (viewUpgraded || VIEW_FIRST && !viewRefused) && S.mode === 'graph' && hasType(g, VIEW_CAMS) ? (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) }) : g;
+  // (the switch goes in: so viewSoon knows the builds of this graph have it and does not build the same graph once more,
+  // a whole build again on the slow laptop, 5-11 s after the first picture, and a quiet one: 31 Dec 2026)
+  if (!byEye && !viewCam?.active && !shaping && !focus && !kinds && !under && !mats) {
+    if (!((viewUpgraded || VIEW_FIRST && !viewRefused) && S.mode === 'graph' && hasType(g, VIEW_CAMS))) return g;
+    viewUpgraded = true;
+    return (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) });
+  }
   const copy = viewedLast = structuredClone(g);
   // In the workspace the picture outside the Model is dimmed: a Model Focus in front of the Output (modelfocus.js).
   if (focus) {
@@ -3260,7 +3337,9 @@ $('gizmos').append(viewBox);
       b('vcfront', 'Front', 'The view camera from the front', () => viewCam.view('front')),
       b('vctop', 'Top', 'The view camera from above', () => viewCam.view('top')),
       b('vcside', 'Side', 'The view camera from the side', () => viewCam.view('side')),
-      b('vcframe', 'Frame', 'The selected shape, or the whole work, in view (F over the picture)', () => viewCam.frame())));
+      b('vcframe', 'Frame', 'The selected shape, or the whole work, in view (F over the picture)', () => viewCam.frame()),
+      // (how a drag turns the view: as Blender by default, or the other way round; kept in this browser)
+      b('vcinvert', 'Invert orbit', '', () => { setOrbitInverted(!orbitInverted()); viewSaid = ''; drawViewLabel(); })));
   viewBox.addEventListener('pointerdown', (e) => e.stopPropagation());
 }
 // What the workspace dims by (viewed): a Model on the top level, a Volume Surface that shows it, and the Output. null: none.
@@ -3312,6 +3391,9 @@ function drawViewLabel() {
   q('vclock').title = locked ? 'Locked: navigating moves the Camera node itself. Click to navigate a view camera of the studio instead' : 'Lock the view to the Camera: navigating then moves the Camera node itself';
   q('vcflat').textContent = flat ? 'Flat' : 'Perspective'; q('vcflat').title = flat ? 'The view camera without a vanishing point: click for perspective' : 'The view camera with perspective: click for flat (far is as large as near)';
   for (const c of ['vcflat', 'vcfront', 'vctop', 'vcside', 'vcframe']) q(c).disabled = locked;
+  const inv = orbitInverted();
+  q('vcinvert').setAttribute('aria-pressed', String(inv)); q('vcinvert').classList.toggle('on', inv);
+  q('vcinvert').title = inv ? 'Orbit inverted: a drag to the right turns the work to the left, down shows its bottom. Click for the way Blender turns' : 'A drag turns the work as Blender does (as if you hold it: right turns it right, down shows the top). Click to invert';
 }
 setInterval(() => { drawViewLabel(); sendView(); }, 300);
 // The right button held over the picture flies the view camera: W A S D, Q and E down and up (Shift faster), the mouse
@@ -4465,20 +4547,25 @@ $('g-example').onchange = () => {
 };
 // Something to begin from on the canvas, as a project of its own: an example ({ title, graph, comps, style }), or a recipe
 // or the small graph around a node made into one (openingOf).
-function openStart(pick, key = '') {
+// first: the first thing the studio opens (straight, above): the graph goes to the page at once, before the editor and its
+// panels are drawn (they take some 0.7 s on a slow computer, and the build of the page waits for nothing of them).
+function openStart(pick, key = '', first = false) {
   if (!pick || !editor) return;
   setExample(key); setDoc(freshDoc(key ? 'example:' + key : 'new'));
   if (key && EXAMPLES[key]) S.posterNext = `demos/posters/${encodeURIComponent(key)}.webp`; // (shown only where the canvas has no picture yet)
   S.project = null; // an example is a project of its own
+  S.handle = null; S.fileName = ''; // … and Save does not write it over the file that was open
   S.graph = fineByDefault(structuredClone(pick.graph));
   // … with the comps it brings, that its Comp nodes show.
   if (pick.comps) { S.project = readProject({ main: 'main', comps: [{ id: 'main', name: 'Main', graph: S.graph }, ...structuredClone(pick.comps).map((c) => ({ ...c, graph: fineByDefault(c.graph) }))] }); S.comp = S.project.main; pasts.clear(); } // (its comps too: an instance worked out at 3/4 of its pixels looked soft beside the page, B 29 Dec)
   if (pick.style) { S.project = setStyle(project(), structuredClone(pick.style)); for (const c of S.project.comps) dressHere(c.graph, pick.style); }
   if (isStage() && fits()) steady('x1080');
   S.wasFit = false;
-  S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph);
+  S.pin = null; context.clear(); motion?.clear();
+  if (first) { editor.prepare(S.graph); sendGraph(true); editorLate(); } // (the page builds it while the editor waits: the graph comes in after the picture)
+  else editor.set(S.graph);
   setScene(pick.title); setStart(pick.title);
-  pushHistory(); sendGraph(); drawExport();
+  pushHistory(); if (!first) sendGraph(); drawExport();
 }
 // What the address asks to open (?open=…, from a page of the Library on the web): 'example/<key>', 'recipe/<title>', or
 // a node by its type, which comes with the small graph of its library picture around it. null when there is no such thing.
@@ -4611,7 +4698,7 @@ function openComp(id) {
   const was = pasts.get(id); past.list = was?.list || []; past.at = was?.at ?? -1;
   S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph); pushHistory();
   S.stuck = ''; S.stuckNodes = [];
-  showSize(compOf(p, id).format);
+  showSize(compOf(p, id).format || (S.size === 'x1080' ? '' : 'fit')); // (a comp without a format is in Fit: not in the size of the comp before)
   byEye = null; drawByEye(); // (another comp: the hand held a camera of the one before)
   S.building = true; say('mount', { floor: UI.floor, graph: S.graph, quality: S.page.qualityAsked });
   drawExport(); drawLine(); showViewing();
@@ -4789,6 +4876,12 @@ async function save(as) {
 
 // With a page loaded, the preset goes onto that page. On an empty studio the
 // preset brings its own page along (the "page" note in the file).
+// The text of a file as a preset, or an error: said before the file is taken as the one Save writes to.
+function presetIn(text) {
+  const p = JSON.parse(text);
+  if (!p || typeof p !== 'object' || !p.feature) throw new Error('this is not a bbops live preset');
+  return p;
+}
 function applyPreset(p, name) {
   setExample(''); // (a file is no built-in example)
   setDoc(name ? 'file:' + name : freshDoc('work'));
@@ -4840,14 +4933,19 @@ const bare = () => (S.size === 'x1080' ? 'fit' : '');
 const follow = createFollow({
   host: $('filebar'), handle: () => S.handle, take: takeFile,
   // (not while a hand is on the Model: the step of an agent waits until the drag is over, then lights what it changed)
-  ready: () => !!S.page && S.mode === 'graph' && !!S.graph && !!editor && !S.fresh && !S.pending && !modelSpace.busy?.(), dirty: () => presetText() !== S.baseline,
+  ready: () => !!S.page && S.mode === 'graph' && !!S.graph && !!editor && !S.fresh && !S.pending && !modelSpace.busy?.() && !$('graph').classList.contains('late'), dirty: () => presetText() !== S.baseline,
 });
 async function open() {
   try {
     let file;
     if (window.showOpenFilePicker) {
       const [handle] = await showOpenFilePicker(picker);
-      S.handle = handle; file = await handle.getFile(); follow.opened(file);
+      file = await handle.getFile();
+      // Only a file that is a preset becomes the file Save writes to: else Save would write the work that is open into it.
+      const p = presetIn(await file.text());
+      S.handle = handle; follow.opened(file);
+      applyPreset(p, file.name);
+      return;
     } else {
       file = await new Promise((done) => { const i = el('input', { type: 'file', accept: '.json' }); i.onchange = () => done(i.files[0]); i.click(); });
     }
@@ -5040,16 +5138,22 @@ addEventListener('drop', async (e) => {
   shield(false);
   const item = [...e.dataTransfer.items].find((i) => i.kind === 'file');
   const media = item?.getAsFile();
+  // (a file is kept in the browser first: a node is added only where the drop was, not in a work or comp opened meanwhile)
+  const here = `${S.doc}\n${S.comp}\n${editor?.level?.prefix ?? ''}`, addKept = async (type) => {
+    const src = await keepFile(media);
+    if (here !== `${S.doc}\n${S.comp}\n${editor?.level?.prefix ?? ''}`) { showNote(`<p><b>${escapeHtml(media.name)}</b> is kept in this browser, but another work was opened meanwhile: drop it again.</p>`, true); return; }
+    editor.add(type, { src }, { x: e.clientX, y: e.clientY });
+  };
   // A 3D model becomes a Mesh In where it was dropped; it stays in this browser, as a film does.
   if (media && /\.(glb|gltf)$/i.test(media.name) && S.mode === 'graph' && editor) {
     if (/\.gltf$/i.test(media.name)) { showNote(`<p><b>${escapeHtml(media.name)}</b>: a .gltf usually needs the files beside it. Export a .glb (one file), or give the address of the .gltf in a Mesh In.</p>`, true); return; }
-    editor.add('meshin', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY });
+    await addKept('meshin');
     return;
   }
   // A splat capture becomes a Splat In.
-  if (media && /\.(ply|splat|spz)$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('splatin', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
+  if (media && /\.(ply|splat|spz)$/i.test(media.name) && S.mode === 'graph' && editor) { await addKept('splatin'); return; }
   // A simulation from elsewhere becomes a Cache In.
-  if (media && /\.bbcache(\.gz)?$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('cachein', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
+  if (media && /\.bbcache(\.gz)?$/i.test(media.name) && S.mode === 'graph' && editor) { await addKept('cachein'); return; }
   // A picture on the workspace of a Model becomes parts of it: its outline a body, its colours parts (pictureoutline.js).
   if (media && /^image\//.test(media.type) && modelOpen()) { modelSpace.picture(media, { clientX: e.clientX, clientY: e.clientY }); return; }
   // A film or a picture over the row of scenes becomes a clip there.
@@ -5064,7 +5168,7 @@ async function openFile(file, handle) {
     if (!file) return;
     if (/\.html?$/i.test(file.name)) throw new Error('that is a page, not a preset. A page has to be served: type its address (for example localhost:8000/…) in the bar above.');
     if (/\.zip$/i.test(file.name)) { await assets.openPackage(file); return; } // a package: the project with its files
-    const p = JSON.parse(await file.text());
+    const p = presetIn(await file.text()); // (before the handle is taken: a file that is no preset is not written to)
     const h = await handle?.catch(() => null);
     S.handle = h?.kind === 'file' ? h : null; if (S.handle) follow.opened(file);
     applyPreset(p, file.name);

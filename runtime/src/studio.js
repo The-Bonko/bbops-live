@@ -131,6 +131,12 @@ export function connect({ origin, mount, features, contract, live, options }) {
   }
 
   // Only counted while the studio shows it.
+  // What the studio holds for the page beside the graph: the workspace of a Model open (one picture at a time, index.js
+  // gate), its Work Light held by key L (lock), a hand down or a build of it under way (hand: the Work Light stays),
+  // every Pose straight outside Move (rest), and View, "Lighter while moving" (lighter). It goes with every build as
+  // _held, and the page gives it on to the builds it makes of its own (the governor, a lost context, a Model in cm on
+  // another size, a mesh that looks again), so each starts with it (index.js, at the end of mountNow).
+  const held = { open: false, lock: false, hand: false, rest: false, lighter: true };
   let wantTimes = false, tracking = null; // tracking: stops the Track of a tracker
   // Paused, the times are measured warm now and then: a few steps back to back, and back to the same step (index.js
   // warmTimes). Playing, a fast card rests between pictures and its times count its lower clock.
@@ -244,11 +250,16 @@ export function connect({ origin, mount, features, contract, live, options }) {
       }
     } finally { seekBusy = false; }
   }
+  // The steps between two pictures of a drag take as long as the last such picture took, from 24 ms (a frame, where a
+  // picture is cheap) to 250 ms: where a picture costs 300 ms (smoke on a small card) most of the time went to pictures,
+  // and the far time came about 6x later (fix H, plan/speed-top10-31-dec-2026.md). A newer time still stops them at once.
+  let pictureCost = { l: null, ms: 0 };
   async function forward(l, frame, quick = false) { // frame: how many steps it has to have taken
     const was = l.st.paused;
     l.setPaused(true);
-    if (frame - l.st.frame > 2) await l.catchTo?.(frame - 1, quick ? { ms: 24, stop: () => seekNext !== null } : undefined); // the steps between unseen, where the graph allows it (index.js catchTo)
-    if (quick && l.st.frame < frame - 1) { if (seekNext === null) await l.run(1); } // (on its way: one picture of where it got to)
+    const ms = Math.min(250, Math.max(24, pictureCost.l === l ? pictureCost.ms : 0));
+    if (frame - l.st.frame > 2) await l.catchTo?.(frame - 1, quick ? { ms, stop: () => seekNext !== null } : undefined); // the steps between unseen, where the graph allows it (index.js catchTo)
+    if (quick && l.st.frame < frame - 1) { if (seekNext === null) { const t = performance.now(); await l.run(1); pictureCost = { l, ms: performance.now() - t }; } } // (on its way: one picture of where it got to)
     else for (let tries = 0; tries < 4 && l.st.frame < frame; tries++) await l.run(frame - l.st.frame);
     l.setPaused(was);
     stats();
@@ -259,14 +270,21 @@ export function connect({ origin, mount, features, contract, live, options }) {
   // so how often they come follows what they cost: never more than about a tenth of the time.
   let range = null; // the part of the timeline that plays again and again (graph.ui.range), or null
   let wantThumbs = false, thumbBusy = false, thumbWait = 0, thumbEvery = 200;
+  // (what the last set was made from: the page and how many pictures it had drawn. A page that drew nothing since has the
+  // same tiles, so none are made: in a paused workspace a set came every 200 ms and worked every result out again, the
+  // splats of a figure too, on the card the whole time; B's laptop, 31 Dec. The studio asks again (previews, again) when
+  // the graph view has nodes without a picture, such as another level)
+  let thumbKey = '', thumbFor = null;
   // (The studio sends its graphs with the style already in them: the style the page began with is an old one by then.)
   let proxied = false; // the studio plays the nodes past their "live" bound at that bound (graph/live.js)
-  const again = (extra) => mount({ ...options(), src: undefined, style: undefined, previews: true, watch: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, held: false, poster: undefined, proxy: proxied, ...extra });
+  const again = (extra) => mount({ ...options(), _held: held, src: undefined, style: undefined, previews: true, watch: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, held: false, poster: undefined, proxy: proxied, ...extra });
   setInterval(() => {
     const l = live();
     if (!wantThumbs || thumbBusy || late || !l?.graph) return; // late: another graph is on its way, this one is not started again
     if ((thumbWait -= 200) > 0) return;
     if (l.working?.()) return; // (a hand works in a Model: the card draws what it does first, index.js work)
+    const key = typeof l.st?.drawn === 'number' ? `${l.st.drawn} ${l.st.frame}` : '';
+    if (key && l === thumbFor && key === thumbKey) return;
     if (!l._feature.atlas) { // the page started this graph itself, without previews
       thumbBusy = true;
       again({ graph: l.graph, quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {}).finally(() => { thumbBusy = false; });
@@ -276,7 +294,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const t0 = performance.now();
     thumbBusy = true;
     // (a page made before thumbsLater, or one that is not a mount of index.js, has only thumbs)
-    Promise.resolve(l.thumbsLater ? l.thumbsLater() : l.thumbs?.()).then((t) => { if (t) window.parent.postMessage({ bbopsLive: 'thumbs', ...t }, origin, [t.bitmap]); return t && l._done(); }).catch(() => {}).finally(() => { thumbBusy = false; thumbEvery = Math.min(4000, Math.max(200, (performance.now() - t0) * 10)); thumbWait = thumbEvery - 200; });
+    Promise.resolve(l.thumbsLater ? l.thumbsLater() : l.thumbs?.()).then((t) => { if (t) { window.parent.postMessage({ bbopsLive: 'thumbs', ...t }, origin, [t.bitmap]); thumbKey = key; thumbFor = l; } return t && l._done(); }).catch(() => {}).finally(() => { thumbBusy = false; thumbEvery = Math.min(4000, Math.max(200, (performance.now() - t0) * 10)); thumbWait = thumbEvery - 200; });
   }, 200);
 
   // What runs through a wire. The runtime draws the wire's values into a
@@ -512,8 +530,6 @@ export function connect({ origin, mount, features, contract, live, options }) {
   const record = () => { if (!recording) return; look(); requestAnimationFrame(record); };
 
   let answered = false, begun = null; // answered: what runs is what the studio asked for, not what the page began with (begun)
-  let workOpen = false; // (the workspace of a Model is open: one picture at a time, index.js gate)
-  let workLocked = false; // (the Work Light held by key L: every new graph of the workspace gets it)
   let mounting = 0, late = null; // late: numbers and keys that came while a graph was being built; the new one gets them too
   window.addEventListener('message', async (e) => {
     if (e.source !== window.parent || e.origin !== origin) return;
@@ -522,7 +538,9 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'hello': told = false; sendState(); roleSig = ''; soundSig = ''; stats(); break;
       case 'set': {
         if (late) Object.assign(late.params, m.params);
-        l?.set(m.params || {}, !!late);
+        // (a hand changes it: a lighter picture where a picture is slow, index.js. Only told when the studio wants it: a build
+        // of the page's own, such as the governor's, starts with it on and never heard the studio's "off")
+        l?.set(m.params || {}, !!late); if (held.lighter) l?.moved?.();
         break;
       }
       // The mouse over the empty space of a graph that lies over the picture: it moves the pointer of the work, as a
@@ -539,7 +557,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'acting': window.dispatchEvent(new Event('bbops-acted')); break; // (a hand on the studio: index.js waits with a build for the Web level)
       case 'navplain': plainNav = !!m.on; break; // the wheel without Alt dollies the camera (the studio, while it does not play)
       case 'still': l?.setStill(!!m.on); break;
-      case 'work': if (m.open !== undefined) { workOpen = !!m.open; l?.gate?.(workOpen); } if (m.lock !== undefined) { workLocked = !!m.lock; l?.work?.({ lock: workLocked }); } if (m.settle) l?.work?.({ settle: true }); break; // (the Work Light of the workspace of a Model: key L holds it, index.js)
+      case 'work': if (m.open !== undefined) { held.open = !!m.open; l?.gate?.(held.open); } if (m.lock !== undefined) { held.lock = !!m.lock; l?.work?.({ lock: held.lock }); } if (m.settle) l?.work?.({ settle: true }); if (m.rest !== undefined) { held.rest = !!m.rest; l?.work?.({ rest: held.rest }); } if (m.hand !== undefined) { held.hand = !!m.hand; l?.work?.({ hand: held.hand }); } break; // (the Work Light of the workspace of a Model: key L holds it, index.js)
       case 'mask': l?.setDebugMask(!!m.on); break;
       case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
       case 'stops': stopsAsked = Array.isArray(m.list) ? m.list : []; l?.setStops(stopsAsked); break; // (stop here: the clock stops on the step where it happens)
@@ -570,10 +588,11 @@ export function connect({ origin, mount, features, contract, live, options }) {
         send('takerec', m.on ? { on: true, ok: !!r } : { on: false, ...(r || {}) }); stats(); break;
       }
       case 'record': { const was = recording; recording = !!m.on; if (recording && !was) record(); break; }
-      case 'previews': wantThumbs = !!m.on; break;
+      case 'previews': wantThumbs = !!m.on; if (m.again || !m.on) thumbKey = ''; break;
       case 'format': options().format = m.format; l?.setFormat?.(m.format); break;
       case 'masks': wantMasks = !!m.on; masksSig = ''; if (wantMasks && !masksRaf) masksRaf = requestAnimationFrame(tellMasks); break;
       case 'timing': wantTimes = !!m.on; stats(); break;
+      case 'lighter': held.lighter = m.on !== false; l?.lighter?.(held.lighter); break; // (View, "Lighter while moving": index.js handLight)
       case 'inspect':
         wants = (m.list || (m.node ? [m] : [])).map(({ node, out }) => wants.find((w) => w.node === node && w.out === out) || { node, out });
         readAt = 0;
@@ -613,8 +632,6 @@ export function connect({ origin, mount, features, contract, live, options }) {
             if (Object.keys(p.params).length) live()?.set(p.params, true);
             if (p.timeline) live()?.setTimeline(p.timeline);
             if (p.paused !== undefined) live()?.setPaused(p.paused);
-            if (workLocked) live()?.work?.({ lock: true });
-            if (workOpen) live()?.gate?.(true);
           }
           if (id === mounting && m.seek > 0 && live()) await forward(live(), (m.seek | 0) + 1);
           // The graph was built again while the clock ran: carry on from that

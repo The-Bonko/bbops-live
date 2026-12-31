@@ -22,7 +22,9 @@ export function corners({ p, times, soft, walk }) {
     const o = b * 6, [x0, y0, ax, ay, bx, by, x1, y1] = p.slice(o, o + 8), dx = x1 - x0, dy = y1 - y0, chord = Math.hypot(dx, dy);
     const off = (x, y) => (chord > 1e-6 ? Math.abs((x - x0) * dy - (y - y0) * dx) / chord : Math.hypot(x - x0, y - y0));
     const t0 = times ? times[b] : null, t1 = times ? times[b + 1] : null, kind = soft?.[b] ? 1 : 0;
-    if (off(ax, ay) < 0.01 && off(bx, by) < 0.01) {
+    // (straight: both handles on the line between its ends, and between them; a handle past an end turns the bend back)
+    const within = (x, y) => { if (chord <= 1e-6) return true; const t = ((x - x0) * dx + (y - y0) * dy) / (chord * chord); return t >= -1e-6 && t <= 1 + 1e-6; };
+    if (off(ax, ay) < 0.01 && off(bx, by) < 0.01 && within(ax, ay) && within(bx, by)) {
       list.push([x0, y0, t0 ?? sum, kind, ...(chord > 1e-6 ? [Math.atan2(dy, dx), Math.atan2(dy, dx)] : [NaN, NaN])]);
       sum += chord / UNIT;
       continue;

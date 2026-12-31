@@ -207,6 +207,30 @@ function simKey(graph, work = '') {
   const k = ids.sort().join(',');
   return k && work ? `${work}|${k}` : k;
 }
+// What else the governor built a graph down to on this page, beside fewer points: a coarser skin (weblimits.js
+// coarserSkins) and one substep for a fluid (oneStepFluids). A build that the studio asks for again (a slider, the
+// small pictures on the nodes) keeps them, as it keeps the share of points (same key, same few nodes either way); before,
+// it built them fine again and the governor had to find it all out again: on the small Radeon a studio build that
+// started before the step took 50 s and dropped it, so a fluid came to one substep only after 150 s (31 Dec 2026).
+const stepsHere = new Map();
+function heldHere(graph, work, what) {
+  const k = simKey(graph, work), e = k && stepsHere.get(k);
+  return !!e?.[what] && Math.abs(e.n - nodeCount(graph)) <= HERE_NEAR;
+}
+function holdHere(graph, work, what) {
+  const k = simKey(graph, work);
+  if (k) stepsHere.set(k, { ...stepsHere.get(k), [what]: true, n: nodeCount(graph) });
+}
+// And the levers it turned in place (the scale of the picture, steps of a simulation a picture, and the levers that
+// gained nothing): a build the studio asks for again, or one of the governor's own, starts where the last one stood,
+// not at the top of the ladder again, which took some 20 s each time on the small Radeon (31 Dec 2026). By the work the
+// canvas shows (the studio names it) and the simulations in it, for a graph within a few nodes of the one it was found for.
+const ladderHere = new Map();
+const ladderKey = (graph, work) => { const k = simKey(graph, work); return work || k ? `${work || ''}|${k}` : ''; };
+function heldLadder(options) {
+  const k = onAutoOf(options) && ladderKey(options.graph, options.work), e = k && ladderHere.get(k);
+  return e && Math.abs(e.n - nodeCount(options.graph)) <= HERE_NEAR ? e : null;
+}
 const storeKey = (graph, work) => { const k = simKey(graph, work); return k && `${k}|${Object.keys(graph?.nodes || {}).length}`; };
 const nodeCount = (graph) => Object.keys(graph?.nodes || {}).length;
 function hereShare(graph, work) {
@@ -238,6 +262,8 @@ function smoothsAtRest(options) {
   const qs = new URLSearchParams(options.urlParams ? location.search : '');
   return !options.offline && !options.paused && !qs.has('paused') && options.smooth !== false && qs.get('smooth') !== '0';
 }
+// (the governor works only where the page chose the quality itself)
+const onAutoOf = (options) => !!options.graph && !options.offline && !['low', 'high', 'ultra'].includes(new URLSearchParams(options.urlParams ? location.search : '').get('q') || options.quality || 'auto');
 function shareOf(options) {
   if (options.offline || !options.graph) return 1;
   const qs = new URLSearchParams(options.urlParams ? location.search : ''), asked = +qs.get('points');
@@ -267,8 +293,17 @@ function settings(feature, options) {
   const opt = { ...defaults };
   for (const [k, v] of Object.entries(toAll(feature, options.params || {}))) setParam(opt, k, v);
   for (const k of Object.keys(opt)) if (qs.has(k)) setParam(opt, k, qs.get(k));
-  if (options._scale > 0 && opt.scale > options._scale) opt.scale = options._scale; // (the governor had come this far: see govern)
-  return { qs, qName, tone, defaults, opt };
+  // (the governor had come this far: see govern. What the page holds is newer than a _scale the studio still carries)
+  const scaleTo = heldLadder(options)?.scale || options._scale;
+  if (scaleTo > 0 && opt.scale > scaleTo) opt.scale = scaleTo;
+  // A 3D scene of rays that settle over pictures (feature.refines: a Shade or a Render with its memory of light) on a
+  // computer that once had to go to the Web level (slowDevice: not a phone, not a graph that asks for the Web level
+  // itself) begins at one pixel per CSS pixel: its cost is rays for every pixel, and
+  // the first windows of the governor would come to that anyway, seconds later. Kept as a step the governor may take up
+  // again after smooth pictures (soft, see gov.kept); so not without the governor.
+  const soft = qName === 'low' && !coarse && ratio > 1 && (feature.refines || 0) > 0 && onAutoOf(options) && options.governor !== false && !qs.has('nogov') && slowDevice() && opt.scale * ratio > 1.01 ? { from: opt.scale, to: 1 / ratio } : null;
+  if (soft) opt.scale = soft.to;
+  return { qs, qName, tone, defaults, opt, soft };
 }
 // A backend with the kernels of a feature, on a canvas that is not on the page yet. None when nothing can run it:
 // tried then says why, and wrong which kernels did not build, by the node they came from (graphs).
@@ -382,7 +417,7 @@ async function mountNow(options) {
     // A Model in cm is built for the canvas it is drawn on (graph/modelcm.js): its size in CSS pixels of the pane, as
     // pane.w and pane.h will be once it is in its place.
     const cmSize = (await import('./graph/modelcm.js')).hasCm(options.graph) ? sizeAhead(options) : null;
-    try { feature = compileGraph(grounding(options.graph), { ...(cmSize ? { size: cmSize } : null), listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), skins: !!options._skin, proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter, rest: smoothsAtRest(options), ...(options.paired === false || new URLSearchParams(options.urlParams ? location.search : '').get('paired') === '0' ? { paired: false } : null), ...(options.shared === false || new URLSearchParams(options.urlParams ? location.search : '').get('shared') === '0' ? { shared: false } : null) }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
+    try { feature = compileGraph(grounding(options.graph), { ...(cmSize ? { size: cmSize } : null), listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), skins: !!options._skin || (onAutoOf(options) && heldHere(options.graph, options.work, 'skin')), solve: !!options._solve || (onAutoOf(options) && heldHere(options.graph, options.work, 'solve')), proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter, rest: smoothsAtRest(options), ...(options.paired === false || new URLSearchParams(options.urlParams ? location.search : '').get('paired') === '0' ? { paired: false } : null), ...(options.shared === false || new URLSearchParams(options.urlParams ? location.search : '').get('shared') === '0' ? { shared: false } : null) }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
   } else {
     feature = typeof options.feature === 'object' ? options.feature : features[options.feature];
     if (!feature) throw new Error(`bbops live: no feature "${options.feature}" (there is ${Object.keys(features).join(', ')})`);
@@ -409,6 +444,20 @@ async function mountNow(options) {
   // last pressed and the sound that plays carry over with the memory.
   const heldInput = options.keep && replaced?._handInput ? replaced._handInput() : null;
   const from = replaced?.st.frame ?? 0; // the step it stood at when it went
+  // A graph the studio built again (_instant): its last picture stays, as a copy where its canvas was, until the new
+  // canvas has a picture of its own. Without it the page showed nothing for a frame or two in between, black in the
+  // studio (B, 30 Dec: flashes while painting in a Model, whose first dab on a part builds once).
+  let hold = null;
+  if (current && current === replaced && options._instant && !options.offline && replaced.backend !== 'none' && typeof document !== 'undefined') {
+    try {
+      replaced.picture?.((c) => {
+        hold = document.createElement('canvas'); hold.width = c.width; hold.height = c.height; hold.className = 'bbops-live-hold'; hold.setAttribute('aria-hidden', 'true');
+        hold.getContext('2d').drawImage(c, 0, 0);
+        hold.style.cssText = c.style.cssText; hold.style.opacity = '1'; hold.style.transition = 'none'; hold.style.pointerEvents = 'none';
+        c.after(hold);
+      });
+    } catch { hold?.remove(); hold = null; }
+  }
   if (current) current.destroy();
   pane.use(options.into);
   pane.format(options.offline ? null : options.format ?? feature.format ?? options.made); // (a render is as large as its format already)
@@ -437,9 +486,11 @@ async function mountNow(options) {
     if (!early || (options.poster && new URL(options.poster, location.href).href !== early.src)) poster.src = options.poster || early.src;
     if (poster.parentNode !== pane.host()) pane.host().prepend(poster);
   } else early?.remove();
-  const posterGone = (now = false) => { const p = poster; poster = null; if (p) { if (now) p.remove(); else setTimeout(() => p.remove(), 250); } };
+  if (!poster && hold) poster = hold; // (the last picture of the graph before: it goes as a poster goes)
+  else hold?.remove();
+  const posterGone = (now = false) => { const p = poster; poster = null; if (p) { if (now) p.remove(); else if (p === hold) requestAnimationFrame(() => p.remove()); else setTimeout(() => p.remove(), 250); } }; // (a held picture: gone once the new one is shown, so nothing of it shows through)
 
-  const { qs, qName, tone, defaults, opt } = ready || settings(feature, options);
+  const { qs, qName, tone, defaults, opt, soft } = ready || settings(feature, options);
 
   const st = {
     feature: feature.name, quality: qName, tone, opt, backend: 'loading', adapter: '', tried: [],
@@ -472,7 +523,7 @@ async function mountNow(options) {
     shown: () => 0, fallbacks: () => [], async run() {}, async warmTimes() { return null; }, async step() {}, async between() {}, picture() { return false; }, tap() {}, drawText() {}, async drawHtml() { return []; }, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
     async checksum() { return ''; }, thumbs() { return null; }, async thumbsLater() { return null; }, destroy() {},
     // (what a page asks while it waits, also when no backend runs: a phone without WebGPU, tools/phone/sculpt.html)
-    timing() {}, times: () => null, problems: () => [], models: () => [], cooks: () => [], sculpting: () => [],
+    timing() {}, times: () => null, moved() {}, lighter() {}, lighterNow: () => false, problems: () => [], models: () => [], cooks: () => [], sculpting: () => [],
     // (every other name of the API that runs, empty: tools/apiempty.mjs keeps the two lists the same)
     stateless: false, cache: { steps: [], bytes: 0, why: null }, inView: () => null, async recordTake() { return null; }, setStops() {}, stopsAsked: [], stops: [], passes: 0,
     shutter() {}, jitter() {}, setSmooth() {}, async smoothAt() { return false; }, async refine() {}, banded: () => 0, sounds: () => null, sfxPlayed: () => [], heardLately: () => null, async meshFile() { return null; },
@@ -727,7 +778,7 @@ async function mountNow(options) {
   // Sound files (Audio In): their tables stand in the grid "audio"; what you hear follows the timeline (core/audio.js).
   const audio = feature.audio ? audioKit.createAudio(feature.audio, { opt, backend, offline, changed: () => { redraw = true; schedule(); }, behind: (id) => delays?.behind(id) ?? 0, ear: input.api }) : null;
   // A model that looks at a picture of the graph: it works beside the frames, and only a step made by hand waits for it.
-  const beside = feature.models?.length || feature.trackers?.length || feature.pixels?.length || feature.traces?.length ? { opt, backend, offline, own: options.models, scened: !!feature.scenes, span: () => st.duration, ready: (step) => filmsAt(step), srcOf: (id) => films?.srcOf(id) || '',
+  const beside = feature.models?.length || feature.trackers?.length || feature.pixels?.length || feature.traces?.length ? { work: options.work || '', opt, backend, offline, own: options.models, scened: !!feature.scenes, span: () => st.duration, ready: (step) => filmsAt(step), srcOf: (id) => films?.srcOf(id) || '',
     feed: (pass, step) => { if (!sigView) lay(step); simFrame(0, 0, null, step, pass); return !scenes || !!scenes.view?.runs.has('m:' + pass.slice(5)); },
     changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } } : null;
   // (phone: a Hand or Face Tracker looks less often there, and its points glide in between: core/trackers.js)
@@ -737,7 +788,9 @@ async function mountNow(options) {
   // faster than a slow card draws them would wait in its queue, and the hand would see one of a second ago. Every
   // workspace says so (studio.js: gate), one with the Work Light always.
   const gate = { open: false, busy: false, work: false };
-  const gated = () => (gate.open || gate.work) && st.backend === 'webgpu' && !offline;
+  // (also while a hand moves on a slow picture, see handLight: the steps of rock on the small card were handed to it six
+  // pictures ahead in 30 ms, and the seventh waited 3 s for the card to be done with them)
+  const gated = () => (gate.open || gate.work || handLight.lit) && st.backend === 'webgpu' && !offline;
   function sent() { if (!gated()) return; gate.busy = true; backend.done().then(() => { gate.busy = false; }); }
   // A hand works in the workspace of a Model: what can wait for it waits. With the Work Light while that stands in (see
   // work); in any other workspace for WORK_LIGHT ms after a change by hand.
@@ -1024,6 +1077,7 @@ async function mountNow(options) {
     forgetHeld(true); tableSent = ''; lettersSent = ''; // (HOLDERS)
     scenes?.reset(); directors?.reset(); input.unsay(); menus?.reset(); modes?.reset(); sayLogs?.reset(); mixers?.reset(); instances?.reset();
     restartDue = false; sfxHigh.clear();
+    wasAt.clear(); emitted.clear(); // (the step before the first has no numbers of the run before: a moving Transform gets no push from the end of it)
   }
   // A Restart was heard (graph/restart.js): from step 0 again, as a new visit. A value of the project with "keep" keeps
   // what it is now, as after a reload; the others go back to their start.
@@ -1042,7 +1096,8 @@ async function mountNow(options) {
   const cache = cacheWhy ? null : createSimCache({ backend, grids: Object.keys(feature.memory || {}), budget: ({ low: 192, high: 768, ultra: 2048 }[qName] || 768) * 2 ** 20,
     disk: { budget: 16 * 2 ** 30, every: 120 } }); // (a simulation whose one copy does not fit: on disk, see simcache.js)
   // What the steps hold besides the grids.
-  const cpuNow = () => ({ fresh: [...fresh], carried, warm });
+  // (also what the points emitted so far and the numbers of the step before: a seek back goes on as playing did)
+  const cpuNow = () => ({ fresh: [...fresh], carried, warm, emitted: [...emitted], wasAt: [...wasAt] });
   // To the nearest copy at or before this step (st.frame: steps taken). Only when that is nearer than where it is now,
   // or the step is behind. Says whether it went there; then the steps up to frame are taken as before.
   // Only the memory is kept: the grids that are worked out within a step are there again after one step, so a copy is
@@ -1058,6 +1113,8 @@ async function mountNow(options) {
   function cameFrom(e) {
     st.frame = e.step; st.settled = true; acc = 0; lastNow = 0; pendingShift = 0;
     fresh.clear(); for (const b of e.cpu.fresh) fresh.add(b); carried = e.cpu.carried; warm = e.cpu.warm;
+    if (e.cpu.emitted) { emitted.clear(); for (const [k, v] of e.cpu.emitted) emitted.set(k, v); }
+    if (e.cpu.wasAt) { wasAt.clear(); for (const [k, v] of e.cpu.wasAt) wasAt.set(k, v); }
     evLast.clear(); sigView = ''; // (as rewind: what was drawn from the page is drawn again)
     forgetHeld(); tableSent = ''; lettersSent = ''; // (HOLDERS)
     redraw = true;
@@ -1276,14 +1333,14 @@ async function mountNow(options) {
       image: pictureKept,
     } : still ? { same: () => false, wrote: (items, by) => still.wrote(items, by) } : null;
     if (steady && steps > 0 && !keeps?.steady) steady.forget(); // (steps that were not asked about)
-    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps, size: [st.gridW, st.gridH], at: dt > 0 ? at : null }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh , ...(up ? { up } : null), ...(smoothNow && present === true ? { smooth: smoothNow.q } : taaNow ? { smooth: taaNow } : null) });
+    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ moving: handLight.lit, steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps, size: [st.gridW, st.gridH], at: dt > 0 ? at : null }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh , ...(up ? { up } : null), ...(smoothNow && present === true ? { smooth: smoothNow.q } : taaNow ? { smooth: taaNow } : null) });
     if (hold) type.sent(hold, inView, manual); else if (present) fitCanvas();
     if (keeps?.steady && dt > 0 && steps > 0) steady.read(at + steps - 1); // (has a Follow come to rest?)
     // The watch grids hold numbers once they were written for a picture of this graph; before that they hold zeros
     // (a pass that is still being built is left out of the run as well).
     if (present && feature.watch && !feature.watch.grids.some((g) => backend.waits(g.grid))) st.watched = true;
     if (present && !tilesAcross && feature.probe && !(st.inspect >= 0 && backend.waits(feature.probe.passOf(st.inspect)))) { st.probed = st.inspect; st.probedAt = at + (dt > 0 ? Math.max(steps - 1, 0) : 0); } // the probe grid now holds that wire, of that step
-    if (present) { st.drawn++; tapped?.(canvas); if (present === true && !manual) sent(); }
+    if (present) { st.drawn++; tapped?.(canvas); if (present === true && !manual) sent(); if (!manual) handDrew(performance.now()); }
     if (dt > 0) st.frame += steps;
     if (dt > 0 && steps > 0) { if (scenes) scenes.read(); else fresh.clear(); directors?.read(); sayLogs?.read(st.frame - 1); mixers?.read(st.frame - 1); buildNear(); carried = []; cache?.passed(st.frame - steps, st.frame, cpuNow()); }
     st.renderW = rw; st.renderH = rh; st.upscale = up ? { by: up.by, scale: up.scale, inside: [rw, rh], outside: [outW, outH] } : null;
@@ -1340,7 +1397,7 @@ async function mountNow(options) {
   // Quality "ultra" is made for a render: every picture is the next step, however long it takes.
   // So nothing is skipped and nothing is turned down; played live it may stutter or run slow.
   const everyStep = qName === 'ultra';
-  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || options._most || 4)), taken: 0, pics: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale,
+  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || heldLadder(options)?.most || options._most || 4)), taken: 0, pics: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale,
     // up: '' (may try the upscale), 'trying', 'kept', 'tried' (it did not save enough) or 'never' (asked for, a render,
     // or a graph that draws its own letters or lines)
     up: upAsked || offline || drawsLines(feature) ? 'never' : options._upscale ? 'kept' : options._upscale === false ? 'tried' : '',
@@ -1353,7 +1410,12 @@ async function mountNow(options) {
     // at most once to and fro), the ones
     // kept are tried up again, last first, after upWait of smooth pictures; a try up that is slow again goes back and
     // doubles the wait. judge, trial: the drop or the try up the next window looks at.
-    kept: [], useless: new Set(), judge: null, trial: null, smooth: 0, upWait: 2000 };
+    kept: [], useless: new Set(heldLadder(options)?.useless || []), judge: null, trial: null, smooth: 0, upWait: 2000 };
+  // (what the page held goes up again as a drop that was kept does, after smooth pictures: to where the first build stood)
+  const held = heldLadder(options);
+  gov.top = held?.top ?? (soft ? Math.max(opt.scale, soft.from) : opt.scale);
+  if (soft && !held && opt.scale < soft.from * 0.99) { const to = opt.scale; gov.kept.push({ kind: 'soft', note: 'one pixel per CSS pixel to begin with', undo: () => leversTo({ ...leversNow(), scale: soft.from }), redo: () => leversTo({ ...leversNow(), scale: to }) }); }
+  if (held && (held.scale < gov.top * 0.99 || held.most < 4)) gov.kept.push({ kind: 'held', note: 'what this page held', undo: () => leversTo({ scale: Math.max(opt.scale, gov.top), n: st.targetN, most: 4 }), redo: () => leversTo({ scale: held.scale, n: st.targetN, most: held.most }) });
   function workOf(w0) {
     if (gov.off || manual || ++gov.every % 6 || !backend.landed) return;
     const cpu = performance.now() - w0, g0 = performance.now(), mine = current;
@@ -1368,7 +1430,7 @@ async function mountNow(options) {
     f(); const now = leversNow(); gov.work = [];
     gov.judge = { kind, before: mid, work, note: st.govNote, undo: () => leversTo(was), redo: () => leversTo(now) };
   }
-  const onAuto = !!options.graph && !offline && !['low', 'high', 'ultra'].includes(qs.get('q') || options.quality || 'auto');
+  const onAuto = onAutoOf(options);
   const autoLevel = onAuto && qName === 'high', byMemory = onAuto && qName === 'low' && !coarseNow() && !slowHere && st.levelWhy !== 'graph'; // (at the Web level because the graph asks: that says nothing of the device)
   const SOFTEST = 0.5; // the fewest pixels per CSS pixel, each way
   const liveCamera = !offline && (feature.films || []).some((l) => l.kind === 'camera');
@@ -1396,15 +1458,29 @@ async function mountNow(options) {
     if (since === undefined) st.govNote += ', built again once you are still';
     setTimeout(() => whenStill(go, since ?? now), 250);
   }
+  // What the page keeps of the ladder after each window: the levers as they stand, and what gained nothing.
   function govern(ms) {
+    const was = gov.windows;
+    judge(ms);
+    if (gov.windows === was || current !== api) return;
+    const k = ladderKey(pageOptions?.graph, pageOptions?.work);
+    if (!k || !onAuto) return;
+    const l = leversNow(); // (a drop the next window would have judged counts: what the page held goes up again as it may)
+    ladderHere.set(k, { scale: l.scale, most: l.most, top: gov.top, useless: [...gov.useless], n: nodeCount(pageOptions.graph) });
+  }
+  function judge(ms) {
     if (gov.off || (manual && !manualGoverned) || !(ms > 0)) return;
     ms = Math.min(ms, 1000); // (a picture that took longer is a hitch, or this device is far too slow either way)
     gov.start += ms;
-    if (++gov.seen <= 45 && gov.start < 1500) return; // start-up does not count
-    gov.win.push(ms); gov.sum += ms;
-    if (gov.win.length < 8 || gov.sum < 1500) return;
+    // Far too slow: three pictures in a row of over 100 ms each are a window of their own, also at the start (on the
+    // small Radeon a 3D scene came to its first verdict after some 15 s). A hitch among fast pictures is one, not three.
+    if (ms > 100) { (gov.lead ||= []).push(ms); if (gov.lead.length > 3) gov.lead.shift(); } else gov.lead = [];
+    const quick = gov.lead.length === 3;
+    if (++gov.seen <= 45 && gov.start < 1500 && !quick) return; // start-up does not count
+    if (quick) { gov.win = gov.lead; gov.sum = gov.win.reduce((a, b) => a + b, 0); gov.lead = []; }
+    else { gov.win.push(ms); gov.sum += ms; if (gov.win.length < 8 || gov.sum < 1500) return; }
     const mid = gov.win.sort((a, b) => a - b)[gov.win.length >> 1];
-    gov.lastSum = gov.sum;
+    gov.lastSum = gov.sum; gov.windows = (gov.windows || 0) + 1;
     const each = gov.pics ? gov.taken / gov.pics : 1; // steps of the simulation in a picture, over this window
     gov.win.length = 0; gov.sum = 0; gov.taken = 0; gov.pics = 0;
     if (gov.up === 'trying') {
@@ -1448,6 +1524,11 @@ async function mountNow(options) {
     // The first slow window within six seconds of the start gets a second look: on a first visit the video card still
     // builds what it draws for the first time and the pictures of the page still come in, and what is turned down for
     // that never comes back (the S24, 26 Dec 2026: 13 pictures a second on a first visit, 50 on the second).
+    // A build that began before the governor took a step on this page (a studio build, which waits its turn): the step
+    // again at once, without the ladder of steps and pixels before it.
+    const late = onAuto && qName === 'low' && mid > 36 && current === api && pageOptions?.graph
+      && ((feature.skins && !feature.skins.coarse && heldHere(pageOptions.graph, pageOptions.work, 'skin')) || (feature.solve && !feature.solve.one && heldHere(pageOptions.graph, pageOptions.work, 'solve')));
+    if (late) { gov.off = true; st.drops++; st.govNote = 'what this device needed on this page before (a coarser skin, one substep for the fluid)'; rebuildHere({ keep: true }); return; }
     if (gov.start < 6000 && !gov.early) { gov.early = true; return; }
     if (!gov.base) gov.base = mid; // this slow at full quality
     const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr), least = 1 / dpr;
@@ -1476,8 +1557,19 @@ async function mountNow(options) {
       // At the Web level and still too slow, with a Fluid Surface: its skin a quarter as fine (weblimits.js
       // coarserSkins). It is the part of a fluid that fewer pixels do not make cheaper, and the simulation goes on as it
       // was (keep), where fewer points start it again. So before fewer points.
-      gov.off = true; st.drops++; st.govNote = 'a coarser skin on the fluid: this device could not keep up';
-      rebuildHere({ keep: true, _skin: true });
+      // Far too slow (under 10 a second) with a fluid that may also take one substep: both in one build, which can take
+      // most of a minute on the computers that need them (the small Radeon, 31 Dec 2026).
+      const both = mid > 100 && feature.solve && !feature.solve.one;
+      gov.off = true; st.drops++; st.govNote = `a coarser skin on the fluid${both ? ' and one substep for it' : ''}: this device could not keep up`;
+      holdHere(pageOptions.graph, pageOptions.work, 'skin'); if (both) holdHere(pageOptions.graph, pageOptions.work, 'solve');
+      rebuildHere({ keep: true, _skin: true, ...(both ? { _solve: true } : null) });
+    } else if (onAuto && qName === 'low' && feature.solve && !feature.solve.one && mid > 36 && current === api) {
+      // At the Web level and still too slow, with a Fluid 3D that takes more than one substep: one substep with pressure
+      // "solve" (weblimits.js oneStepFluids), about a quarter of the simulation. The points go on where they were (keep),
+      // where fewer points start it again. So before fewer points.
+      gov.off = true; st.drops++; st.govNote = 'one substep for the fluid: this device could not keep up';
+      holdHere(pageOptions.graph, pageOptions.work, 'solve');
+      rebuildHere({ keep: true, _solve: true });
     } else if (!gov.up && coarseNow() && qName === 'low' && mid > GOVERNOR_UPSCALE.over && current === api && backend.upReady?.(GOVERNOR_UPSCALE.by)) {
       // A phone at the Web level that still misses the frame: the picture at two thirds of its pixels each way inside,
       // brought to the canvas by FSR 1 (core/upscale.js). It changes nothing that is built and nothing that is held, so
@@ -1523,7 +1615,7 @@ async function mountNow(options) {
   // something and WORK_LIGHT ms after, the quick light with the real one asleep, and for WORK_HALF ms the picture at half
   // its size inside (core/upscale.js); then the real light, at the full size, settling as it always did. lock: the quick
   // light always (key L in the studio).
-  const work = feature.work && !offline ? { key: feature.work.key, at: -1e9, lock: false, small: false, light: false, half: false, wake: 0, base: upscale, waiting: false } : null;
+  const work = feature.work && !offline ? { key: feature.work.key, at: -1e9, lock: false, hand: false, small: false, light: false, half: false, wake: 0, base: upscale, waiting: false } : null;
   if (work) { backend.upReady?.('fsr'); gate.work = true; }
   // (from the first picture on: the real light that is still being built is not asked for, which would wait for it)
   if (work && backend.resting?.()) { work.waiting = work.light = true; opt[work.key] = 1; }
@@ -1532,7 +1624,7 @@ async function mountNow(options) {
     // (waiting: the passes of the real light are still being built behind the pictures, worklight.js workRest: the work
     // light meanwhile, at the full size)
     work.waiting = !!backend.resting?.();
-    const since = now - work.at, light = work.lock || work.waiting || since < WORK_LIGHT, half = work.small || since < WORK_HALF;
+    const since = now - work.at, light = work.lock || work.hand || work.waiting || since < WORK_LIGHT, half = work.small || since < WORK_HALF;
     if (light !== work.light || half !== work.half) {
       work.light = light; work.half = half; hand.light = light && !work.lock && !work.waiting; opt[work.key] = light ? 1 : 0; redraw = true;
       upscale = half ? upscaleOf({ scale: 0.5, by: backend.upReady?.('fsr') ? 'fsr' : 'bilinear' }) : work.base;
@@ -1541,6 +1633,44 @@ async function mountNow(options) {
     const next = [WORK_HALF - since, WORK_LIGHT - since, work.waiting ? 250 : 0].filter((x) => x > 0); // (and while the real light is built: now and then, whether it is there)
     clearTimeout(work.wake);
     if (next.length) work.wake = setTimeout(() => { if (!dead) { workNow(); schedule(); } }, Math.min(...next) + 2);
+  }
+  // A lighter picture while a hand moves (fix E, plan/speed-top10-31-dec-2026.md). While the studio changes a number by
+  // hand (a slider, the view turned, a gizmo: every "set" it sends) and for HAND_MS after, and only where a picture took
+  // longer than HAND_SLOW the last time it was drawn in full: the bounce of the Shades is left as it was (a schedule, no
+  // kernel of its own: compile.js plan "moving"), and the picture is made at half its size inside (core/upscale.js, as
+  // the Work Light does). On release the full picture and the bounce come back, and the light settles on the picture it
+  // always comes to rest on. on: the studio's choice (View, "Lighter while moving"); forced: a probe or a test.
+  const HAND_MS = 300, HAND_SLOW = 50;
+  const handLight = {
+    on: true, forced: null, at: -1e9, lit: false, half: false, base: null, last: 0, pic: 0, wake: 0,
+    // (the hand counts as moving for HAND_MS after its last change, and for two pictures where a picture takes longer:
+    // the changes of a hand come no faster than the page draws, and a lighter picture that went off between two of them
+    // drew every other picture at the full size. gap: the last picture, lighter or not, so it ends soon after the hand)
+    gap: 0, recent: [],
+    hold() { return Math.max(HAND_MS, 2 * Math.min(this.gap, 1500)); },
+    now() { return this.forced ?? (this.on && !offline && this.pic > HAND_SLOW && performance.now() - this.at < this.hold()); },
+  };
+  st.govOff = gov.off; // (whether the governor watches this page: a measurement records it, tools/speedaudit.mjs)
+  function handNow() {
+    const lit = handLight.now();
+    if (lit !== handLight.lit) {
+      handLight.lit = lit; redraw = true;
+      // (half: not in the workspace of a Model, which has its own, nor where an upscale was asked for)
+      if (lit && !work && !upAsked && !feature.type?.length) { handLight.half = true; handLight.base = upscale; upscale = upscaleOf({ scale: 0.5, by: 'bilinear' }); }
+      else if (!lit && handLight.half) { handLight.half = false; upscale = handLight.base; handLight.base = null; }
+      schedule();
+    }
+    clearTimeout(handLight.wake);
+    if (lit && handLight.forced == null) handLight.wake = setTimeout(() => { if (!dead) handNow(); }, Math.max(0, handLight.hold() - (performance.now() - handLight.at)) + 2);
+  }
+  // (what a picture in full costs: the time from one picture to the next, while they follow each other)
+  // (pic: the mean of the last 8 pictures drawn at the full size, not a median: on WebGPU a slow card is handed several
+  // pictures in a few ms and then one waits seconds for all of them, so most intervals say nothing of what a picture costs)
+  function handDrew(t) {
+    const d = t - handLight.last;
+    if (handLight.last) handLight.gap = d;
+    if (handLight.last && d < 5000 && !handLight.lit) { const w = handLight.recent; w.push(d); if (w.length > 8) w.shift(); handLight.pic = w.reduce((a, b) => a + b, 0) / w.length; }
+    handLight.last = t;
   }
   let remembered = false; // the backend holds the state from before the last step (see between)
   const wasAt = new Map(); // what each number of feature.was was at the last step
@@ -1640,11 +1770,14 @@ async function mountNow(options) {
     }
 
     if (!st.still) {
-      if (lastNow) { govern(now - lastNow); st.frameTimes.push(now - lastNow); if (st.frameTimes.length > 600) st.frameTimes.shift(); }
+      if (lastNow) { if (!handLight.lit) govern(now - lastNow); st.frameTimes.push(now - lastNow); if (st.frameTimes.length > 600) st.frameTimes.shift(); } // (the lighter pictures of a hand say nothing of this device)
       lastNow = now; acc += elapsed;
       let steps = 0;
-      while (acc >= DT && steps < gov.most) { acc -= DT; steps++; }
-      if (steps === gov.most) acc = Math.min(acc, DT);
+      // (while a hand moves on a slow picture, one step a picture: on the small card a step of rock took 0.8 s, and the
+      // four of a picture that had fallen behind made a turn of the view wait 3 s. The time it falls behind is let go.)
+      const most = handLight.lit ? 1 : gov.most;
+      while (acc >= DT && steps < most) { acc -= DT; steps++; }
+      if (steps === most) acc = Math.min(acc, DT);
       if (everyStep && steps > 1) { steps = 1; acc = 0; } // never more than real time, never a step unseen
       if (!manual) steps = Math.min(steps, endAt() - st.frame); // the last step before the end is shown, then it starts again
       { const can = canStep(st.frame, steps); if (steps > can) { acc += (steps - can) * DT; steps = can; } } // a step waits for its number
@@ -1866,16 +1999,23 @@ async function mountNow(options) {
     },
     // The Work Light (see work): { lock } holds it on or lets it go, { small } the picture at half size, { touch } is a
     // change by hand. Says what it is now.
-    gate(open) { if (open !== undefined) { gate.open = !!open; if (!open) gate.busy = false; } return { on: gated(), busy: gate.busy }; }, // (the workspace of a Model is open: one picture at a time, see gate)
+    gate(open) { if (open !== undefined) { gate.open = !!open; if (!open) gate.busy = false; } return { on: gated(), busy: gate.busy, open: gate.open }; }, // (the workspace of a Model is open: one picture at a time, see gate)
     working: () => !!work?.light, // (a hand works in the workspace of a Model: the small pictures of the nodes wait, studio.js)
     work(m = {}) {
+      // (rest: every Pose shows the figure straight, as if it had no pins: the workspace of a Model outside Move, B 30 Dec;
+      // a number in its grid, no new kernels, and the walk of the Pose ends at its first texel)
+      if (m.rest !== undefined && paints?.rest(!!m.rest)) { redraw = true; schedule(); }
       if (!work) return null;
       if (m.lock !== undefined) work.lock = !!m.lock;
+      // (hand: a hand is down in the workspace, or the studio builds the next graph: the quick light stays the whole time,
+      // also between two dabs of a slow stroke, and the real light only comes WORK_LIGHT ms after it lets go; B, 30 Dec:
+      // flashes in Paint, the look going from the work light to the real one and back between dabs)
+      if (m.hand !== undefined && work.hand !== !!m.hand) { work.hand = !!m.hand; work.at = performance.now(); redraw = true; }
       if (m.small !== undefined) work.small = !!m.small; // (the small picture held as well: for a measure, tools/modelspeed.mjs)
       if (m.touch) { work.at = performance.now(); redraw = true; }
       if (m.settle) { work.at = -1e9; redraw = true; } // (the real light now: a material was chosen, which the work light does not show)
       workNow(); schedule();
-      return { light: work.light, half: work.half, lock: work.lock, busy: gate.busy, scale: upscale?.scale ?? 1, waiting: work.waiting };
+      return { light: work.light, half: work.half, lock: work.lock, hand: work.hand, rest: !!paints?.resting(), busy: gate.busy, scale: upscale?.scale ?? 1, waiting: work.waiting };
     },
     setStill(still, why = 'requested') {
       st.still = still; st.stillWhy = still ? why : '';
@@ -2088,6 +2228,7 @@ async function mountNow(options) {
       else if (st.levelWhy) add(null, 'level', 'high', 'low', 'device', 'It plays at the Web level, because this device could not keep up at the Desktop level.');
       if (feature.fewer?.share < 1) add(null, 'points', 1, feature.fewer.share, 'device', `It simulates ${feature.fewer.share === 0.5 ? 'half' : feature.fewer.share === 0.25 ? 'a quarter' : Math.round(feature.fewer.share * 100) + ' %'} as much (fewer, larger points in a fluid or a block of points, a coarser smoke or cloth), because this device could not keep up.`);
       if (feature.skins?.coarse) add(null, 'skin', 'fine', 'full', 'device', 'The skin of the fluid is worked out a quarter as fine, because this device could not keep up.');
+      if (feature.solve?.one) add(null, 'substeps', 4, 1, 'device', 'The fluid takes one substep a frame, with its pressure worked out in all cells together (pressure "solve"), because this device could not keep up.');
       if (st.opt.particles && st.targetN < backend.N) add(null, 'particles', backend.N, Math.round(st.targetN), 'device', `It draws ${Math.round(st.targetN)} of ${backend.N} particles, because this device could not keep up.`);
       const full = Math.round(pane.cssW * (pixelRatio || devicePixelRatio || 1));
       if (st.renderW && st.renderW < full - 1) add(null, 'picture', full, st.renderW, 'target', `The picture is worked out ${st.renderW} pixels wide and shown at ${full}.`);
@@ -2100,6 +2241,11 @@ async function mountNow(options) {
     // An offline render: how many pictures were drawn in bands, so that no list of work took too long (core/webgpu.js).
     banded: () => backend.banded || 0,
     timing: (on) => backend.timing?.(!!on),
+    // A hand changes something now (the studio, with every number it sends): see handLight. lighter: the studio's choice;
+    // lighter(true/false, true) forces it (a probe or a test), lighter(null, true) lets go of that.
+    moved: () => { handLight.at = performance.now(); handNow(); },
+    lighter: (on, force = false) => { if (force) handLight.forced = on == null ? null : !!on; else handLight.on = !!on; handNow(); },
+    lighterNow: () => handLight.lit,
     times: () => backend.times?.() || null,
     // What is wrong now in a node while the rest runs on (a file that is not there): [{ node, message }].
     problems: () => [...(modes?.problems() || []), ...(instances?.problems || []), ...(areas?.problems || []), ...(feature.halves || []), ...(feature.directors || []).flatMap((d) => d.wrong.map((m) => [d.id, `A cue is not understood: ${m}.`])), ...(feature.spaces || []).flatMap((d) => d.wrong.map((m) => [d.id, `A point is not understood: ${m}.`])), ...(design?.problems() || []), ...(htmls?.problems || []), ...(clocks?.problems || []), ...(pictureWrong ? [[feature.image.id, pictureWrong]] : []), ...(pics?.problems() || []), ...(films?.problems || []), ...(meshes?.problems || []), ...(caches?.problems || []), ...(audio?.problems || []), ...(curves?.problems || []), ...walkWrong, ...(orders?.wrong || []), ...(depths?.problems || []),
@@ -2323,6 +2469,7 @@ async function mountNow(options) {
     _watch(f) { const frame = backend.frame.bind(backend); backend.frame = (x) => { f(x); return frame(x); }; }, // … and every frame the backend is given, before it runs it
     // Checksum over the whole state: two equal runs give the same number.
     // For a test: the checksum of every grid on its own (which of them a change touched).
+    _readState: (n) => backend.readState(n), // for a test: a grid as it is held, bit for bit (tools/paired.mjs)
     async _stateSums() { const out = {}; for (const name of Array.isArray(feature.state) ? feature.state : [feature.state]) { const u = await backend.readState(name); let h = 2166136261; for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619); out[name] = (h >>> 0).toString(16); } return out; },
     async checksum() {
       // feature.state: the grid to read, or several (a graph: all its grids).
@@ -2374,6 +2521,9 @@ async function mountNow(options) {
   // A page that goes for good (not into the back-forward cache) gives its video memory back at once: on a phone a page
   // that is opened again, or a frame that is taken away, otherwise shares the card with the old context until it is collected.
   on(window, 'pagehide', (e) => { if (!e.persisted) api.destroy(); });
+  // What a studio holds for the page beside the graph (runtime/src/studio.js held): a build starts with it, also one the
+  // page makes of its own, which takes it over from the options of the build before (rebuildHere, onLost).
+  { const h = options._held; if (h) { if (h.open) api.gate(true); if (h.lock || h.rest || h.hand) api.work({ lock: h.lock, rest: h.rest, hand: h.hand }); if (h.lighter === false) api.lighter(false); } }
   document.dispatchEvent(new CustomEvent('bbops-live:ready', { detail: api }));
   return api;
 }

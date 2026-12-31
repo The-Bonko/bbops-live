@@ -28,7 +28,7 @@ export const pointCodeNode = {
   group: 'Points', title: 'Point Code', also: ['Wrangle', 'Point Wrangle', 'VEX', 'Expression', 'Script', 'Code', 'WGSL', 'Formula', 'Custom', 'Own code'],
   help: 'Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.pos (x, y and z in cells; a number of pixels / U.cell is in cells), q.size (in cells), q.col (colour times coverage), q.turn (radians), q.vel, q.age, q.life, q.nrm and q.home. ' +
     '@name is a number of the point by its name: @hover reads one, @wave = 0.5; makes one for the nodes after it. In a block a number is kept from step to step: begin with if (q.age <= dt) { @sum = 0.0; }. ' +
-    'You also have i (the row number, from 0u), row (0 at the first point, 1 at the last), n (how many), t (seconds), dt (seconds per step, in a block), px (its place in pixels), k1 and k2 (the sliders), ' +
+    'You also have i (the row number, from 0u), row (0 at the first point, 1 at the last), n (how many), t (seconds), dt (seconds per step, in a block), px (its place in pixels), U.grid (the canvas in cells: its middle is U.grid * 0.5, so a place in % of the canvas is U.grid * vec2f(x, y) * 0.01; U.cell is how many pixels a cell is), k1 and k2 (the sliders), ' +
     'a and b (the pictures at the point), A(place) and B(place) for a picture at another place in cells, P(j) for the point of row j as it came in, and rnd(i, 1u, 2u) for a chance. ' +
     'With points wired into "others": O(j) is its point of row j and On how many it has (a second set to look at: a crowd, targets, the points of another Text). ' +
     'The visitor: U.pointer (where the mouse or finger is, in cells, as q.pos.xy), U.pointerVel (cells per second), U.pointerOn (1 while it is over the page), U.pointerDown (1 while pressed), U.pressAt and U.releaseAt (the second it went down and up: t - U.pressAt is how long ago), U.level, U.bass, U.mid and U.high (the sound, 0 to 1). ' +
@@ -44,7 +44,7 @@ export const pointCodeNode = {
     k1: { v: 0.5, min: -10, max: 10, soft: [0, 1], help: 'a number for your code' },
     k2: { v: 0.5, min: -10, max: 10, soft: [0, 1], help: 'a second number' },
     slots: { v: '', hidden: true, code: true, help: 'which slot each slider of the code is kept in ("radius:n1 tint:nc1"): written by bbops when the code changes, so a tuned value, a wire or a key stays with its name. A graph without it keeps its sliders by order' },
-    names: { v: '', code: true, help: 'names for the two pictures, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(place) what A(place) is; the name stands on the port' },
+    names: { v: '', code: true, line: true, help: 'names for the two pictures, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(place) what A(place) is; the name stands on the port' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
   },
   names: (get) => { const code = lettered(get); return [...places(code).map((s) => ({ name: s, slot: s, keep: true })), ...written(code).map((n) => (SLOTS.includes(n) ? { name: n, slot: n, keep: true } : n))]; },

@@ -897,7 +897,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
       language: { v: 'wgsl', choice: ['wgsl', 'shadertoy'], help: 'how the code is written: wgsl (the lines of a kernel), or shadertoy (GLSL with mainImage(out vec4 fragColor, in vec2 fragCoord), iTime, iResolution, iMouse, and texture(iChannel0, uv) for the input a). What it cannot carry over is said on the node: a struct, an array, out parameters, switch, iDate, texelFetch, the other buffers' },
       gives: { v: 'color', choice: ['color', 'mono', 'vector'], help: 'what your code returns: a picture, one number (in all four), or a direction (x, y)' },
       slots: { v: '', hidden: true, code: true, help: 'which slot each slider of the code is kept in ("radius:n1 tint:nc1"): written by bbops when the code changes, so a tuned value, a wire or a key stays with its name. A graph without it keeps its sliders by order' },
-      names: { v: '', code: true, help: 'names for the inputs, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(q) what A(q) is; the name stands on the port' },
+      names: { v: '', code: true, line: true, help: 'names for the inputs, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(q) what A(q) is; the name stands on the port' },
       k1: { v: 0.5, min: 0, max: 1, help: 'a number for your code' },
       k2: { v: 0.5, min: 0, max: 1, help: 'a second number' },
     },

@@ -180,9 +180,18 @@ export function mirrorParams(params) {
 // SVG path data flipped left to right in a box of 100 (an outline: places in % of the box of its shape).
 export function flipPath(d) {
   const out = [];
+  let first = true;
   for (const [, cmd, args] of d.matchAll(/([MmLlCcSsQqTtHhVvZzAa])([^MmLlCcSsQqTtHhVvZzAa]*)/g)) {
     const n = (args.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number), abs = cmd === cmd.toUpperCase(), up = cmd.toUpperCase();
     const fx = (v) => Math.round((abs ? 100 - v : -v) * 100) / 100;
+    // A path that begins with "m" begins at that place (SVG): its first pair is a place, the pairs after it lines from there.
+    if (first && cmd === 'm' && n.length >= 2) {
+      first = false;
+      out.push(`M${Math.round((100 - n[0]) * 100) / 100} ${n[1]}`);
+      if (n.length > 2) out.push('l' + n.slice(2).map((v, i) => (i % 2 === 0 ? fx(v) : v)).join(' '));
+      continue;
+    }
+    first = false;
     if (up === 'H') out.push(cmd + n.map(fx).join(' '));
     else if (up === 'V' || up === 'Z') out.push(cmd + n.join(' '));
     else if (up === 'A') out.push(cmd + n.map((v, i) => (i % 7 === 5 ? fx(v) : i % 7 === 4 ? 1 - v : v)).join(' ')); // (x of the end flipped, and the sweep)

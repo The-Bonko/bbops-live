@@ -324,7 +324,7 @@ export function compileGraph(graph, options = {}) {
     }
   }
 }
-function build(graph, { listen = null, watch: watchClicks = false, previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false }, jitter = false, rest = false, points = 1, skins = false, paired: pairs = true, shared: sharing = true, size = null } = {}, cuts = []) {
+function build(graph, { listen = null, watch: watchClicks = false, previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false }, jitter = false, rest = false, points = 1, skins = false, solve = false, paired: pairs = true, shared: sharing = true, size = null } = {}, cuts = []) {
   // jitter: a render that shifts the picture by a part of a pixel for every sample (studio/render.js), so the pictures of
   // a motion blur are the samples of a smooth edge too. Only then a kernel reads U.renderJitter (x and y, in pixels). It
   // shifts the place the picture is asked at, so all that is worked out per pixel there moves with it; a held picture
@@ -338,9 +338,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const woken = new Set(awake || []);
   const viewLive = graph?.viewLive; // the view camera of the studio, as live numbers (viewswitch.js): only the studio asks
   // The graph as the kernels see it: read as today's, flat, and with every rewrite that comes before the types (prepare.js).
-  const prep = prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, points, floor, viewLive, listen, watchClicks, clear, size, cuts });
+  const prep = prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, solve, points, floor, viewLive, listen, watchClicks, clear, size, cuts });
   graph = prep.graph;
-  const { given, pastLive, fewer, fineSkins } = prep;
+  const { given, pastLive, fewer, fineSkins, manySteps } = prep;
   let types = prep.types;
   const nodes = graph?.nodes || {};
   const wired = new Map(); // 'node.input' -> [node, output]
@@ -876,7 +876,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
     const rec = { text: '', deps: new Set(), reads: new Set(), libs: new Set() };
     stack.push(rec);
     try {
-      rec.text = `fn ${name}(${args}) -> ${type} {\n${body()}\n}\n`;
+      rec.text = `fn ${name}(${args})${type === 'void' ? '' : ` -> ${type}`} {\n${body()}\n}\n`; // (a function that gives nothing says no type: "-> void" is no WGSL)
       // A twin behind a wire with a delay has a clock of its own (delay.js).
       const of = makes.get(name), at = of && (nodes[of].like || of);
       if (at && nodes[at].late && rec.text.includes('U.time')) { rec.text = rec.text.replace(/\bU\.time\b/g, `U.${at}_clock`); clocks.add(at); }
@@ -2758,6 +2758,10 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   const settleItems = settling.flatMap((id) => runs[id].map((pass) => ({ pass })));
   const settleOwn = new Set(Object.keys(nodes).filter((id) => settles.has(id) || NODES[nodes[id].type]?.clock).flatMap((id) => (runs[id] || []).flatMap((p) => [passes[p]?.to, ...(passes[p]?.also || [])]).filter(Boolean)));
   let calm = 0, calmSig = null; // steps that nothing it reads from outside changed, and what that was
+  // Bounced light that is worked out every 2nd or 4th step while something changes (lightmemory.js, "every" on its hidden
+  // nodes): left out at the other steps, but only while what the light reads changes (calm 0) and the plan knows its step.
+  // Once nothing changed for a step it runs at every step again, so the light settles on the same picture.
+  const thinned = (id, at) => { const k = nodes[id].every; return k > 1 && at !== null && calm === 0 && settling.length > 0 && at % k !== 0; };
   // Has the light settled at this step (count: a step is taken, so it counts)? A picture drawn again without a step only
   // looks whether something changed.
   const calmAt = (still, slot, count) => {
@@ -2799,6 +2803,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   // other node only change how it looks (afterSim): the sim cache of index.js stays when one of them changes.
   const simUnits = new Set(), afterSim = [];
   for (const id of stepped) { simUnits.add(id); for (const p of runs[id] || []) for (const u of passes[p]?.units || []) simUnits.add(u); }
+  // (and every number a step reads: a node without a grid of its own, a Noise into a Trail, is fused into the step's kernel)
+  const simKeys = new Set();
+  for (const id of stepped) for (const p of runs[id] || []) for (const m of (passes[p]?.code || '').matchAll(/\bU\.(\w+)/g)) simKeys.add(m[1]);
   const look = {}, px = [], late = [], aside = [], asleep = []; // aside: only for the instances of the Comp nodes; asleep: in the numbers, but no kernel reads them until the graph speaks of them
   for (const id of used) {
     for (const [k, p] of Object.entries(paramsOf(nodes[id]))) {
@@ -2810,7 +2817,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const v = nodes[id].params?.[k] ?? p.v;
       look[`${id}_${k}`] = Array.isArray(p.v) ? (typeof v === 'string' ? hex(v) : [...v]) : +v;
       if (p.px) px.push(`${id}_${k}`);
-      if (!simUnits.has(id)) afterSim.push(`${id}_${k}`);
+      if (!simUnits.has(id) && !simKeys.has(`${id}_${k}`)) afterSim.push(`${id}_${k}`);
     }
   }
 
@@ -3026,6 +3033,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     get carried() { const out = {}; for (const id of Object.keys(nodes)) { try { if (types.out?.(id)?.type === 'points' || pointsIn(id)) { const m = namesOf(id); if (Object.keys(m).length) out[id] = m; } } catch { /* a node that cannot say */ } } return out; },
     name: 'graph', graph: given, scenes,
     skins: fineSkins ? { coarse: !!skins } : null, // the skins of its Fluid Surfaces can be coarser (coarserSkins), and whether they are
+    ...(manySteps ? { solve: { one: !!solve } } : null), // its Fluid 3Ds can take one substep (oneStepFluids), and whether they do
     fewer: fewer ? { share: points < 1 ? points : 1 } : null, // fewer points can be asked (fewerPoints), and the share that was
     // The nodes past the "live" bound (live.js): which, which of them have memory, and whether they play at the bound.
     beyond: pastLive.beyond.length ? { nodes: pastLive.beyond, memory: pastLive.memory, ...(pastLive.pinned.length ? { pinned: pastLive.pinned } : null), proxied: pastLive.proxied } : null,
@@ -3245,7 +3253,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // views: with a Scenes, what is in view at every step (scenes.js).
     // feed: only the picture a model is going to look at, and every held result in front of it.
     // still: (core/still.js) says which held results stand still, so their passes are left out, and hears what was run.
-    plan({ steps, present, o, inspect = -1, views = null, feed = null, still = null, size = null, at: from = null }) {
+    plan({ steps, present, o, inspect = -1, views = null, feed = null, still = null, size = null, at: from = null, moving = false }) {
+      const skipped = (id) => moving && !!nodes[id].bounced; // (a hand moves: the bounce stays as it was, index.js)
       const run = [];
       // The next sets of small pictures: everything they read is there already, made for the first.
       if (atlas && atlas.passes.indexOf(present) > 0) return [{ pass: present }];
@@ -3274,7 +3283,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         for (const id of order) if (asks.has(id) && holds(id) && !off(id, 0)) went(id, 0);
         return [...run, { pass: feed }];
       }
-      for (let s = 0; s < steps; s++) { if (views) for (const g of at(s).clear) cleared(g); const settled = !views && calmAt(still, s, true); for (const id of order) if (stepped.has(id) && !off(id, s) && !sleeping(id, o) && !resting(id, o, from === null ? null : from + s) && !(settled && settles.has(id)) && !(steadyOf[id] && !views && from !== null && still?.steady?.(id, steadyOf[id], s, from + s))) {
+      for (let s = 0; s < steps; s++) { if (views) for (const g of at(s).clear) cleared(g); const settled = !views && calmAt(still, s, true); for (const id of order) if (stepped.has(id) && !off(id, s) && !sleeping(id, o) && !resting(id, o, from === null ? null : from + s) && !(settled && settles.has(id)) && !skipped(id) && !(from !== null && still?.outside && thinned(id, from + s)) && !(steadyOf[id] && !views && from !== null && still?.steady?.(id, steadyOf[id], s, from + s))) {
         went(id, s, holds(id)); // (a held result that only memory reads, standing still: kept too)
         // A block that runs more than once per step: again, with what lies inside it.
         if (NODES[nodes[id].type].state?.turns) for (let k = rounds(id, o); k > 1; k--) went(id, s); // a node that takes small steps of its own
@@ -3283,14 +3292,15 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       if (present) {
         // Before a picture: every held result that the steps did not just make.
         const settledNow = !views && (steps ? calm >= SETTLED && calmSig !== null && settling.length > 0 : calmAt(still, 0, false));
-        for (const id of order) if (!(settledNow && settles.has(id)) && ((holds(id) ? !stepped.has(id) || !steps : ofLight(id) && !steps && present !== 'probe') && !off(id, steps) && !sleeping(id, o))) went(id, Math.max(steps - 1, 0), present === true && holds(id));
+        for (const id of order) if (!(settledNow && settles.has(id)) && !skipped(id) && ((holds(id) ? !stepped.has(id) || !steps : ofLight(id) && !steps && present !== 'probe') && !off(id, steps) && !sleeping(id, o))) went(id, Math.max(steps - 1, 0), present === true && holds(id));
         if (present === 'probe') return run; // (wires that are read together: readTogether in index.js)
         if (probe && inspect >= 0) run.push({ pass: probe.passOf(inspect) });
         for (const w of watch?.grids || []) run.push({ pass: w.grid });
-        if (!(atlas && present === atlas.passes[0])) for (const p of atPixel) run.push({ pass: p });
-        // (the picture itself, where all it reads and its numbers are as when it was drawn last: the canvas still shows it)
-        const pic = atlas && present === atlas.passes[0] ? present : 'image';
-        if (!(pic === 'image' && present === true && !views && still?.image && still.same('#image', [{ pass: 'image' }]))) run.push({ pass: pic });
+        // (the picture itself, where all it reads and its numbers are as when it was drawn last: the canvas still shows it.
+        // The passes worked out per pixel right before it are a part of it: what they read counts, and a picture drawn
+        // while one of them was still being built is not kept; kept, they are left out with it)
+        const pic = atlas && present === atlas.passes[0] ? present : 'image', before = atlas && present === atlas.passes[0] ? [] : atPixel.map((p) => ({ pass: p }));
+        if (!(pic === 'image' && present === true && !views && still?.image && still.same('#image', [...before, { pass: 'image' }]))) run.push(...before, { pass: pic });
       }
       return run;
     },

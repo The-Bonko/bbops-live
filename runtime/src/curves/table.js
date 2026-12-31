@@ -219,7 +219,7 @@ export function createTable(text) {
       });
       const out = list.map((r, i) => {
         const row = t.rows[i], [p, q] = places[i], u = n > 1 ? i / (n - 1) : 0, own = colours && HEX.test(row[colours]) ? rgb(row[colours]) : null;
-        return { ...row, ...r.nums, x: foot ? q[0] : p[0], y: foot ? q[1] : p[1], at: p, foot: q, z: 0, row: i, share: r.part / whole, part: named(c.choice('up').trim(), names), colour: own || (paint === 'a colour each' ? EACH[i % EACH.length] : paint === 'first to last' ? one.map((v, j) => v + (last[j] - v) * u) : one), names, digits: t.columns };
+        return { ...row, ...r.nums, nums: r.nums, x: foot ? q[0] : p[0], y: foot ? q[1] : p[1], at: p, foot: q, z: 0, row: i, share: r.part / whole, part: named(c.choice('up').trim(), names), colour: own || (paint === 'a colour each' ? EACH[i % EACH.length] : paint === 'first to last' ? one.map((v, j) => v + (last[j] - v) * u) : one), names, digits: t.columns };
       });
       const gap = n > 1 ? Math.min(...out.slice(1).map((r, i) => Math.hypot(r.foot[0] - out[i].foot[0], r.foot[1] - out[i].foot[1]))) : lay === 'down' ? h : w; // (the room each has along the axis)
       kept[+foot] = { v, out: { v, list: out, gap, down: lay !== 'across' } };
@@ -235,7 +235,8 @@ export function fillTable(data, list, across, texels) {
     const q = list[i], o = ((i % across) + Math.floor(i / across) * texels * across) * 4;
     data[o] = q.at[0]; data[o + 1] = q.at[1]; data[o + 2] = q.foot[0]; data[o + 3] = q.foot[1];
     data[o + row] = q.colour[0]; data[o + row + 1] = q.colour[1]; data[o + row + 2] = q.colour[2]; data[o + row + 3] = 1;
-    for (let k = 0; k < 4; k++) data[o + row * 2 + k] = q.names[k] === undefined ? 0 : q[q.names[k]];
+    // (the numbers of the columns: a column named x or y is its own number, not where the point stands)
+    for (let k = 0; k < 4; k++) data[o + row * 2 + k] = q.names[k] === undefined ? 0 : q.nums && q.names[k] in q.nums ? q.nums[q.names[k]] : q[q.names[k]];
   }
   return { n, rows: Math.max(1, Math.ceil(n / across)) * texels };
 }

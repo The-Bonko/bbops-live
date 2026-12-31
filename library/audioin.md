@@ -16,7 +16,7 @@ A sound file as input. "audio" is the sound itself, for the blocks that make num
 - src = "" (text): the address of a sound file, or choose one (mp3, wav, ogg, m4a or flac)
 - start = 0 (0 to 36000) [takes no wire]: which second of the file plays at the start of the timeline
 - gain = 1 (0 to 4) [takes no wire]: louder or softer: every loudness of the blocks behind it times this, and what you hear
-- end = "loop" (one of loop | hold): after the end of the file: start again, or stay silent
+- end = "loop" (one of loop | hold): after the end of the file: start again, or hold: silent, and the numbers stay as they were at its last moment
 - hear = "on" (one of on | off): whether you hear it while the timeline plays; the numbers are the same either way
 
 ## Used in

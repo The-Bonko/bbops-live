@@ -35,6 +35,18 @@ const rowsOf = (c) => { const w = FLUID_POINTS[c.choice('points')] || 256; retur
 const SLOW = 100;                 // pixels per second: water that is slower than this comes to rest
 const FIRMEST = '1.85';           // of the height of the canvas, how far a push travels in a second in the firmest jelly
 const FAST = '0.8';               // of a cell, how far a push may travel in one small step
+// pressure "solve": the cells work out together how hard to push, so that no water piles up and none runs dry (a
+// projection, as in FLIP). A push then is no wave that travels at most a cell a step, so it holds with one small step a
+// frame where "squeeze" needs about four. The speeds of the cells are taken as they are (in the middle of a cell), the
+// pressure is found with Jacobi rounds that carry on from the last step, and the parts of a speed that a side of the box
+// holds are left out of the sum, always and not by the way they go: a part that was held one step and free the next,
+// by a speed that is 0 give or take a little, stirred still water for ever (13 px/s against 0.2). Near a wall a cell is
+// as open as it is far from it, and the part that is not open moves as the wall lets it (out of it, never along it).
+const ROUNDS = 16;                // Jacobi rounds a small step (even: the last one writes p, where the next step starts)
+const FILLED = '0.1';             // of the points a cell holds at rest: a cell with fewer is air, with a pressure of 0
+const SPREAD = '0.1';             // of what a cell holds more or less than at rest, how much is undone in one small step
+const STILL = '1.0';              // of the rest: how much more or less still water may hold and be left as it is
+const solve = (c) => c.choice('pressure') === 'solve' && !jelly(c);
 const row = (i, r) => `vec2i(i32(${i} % ${r.w}u), i32(${i} / ${r.w}u))`;
 
 // Which 27 cells a point adds to and how much each gets (a quadratic B-spline): together always exactly its whole, and
@@ -75,8 +87,10 @@ const put = (a, value) => `  var s: Splat;
   s.fw = 0.0;
   return s;`;
 
+// The speeds the points take from the cells: with "solve" those after the push of the pressure.
+const speedGrid = (c) => (solve(c) ? '_uq' : '_u');
 const gatherHead = (c, a) => {
-  const g = c.grid; c.read(g); c.read(g + '_u');
+  const g = c.grid, u = speedGrid(c); c.read(g); c.read(g + u);
   return `${boxLines(c, a)}  let mine: vec4f = ${g}Raw(c);
   if (mine.w < 0.5) { return vec4f(0.0); }
   var q: Point = mkPoint(mine.xyz, 0.0, vec3f(0.0), 0.0, vec4f(0.0), 1.0, 0.0, 0.0, 0.0);
@@ -84,7 +98,7 @@ const gatherHead = (c, a) => {
   for (var j: i32 = 0; j < 27; j++) {
     let k: u32 = u32(j);
 ${shareOf(a).replace(/^ {2}/gm, '    ')}    if (inside) {
-      let v: vec3f = ${g}_uRaw(${tileAt(a)}).xyz;
+      let v: vec3f = ${g}${u}Raw(${tileAt(a)}).xyz;
 `;
 };
 // How the speed along one axis changes around a point.
@@ -125,7 +139,7 @@ ${shareOf(a).replace(/^ {2}/gm, '    ')}    if (inside) { sum = sum + w * ${g}_g
   return vec4f(select(0.0, sum / max(all, 0.000001), all > 0.0), 0.0, 0.0, 0.0);`;
   },
   cells: (c, a) => {
-    const g = c.grid, walls = c.wired('world'), sdf = walls && c.vol('world'); for (const k of ['_g', '_f', '_u']) c.read(g + k);
+    const g = c.grid, walls = c.wired('world'), sdf = walls && c.vol('world'); for (const k of solve(c) ? ['_g', '_u'] : ['_g', '_f', '_u']) c.read(g + k);
     return `  let tile: vec2i = c / ${a.n};
   let cell: vec3i = vec3i(c - tile * ${a.n}, tile.y * ${a.cols} + tile.x);
 ${boxLines(c, a)}${dtOf(c)}  let last: vec4f = ${g}_uRaw(c);
@@ -135,7 +149,7 @@ ${walls ? `  let at: vec3f = lo + (vec3f(cell) + 0.5) / ${a.n}.0 * size;
   let wide: f32 = length(size) * 0.57735 / ${a.n}.0;
   let wall: f32 = clamp(${sdf}(at).x / wide, -90.0, 90.0);
 ` : '  let wall: f32 = 0.0;\n'}  if (m.x < 0.00001) { return vec4f(0.0, 0.0, 0.0, wall + 100.0); }
-  var v: vec3f = (m.yzw + ${g}_fRaw(c).xyz) / m.x + vec3f(0.0, ${c.u('gravity')} * U.cell * dt, 0.0);
+  var v: vec3f = (m.yzw${solve(c) ? '' : ` + ${g}_fRaw(c).xyz`}) / m.x + vec3f(0.0, ${c.u('gravity')} * U.cell * dt, 0.0);
   // Slow water comes to rest; fast water does not notice.
   v = v * exp(-dt * ${c.u('calm')} * max(1.0 - length(v) / ${SLOW}.0, 0.0));
   v = clamp(v, -0.9 * h / dt, 0.9 * h / dt); // never further than a cell in one step
@@ -216,6 +230,124 @@ ${walls ? `  let deep: f32 = ${sdf}(at).x;
   },
 };
 
+// pressure "solve". The speed v of a cell is pushed by how the pressure p changes around it, as far as from one cell to
+// the next but one (v -= (p(+1) - p(-1)) / 2h, along each axis); the pressure is what makes v spread as much as the cells
+// should, worked out per cell from the cells two away, the cells in between saying how far they can be pushed at all.
+// What a side of the box holds is left out of the sum, so the sum knows that water on the floor of the box cannot go
+// down, and it gets exactly the push that holds it up.
+const AXES = [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]];
+const SOLVE = {
+  head: (c, a) => `  let tile: vec2i = c / ${a.n};
+  let cell: vec3i = vec3i(c - tile * ${a.n}, tile.y * ${a.cols} + tile.x);
+${boxLines(c, a)}${dtOf(c)}`,
+  // The texel of a cell.
+  at: (a, e) => `vec2i((${e}).z % ${a.cols} * ${a.n} + (${e}).x, (${e}).z / ${a.cols} * ${a.n} + (${e}).y)`,
+  inGrid: (a, e) => `(min(${e}.x, min(${e}.y, ${e}.z)) >= 0 && max(${e}.x, max(${e}.y, ${e}.z)) < ${a.n})`,
+  // Whether the part of the speed along axis k of the cell e is held by a side of the box: there it is what u says (0
+  // where it would go into the side).
+  held: (a, k, e) => `(${e}.${k} < 2 || ${e}.${k} > ${a.n - 3})`,
+  // With walls: how open a cell is (w, 1 a cell away from a wall, 0 in it), and what speed the wall gives the part that
+  // is not open (xyz: the part of the speed of u out of the wall; nothing along it, so water does not slide on for ever
+  // in the cells against a slope). Worked out once a step, so the rounds read it and need not ask the wall.
+  walls: (c, a) => {
+    const g = c.grid, sdf = c.vol('world'); c.read(g + '_u'); c.read(g + '_uq');
+    return `${SOLVE.head(c, a)}  if (cell.z >= ${a.n}) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  let own: vec4f = ${g}_uRaw(c);
+  let open: f32 = clamp((own.w - 100.0) * 1.5 + 0.25, 0.0, 1.0);
+  if (open >= 1.0) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  let at: vec3f = lo + (vec3f(cell) + 0.5) / ${a.n}.0 * size;
+  let e: vec2f = vec2f(0.5, -0.5);
+  var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+    + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+  n = n / max(length(n), 0.000001);
+  // Along it as it went the step before (gravity comes in only by the open part), held back by as much as the cell is
+  // shut: kept whole, the water in the cells against a curved wall slid along it for ever (a bowl at 5 px/s, 31 Dec 2026).
+  let was: vec3f = ${g}_uqRaw(c).xyz;
+  return vec4f((was - n * dot(was, n)) * open + n * max(dot(own.xyz, n), 0.0), open);`;
+  },
+  // How full a cell is, against the fluid at rest: 1 is as full as at rest.
+  full: (c) => `${c.grid}_gRaw(c).x / max(${c.grid}_mRaw(vec2i(0)).x, 0.000001) * ${c.u('room')}`,
+  // One Jacobi round, from the pressure in grid "from".
+  round: (from) => (c, a) => {
+    const g = c.grid, walls = c.wired('world'); for (const k of ['_g', '_m', '_u', from, ...(walls ? ['_k'] : [])]) c.read(g + k);
+    const lines = AXES.map(([k, d]) => [-1, 1].map((s) => {
+      const one = `vec3i(${d.map((x) => x * s).join(', ')})`, two = `vec3i(${d.map((x) => x * s * 2).join(', ')})`;
+      return `  {
+    let e: vec3i = cell + ${one};
+    if (${SOLVE.inGrid(a, 'e')}) {
+      let u: vec4f = ${g}_uRaw(${SOLVE.at(a, 'e')});
+      if (${SOLVE.held(a, k, 'e')}) { spread = spread + ${s < 0 ? '-' : ''}u.${k} / (2.0 * h.${k}); } else {
+${walls ? `        let o: vec4f = ${g}_kRaw(${SOLVE.at(a, 'e')});
+        spread = spread + ${s < 0 ? '-' : ''}(o.w * u.${k} + (1.0 - o.w) * o.${k}) / (2.0 * h.${k});
+` : `        spread = spread + ${s < 0 ? '-' : ''}u.${k} / (2.0 * h.${k});
+`}        let f: vec3i = cell + ${two};
+        let p: f32 = select(${g}${from}Raw(${SOLVE.at(a, 'e')}).x, ${g}${from}Raw(${SOLVE.at(a, 'f')}).x, ${SOLVE.inGrid(a, 'f')});
+        let wt: f32 = ${walls ? 'o.w / ' : '1.0 / '}(4.0 * h.${k} * h.${k});
+        sum = sum + wt * p;
+        all = all + wt;
+      }
+    }
+  }
+`;
+    }).join('')).join('');
+    return `${SOLVE.head(c, a)}  if (dt <= 0.0 || cell.z >= ${a.n}) { return ${g}${from}Raw(c); }
+  // (against how much of the cell is open: a cell half in a wall holds half as many points and is full)
+  let full: f32 = ${SOLVE.full(c)}${walls ? ` / max(${g}_kRaw(c).w, 0.25)` : ''};
+  if (full < ${FILLED}) { return vec4f(0.0); } // air
+  var spread: f32 = 0.0;
+  var sum: f32 = 0.0;
+  var all: f32 = 0.0;
+${lines}  // Where it holds more points than at rest, it should spread a little: so water keeps its volume.
+  // (Fast while it moves; while it lies still only past STILL of the rest: the count of points is uneven, and following
+  // every bit of it would stir still water for ever.)
+  let m: vec4f = ${c.grid}_gRaw(c);
+  let was: vec3f = m.yzw / max(m.x, 0.000001);
+  let off: f32 = full - 1.0;
+  let room: f32 = mix(${STILL}, 0.0, min(dot(was, was) / ${SLOW * SLOW}.0, 1.0));
+  let more: f32 = ${SPREAD} * sign(off) * max(abs(off) - room, 0.0) / dt;
+  if (all <= 0.0) { return vec4f(0.0); }
+
+  // (Towards the air the pressure goes to 0 by how full a cell is: a cell that is all but empty one step and a little
+  // fuller the next makes no jump in the push.)
+  return vec4f((sum - (spread - more)) / all * smoothstep(${FILLED}, 0.8, full), 0.0, 0.0, 0.0);`;
+  },
+  // The speed of every cell, pushed by the pressure.
+  push: (c, a) => {
+    const g = c.grid, sdf = c.wired('world'); for (const k of ['_g', '_u', '_p', ...(sdf ? ['_k'] : [])]) c.read(g + k);
+    const lines = AXES.map(([k, d]) => {
+      const one = `vec3i(${d.join(', ')})`;
+      return `  if (!${SOLVE.held(a, k, 'cell')}) {
+    let e: vec3i = cell + ${one};
+    let f: vec3i = cell - ${one};
+    let pe: f32 = select(here, ${g}_pRaw(${SOLVE.at(a, 'e')}).x, ${SOLVE.inGrid(a, 'e')});
+    let pf: f32 = select(here, ${g}_pRaw(${SOLVE.at(a, 'f')}).x, ${SOLVE.inGrid(a, 'f')});
+    v.${k} = ${sdf ? `wall.w * (v.${k} - (pe - pf) / (2.0 * h.${k})) + (1.0 - wall.w) * wall.${k}` : `v.${k} - (pe - pf) / (2.0 * h.${k})`};
+  }
+`;
+    }).join('');
+    return `${SOLVE.head(c, a)}  let own: vec4f = ${g}_uRaw(c);
+  if (dt <= 0.0 || cell.z >= ${a.n} || ${g}_gRaw(c).x < 0.00001) { return own; }
+  let here: f32 = ${g}_pRaw(c).x;
+${sdf ? `  let wall: vec4f = ${g}_kRaw(c);
+` : ''}  var v: vec3f = own.xyz;
+${lines}  // Slow water comes to rest, also from what the push leaves (the count of points is uneven).
+  v = v * exp(-dt * ${c.u('calm')} * max(1.0 - length(v) / ${SLOW}.0, 0.0));
+  v = clamp(v, -0.9 * h / dt, 0.9 * h / dt);
+  let low: vec3f = vec3f(min(cell, vec3i(2)));
+  let high: vec3f = vec3f(min(vec3i(${a.n - 1}) - cell, vec3i(2)));
+  if (low.x < 1.5) { v.x = max(v.x, 0.0); }
+  if (low.y < 1.5) { v.y = max(v.y, 0.0); }
+  if (low.z < 1.5) { v.z = max(v.z, 0.0); }
+  if (high.x < 1.5) { v.x = min(v.x, 0.0); }
+  if (high.y < 1.5) { v.y = min(v.y, 0.0); }
+  if (high.z < 1.5) { v.z = min(v.z, 0.0); }
+  return vec4f(v, own.w);`;
+  },
+  // The passes, after the speeds of the cells (u): the rounds from p to pq and back, then the push into uq.
+  passes: (cells, a, walls) => [...(walls ? [cells('k', { body: (c) => SOLVE.walls(c, a) })] : []), ...Array.from({ length: ROUNDS }, (_, k) => cells(k % 2 ? 'p' : 'pq', { body: (c) => SOLVE.round(k % 2 ? '_pq' : '_p')(c, a) })),
+    cells('uq', { body: (c) => SOLVE.push(c, a) })],
+};
+
 // "colors" on "mix": the colour a point carries. It starts as its source gave it, and in every small step it takes a
 // little of the colour of the cells around it, which is what its neighbours put there. Fast water takes all "mix" says,
 // still water as much of that as "rest" says, so two paints marble while they are stirred and stay as they came to rest.
@@ -293,6 +425,14 @@ const shared = (c) => `pow(clamp(${c.u('firm')}, 0.0, 1.0), 2.0)`;
 
 // What a point does to the speed of the cells around it. Pressure: 0 at rest, more than in proportion when it is pushed
 // together, and where the fluid is pulled apart only as much as "cohesion" says. Viscosity: neighbours share their speed.
+// Viscosity alone, for "solve": what it does to the speed goes with the speed the point gives its cells.
+const thickOf = (c) => `${dtOf(c)}  let g: vec3f = (vec3f(at) - u) * 4.0 / h;
+  let least: f32 = min(h.x, min(h.y, h.z));
+  let thick: f32 = min(max(${c.u('viscosity')}, 0.0) * 100.0, 0.1 * least * least / max(dt, 0.00001));
+  let vx: vec3f = q.nrm + vec3f(q.nrm.x, q.home.x, q.col.x);
+  let vy: vec3f = q.home + vec3f(q.nrm.y, q.home.y, q.col.y);
+  let vz: vec3f = q.col.xyz + vec3f(q.nrm.z, q.home.z, q.col.z);
+`;
 const pushOf = (c, a) => `${boxLines(c, a)}${dtOf(c)}${shareOf(a)}  let g: vec3f = (vec3f(at) - u) * 4.0 / h;
   let least: f32 = min(h.x, min(h.y, h.z));
   let pace: f32 = ${FAST} * least / max(dt, 0.00001) * clamp(${c.u('stiff')}, 0.0, 1.0); // how fast a push travels
@@ -344,6 +484,7 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
     calm: { tab: 'Solver', v: 5, min: 0, max: 50, soft: [0, 20], help: 'how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time' },
     stiff: { tab: 'Solver', v: 1, min: 0.1, max: 1, help: 'how hard it is to squeeze the water: lower makes it springy, like jelly' },
     resolution: { ...RES, v: '48', choice: ['24', '32', '48', '64', '96', '128'], tab: 'Solver', help: 'how many cells the box has each way: more shows finer splashes, and needs more points and more substeps' },
+    pressure: { v: 'squeeze', choice: ['squeeze', 'solve'], tab: 'Solver', fixed: true, when: { body: ['liquid'] }, help: 'how the water pushes back. "squeeze" remembers how much every point was pushed together, as a push that travels from cell to cell, and needs about four "substeps" to hold. "solve" works out the push in all cells together, so that no water piles up: it holds with one substep, so set "substeps" to 1 and it costs about a quarter. It comes to rest as still as "squeeze", sloshes a little longer, does not take "stiff" and pulls drops together less ("cohesion")' },
     points: { v: '65536', choice: Object.keys(FLUID_POINTS), tab: 'Solver', help: 'the most points it holds: what comes in past that is left out. More points show finer drops and thinner sheets, and cost as much more; give them more cells too ("resolution"), about one for every four points of water' },
     ...BOX,
   },
@@ -356,11 +497,12 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
       const scatter = (to, point, put) => cells(to, { count: 'source', most: r.rows, per: 27, point, scatter: (c) => put(c, a) });
       return [
         scatter('g', (c) => pointRow(c), (c) => `${boxLines(c, a)}${shareOf(a)}  let d: vec3f = (vec3f(at) - u) * h;
-${put(a, 'vec4f(1.0, q.vel + vec3f(dot(q.nrm, d), dot(q.home, d), dot(q.col.xyz, d))) * w')}`),
+${solve(c) ? thickOf(c) + put(a, 'vec4f(1.0, q.vel + vec3f(dot(q.nrm, d), dot(q.home, d), dot(q.col.xyz, d)) - thick * vec3f(dot(vx, g), dot(vy, g), dot(vz, g)) * dt) * w') : put(a, 'vec4f(1.0, q.vel + vec3f(dot(q.nrm, d), dot(q.home, d), dot(q.col.xyz, d))) * w')}`),
         points('r', STEPS.many),
         { to: 'm', size: [1, 1], body: STEPS.rest },
-        scatter('f', (c) => { return pointRow(c, `  q.a = ${c.grid}_vRaw(t).w;\n` + (jelly(c) ? `  q.axes = ${c.grid}_eaRaw(t).xyz;\n  q.frame = ${c.grid}_ebRaw(t);\n  q.cap = ${c.grid}_ecRaw(t);\n` : '')); }, pushOf),
+        ...(solve(c0) ? [] : [scatter('f', (c) => { return pointRow(c, `  q.a = ${c.grid}_vRaw(t).w;\n` + (jelly(c) ? `  q.axes = ${c.grid}_eaRaw(t).xyz;\n  q.frame = ${c.grid}_ebRaw(t);\n  q.cap = ${c.grid}_ecRaw(t);\n` : '')); }, pushOf)]),
         cells('u', { body: (c) => STEPS.cells(c, a) }),
+        ...(solve(c0) ? SOLVE.passes(cells, a, c0.wired('world')) : []),
         points('cx', turnOf('x')), points('cy', turnOf('y')), points('cz', turnOf('z')),
         ...(jelly(c0) ? [points('ea', shapeOf('a')), points('eb', shapeOf('b')), points('ec', shapeOf('c'))] : []),
         points('v', STEPS.speed),

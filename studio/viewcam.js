@@ -87,6 +87,13 @@ export function orbit(p, P, dTurn, dTilt) {
   const q = { ...p, turn: wrap(p.turn + dTurn), tilt: clamp(p.tilt + dTilt, -90, 90) };
   return { ...q, pos: plus(P, fromCam(rowsOf(q), c), -1), dist: Math.max(1, -c[2]) };
 }
+// How a drag turns the view: as in Blender (turntable, as if you hold the world), the front follows the hand: right
+// turns it to the right, down shows more of the top. "Invert orbit" in the camera bar flips both, kept per browser in
+// localStorage bbops.orbitInvert (B, 30 Dec: the view went the other way round of what he expected). dx, dy in pixels.
+export const ORBIT_KEY = 'bbops.orbitInvert';
+export const orbitInverted = () => { try { return globalThis.localStorage?.getItem(ORBIT_KEY) === '1'; } catch { return false; } };
+export const setOrbitInverted = (on) => { try { globalThis.localStorage?.setItem(ORBIT_KEY, on ? '1' : '0'); } catch { /* (private mode) */ } };
+export function orbitBy(dx, dy, k = 0.4) { const f = orbitInverted() ? -1 : 1; return [f * dx * k, -f * dy * k]; }
 // Look around from where it stands (a free camera, a drag with the right button).
 export const look = (p, dTurn, dTilt) => ({ ...p, turn: wrap(p.turn + dTurn), tilt: clamp(p.tilt + dTilt, -90, 90) });
 // Move sideways with the screen: ds (in % of the canvas height) at the depth w moves along with the mouse.
@@ -201,7 +208,7 @@ export function createViewCam(api) {
     const dx = m.dx || 0, dy = m.dy || 0, { from } = drag;
     if (drag.button === 1 || (drag.button === 0 && m.shift)) pose = pan(from, [(dx / h) * 100, (dy / h) * 100], depthOf(from, drag.pick.P));
     else if (drag.button === 2) pose = dolly(from, drag.pick.P, drag.s, Math.exp((dy - dx) * 0.006));
-    else pose = orbit(from, drag.pick.P, -dx * 0.4, dy * 0.4);
+    else pose = orbit(from, drag.pick.P, ...orbitBy(dx, dy));
     drag.moved = true;
     changed();
     return true;
@@ -219,7 +226,7 @@ export function createViewCam(api) {
     if (m.ctrl) { pose = dolly(p, roll.pick.P, roll.s, Math.exp((m.deltaY || 0) * unit * 0.01)); roll.from = pose; roll.dx = roll.dy = 0; }
     else if (roll.pad && !m.alt) {
       roll.dx -= (m.deltaX || 0) * unit; roll.dy -= (m.deltaY || 0) * unit;
-      pose = m.shift ? pan(roll.from, [(roll.dx / h) * 100, (roll.dy / h) * 100], depthOf(roll.from, roll.pick.P)) : orbit(roll.from, roll.pick.P, -roll.dx * 0.4, roll.dy * 0.4);
+      pose = m.shift ? pan(roll.from, [(roll.dx / h) * 100, (roll.dy / h) * 100], depthOf(roll.from, roll.pick.P)) : orbit(roll.from, roll.pick.P, ...orbitBy(roll.dx, roll.dy));
     } else {
       // (a run of the mouse wheel towards a new place: pick where the mouse is now)
       const pick = fresh ? roll.pick : pickHere(p, s);

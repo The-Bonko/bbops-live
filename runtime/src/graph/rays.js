@@ -91,6 +91,33 @@ export function raysOf(c, lamps) {
   const glows = c.glows('world');
   const heat = (at) => `${c.vol('world', 'heat')}(${at}).x`;
   const emit = (at) => `${c.fn('emit', 'vec3f', () => `  return ${hue('at')} * max(${heat('at')}, 0.0);`, ', at: vec3f')}(p, ${at})`;
+  // "glow on rays" of a Shade: the place a ray off a mirror or through glass meets is lit by the glowing shapes too, asked
+  // at four places on them (as "glow lamps: asked" does for the bounced rays), each with one ray that checks that nothing
+  // is in between. Else a room lit only by a glowing shape is black in a mirror and through glass until a Render. The four
+  // places are fixed per pixel, so what stands still stays still. Off by default: older graphs keep the light they had.
+  const rayGlows = () => c.choice?.('glowRays') === 'asked' && c.exact('world') && glows && c.lampCount('world') > 0 && c.lampCount('world') === c.lampCount('world', true);
+  const glowOn = (place, face) => (rayGlows() ? ` + ${c.fn('glowOn', 'vec3f', () => `  let x: u32 = u32(max(p.x, 0.0));
+  let y: u32 = u32(max(p.y, 0.0));
+  let o: vec3f = place + face * 0.1;
+  var got: vec3f = vec3f(0.0);
+  // (in strata: each eighth of the choice of side, and on a side each quarter of it, gets one place)
+  let j: vec3f = vec3f(rnd(x, y, 91u), rnd(x, y, 92u), rnd(x, y, 93u));
+  for (var k: i32 = 0; k < 8; k++) {
+    let r: vec3f = vec3f((f32(k % 2) + j.x) * 0.5, (f32((k / 2) % 2) + j.y) * 0.5, (f32(k) + j.z) * 0.125);
+    let spot: vec4f = ${c.volRay('world', 'lamp')}(o, r);
+    let v: vec3f = spot.xyz - o;
+    let want: f32 = max(length(v), 0.0001);
+    let e: vec3f = v / want;
+    let leave: f32 = dot(face, e);
+    if (spot.w > 0.0 && leave > 0.0) {
+      let reached: vec4f = ${c.volRay('world', 'hit')}(o, e);
+      if (reached.x >= 0.0 && abs(reached.x - want) < 0.05 + 0.002 * want) {
+        let into: f32 = max(-dot(reached.yzw, e), 0.0);
+        got = got + ${emit('o + e * reached.x')} * (leave * into * spot.w / (3.14159265 * max(want * want, 1.0)));
+      }
+    }
+  }
+  return got * 0.125;`, ', place: vec3f, face: vec3f')}(p, ${place}, ${face})` : '');
   // What a ray meets may be a shape with a material of its own (the row "look" of a volume). A metal there has no colour
   // of its own in the light: it mirrors what is all around, in its colour, and white at its rim. No second ray is sent
   // for it, so a chrome ball in a chrome ball shows the studio and not the other shapes. colour: what it shows as the
@@ -455,7 +482,7 @@ ${tris.length ? `  var face: vec3f = triFace;
   var shine: vec3f = vec3f(0.0);
 ${owned.length ? `  let roughSeen: f32 = ${seenRough('place', 'n')};\n` : ''}${bending.length ? `  if (rayBent.w > 0.5) { n = ${toView()}(p, vec4f(rayBent.xyz, 0.0)); } // (its normal map, its relief)\n` : ''}${lamps(owned.length ? 'roughSeen' : plainRough('place'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
 `}  let rim: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')};
-  return vec4f(${inAir(c, ((light) => (owned.length ? seenLit(lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see'), light, 'shine', 'place', 'n', 'see') : lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see')))(`lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}`), 't')}, max(lens.x - at.z, 0.0001));`,
+  return vec4f(${inAir(c, ((light) => (owned.length ? seenLit(lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see'), light, 'shine', 'place', 'n', 'see') : lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see')))(`lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}${glowOn('place', 'face')}`), 't')}, max(lens.x - at.z, 0.0001));`,
   ', o: vec3f, d: vec3f');
 
   // Rays left to chance: which way each goes comes from the place and the number of the ray. "h" is the way the
@@ -1051,7 +1078,7 @@ ${lamps('rough', 'softFar')}  var both: Lit;
   both.shine = shine;
   return both;`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32, softFar: f32'); },
       // What a ray shows of the place it met: the colour of the world there in that light, and how far it is from the camera.
-      shown: (end, at, n, see, got) => { const light = () => `${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat(end)}, 0.0))` : ''}`, before = lit3(looked && tinted ? '' : hue(end), light(), `${got}.shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')})`, end, n, see);
+      shown: (end, at, n, see, got) => { const light = () => `${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat(end)}, 0.0))` : ''}${glowOn(end, `${toWorld()}(p, vec4f(${n}, 0.0))`)}`, before = lit3(looked && tinted ? '' : hue(end), light(), `${got}.shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')})`, end, n, see);
         return `vec4f(${owned.length ? seenLit(before, light(), `${got}.shine`, end, n, see) : before}, max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`;
       },
       // (after rough: the way the place a ray met faces, with the normal map or relief of its surface; rough asked seenAs)

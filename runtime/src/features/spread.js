@@ -183,8 +183,11 @@ function observe({ backend, items, pulses, st, opt, DT }) {
   for (const { el, r } of targets) {
     let s = seenBy.get(el);
     if (!s) seenBy.set(el, (s = { d: null, busy: false, at: -1e9, seen: new Set() }));
+    if (st.frame < s.at) { s.seen.clear(); s.at = -1e9; s.d = null; } // (back in time, or a new start: it may arrive again)
     const x = Math.floor((r.left + r.width / 2) / opt.cell), y = Math.floor((r.top + r.height / 2) / opt.cell);
-    if (!s.busy && st.frame - s.at >= 15 && x >= 0 && y >= 0 && x < st.gridW && y < st.gridH) {
+    const inside = x >= 0 && y >= 0 && x < st.gridW && y < st.gridH;
+    if (!inside) s.d = null; // (out of the picture: no distance, so no arrival from the last one there was)
+    if (!s.busy && st.frame - s.at >= 15 && inside) {
       s.busy = true; s.at = st.frame;
       backend.readCell('dist', x, y).then((d) => { s.d = d; s.busy = false; }, () => { s.busy = false; });
     }

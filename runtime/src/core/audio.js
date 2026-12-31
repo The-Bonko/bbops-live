@@ -125,13 +125,16 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
 
   function load(x, src) {
     if (x.from === 'mic' || x.from === 'page') return listen(x);
-    x.src = src; x.table = null; x.buffer = null; x.problem = ''; x.version++;
+    x.src = src; x.table = null; x.buffer = null; x.played = null; x.problem = ''; x.version++; // (played: the sound of the file before)
     opt[x.id + '_steps'] = 0; // 0: no sound (yet), every Band gives 0
     stop(x);
     const v = x.version;
     x.ready = !src ? Promise.resolve() : tableOf(src).then(async (got) => { if (cols.some((c) => c.of === x.id && c.type === 'notes')) await tonesIn(got.table, got.buffer); return got; }).then(({ table, buffer }) => {
       if (v !== x.version) return;
-      x.table = table; x.buffer = buffer; opt[x.id + '_steps'] = table.steps;
+      // (a column of the grid holds width * rows * 4 steps, some 18 minutes: a longer file plays as far as that, and says so)
+      const room = width * rows * 4;
+      if (table.steps > room) { x.problem = `the sound is longer than ${Math.floor(room / FPS / 60)} minutes: its blocks stop there`; console.warn('bbops live: ' + x.problem); }
+      x.table = table; x.buffer = buffer; opt[x.id + '_steps'] = Math.min(table.steps, room);
       for (const c of cols) if (c.of === x.id) c.sig = '';
       x.top = 1e-12; for (const v of table.bands) if (v > x.top) x.top = v; // (the spectrum shows 1 at the loudest of the file)
       for (const q of spectra) if (q.of === x.id) q.has.fill(NaN);
@@ -246,11 +249,14 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
   }
   // A new step of the timeline: the next row of every live table, and of the blocks behind it.
   const cell = (c, k) => { const i = k % LIVE, q = i >> 2; return { at: c.row * width * rows * 4 + i, x: q % width, y: c.row * rows + Math.floor(q / width), from: c.row * width * rows * 4 + (q << 2) }; };
+  // (the ear moves on by a step at every call: once a step, the same samples for every live input)
+  let heardStep = NaN, hearsNow = false;
   function heardAt(step) {
     for (const x of inputs) {
       if (!x.live || x.last === step) continue;
       x.last = step;
-      const hears = !!ear?.samples(win), k = x.live.push(hears ? win : null, ear?.rate || RATE);
+      if (heardStep !== step) { heardStep = step; hearsNow = !!ear?.samples(win); }
+      const hears = hearsNow, k = x.live.push(hears ? win : null, ear?.rate || RATE);
       x.table.heard = hears ? { samples: win, rate: ear?.rate || RATE } : null; // (for a Notes)
       opt[x.id + '_start'] = (k - step) / FPS; // the kernel of Audio In then says k at this step (graph/audio.js)
       x.top = x.live.top;

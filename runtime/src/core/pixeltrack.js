@@ -233,7 +233,7 @@ function together(list, w) {
 }
 // Something that is lost goes on a little as it went, slower and slower, never far, and not out of the picture. One wild step
 // right before it was lost says nothing: it goes no faster than it did in the last quarter of a second.
-const pace = (t, dx, dy, dt) => { const part = 1 - Math.exp(-dt / 0.25); t.sx += (dx / dt - t.sx) * part; t.sy += (dy / dt - t.sy) * part; };
+const pace = (t, dx, dy, dt) => { if (!(dt > 0)) return; /* (the same step read again: nothing moved) */ const part = 1 - Math.exp(-dt / 0.25); t.sx += (dx / dt - t.sx) * part; t.sy += (dy / dt - t.sy) * part; };
 function coast(t, dt, w, h) {
   const most = Math.hypot(t.sx, t.sy) * dt * 1.25, now = Math.hypot(t.vx, t.vy), part = now > most ? most / now : 1, slow = Math.exp(-dt / 0.3);
   t.vx *= part; t.vy *= part;

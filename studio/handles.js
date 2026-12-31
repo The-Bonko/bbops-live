@@ -40,7 +40,12 @@ export function resize({ half, side, d, both = false, keep = false, step = 0, un
     const k = ks.length ? Math.max(...ks) : 1;
     for (let i = 0; i < n; i++) full[i] = 2 * half[i] * k;
   }
-  if (step > 0) for (let i = 0; i < n; i++) if (on[i] || keep) full[i] = Math.max(0, Math.round(full[i] / unit / step) * step * unit);
+  if (step > 0 && keep) {
+    // proportions kept: the largest side goes to the step, the others with it (each on its own would change the proportions)
+    const big = full.reduce((b, f, i) => (f > full[b] ? i : b), 0), to = Math.max(0, Math.round(full[big] / unit / step) * step * unit);
+    const r = full[big] > 0 ? to / full[big] : 0;
+    for (let i = 0; i < n; i++) full[i] *= r;
+  } else if (step > 0) for (let i = 0; i < n; i++) if (on[i]) full[i] = Math.max(0, Math.round(full[i] / unit / step) * step * unit);
   if (magnet > 0 && !keep && !step && n === 2 && on[0] && on[1] && Math.abs(full[0] - full[1]) < magnet) {
     const m = (full[0] + full[1]) / 2; full[0] = full[1] = m; equal = true;
   }

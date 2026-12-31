@@ -85,11 +85,13 @@ export function createSoundtrack(live) {
           // Its volume comes in over the first 5 ms, so a cut does not click.
           const into = (step - known[k]) / FPS, g = into < 0.005 ? before.volume + (here.volume - before.volume) * into / 0.005 : here.volume;
           if (!(g > 0)) continue;
-          const t = filmTime(known[k], here, x.end, seconds) + (step - known[k]) / FPS * here.speed;
-          const at = t * RATE, j = Math.floor(at), f = at - j;
-          if (j < 0 || j + 1 >= length) continue;
-          L[i] += (a[j] * (1 - f) + a[j + 1] * f) * g;
-          R[i] += (b[j] * (1 - f) + b[j + 1] * f) * g;
+          let t = filmTime(known[k], here, x.end, seconds) + (step - known[k]) / FPS * here.speed;
+          const loop = x.end === 'loop' && seconds > 0;
+          if (loop) t = ((t % seconds) + seconds) % seconds; // (a loop goes on from its start within a picture too, not into silence)
+          const at = t * RATE, j = Math.floor(at), f = at - j, j2 = loop && j + 1 >= length ? 0 : j + 1;
+          if (j < 0 || j >= length || j2 >= length) continue;
+          L[i] += (a[j] * (1 - f) + a[j2] * f) * g;
+          R[i] += (b[j] * (1 - f) + b[j2] * f) * g;
         }
       }
       for (const c of [L, R]) for (let i = 0; i < n; i++) c[i] = Math.max(-1, Math.min(1, c[i]));

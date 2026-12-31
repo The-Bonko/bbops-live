@@ -77,7 +77,7 @@ function feed(at, to, from, pin) {
   if (src?.chip?.kind === 'follow') return feed(at, [old.from[0], 'source'], from, pin);
   if (src?.chip?.kind === 'sum') {
     const free = ['a', 'b', 'c', 'd'].find((k) => !into(g, [old.from[0], k]));
-    return free ? connect(at, from, [old.from[0], free]) : false;
+    return free ? connect(at, from, [old.from[0], free]) : feed(at, [old.from[0], 'd'], from, pin); // (all four taken: a sum more, in its last input)
   }
   const s = addNode(at, 'math', (g.nodes[to[0]]?.x ?? 0) - 170, (src?.y ?? 0) + 30, { op: 'add', value: 0 });
   g.nodes[s].chip = { kind: 'sum', id: s, pin }; g.nodes[s].name = `Pin ${pin + 1}`;
@@ -159,7 +159,7 @@ export function pullKeys(at, pose, ti) {
   const [x, y] = spot(g, pose), time = clock(at, x - 360, y), made = [], muls = [];
   AXES.forEach((axis, a) => {
     const vs = d.map((p) => p[a]);
-    if (Math.max(...vs) - Math.min(...vs) < 0.05) return;
+    if (Math.max(...vs.map(Math.abs)) < 0.05) return; // (an axis that stands still but away from its place keeps that place)
     const k = addNode(at, 'keys', x, y + made.length * 45, { value: 0, min: -50, max: 50 });
     g.nodes[k].keys = { value: at0.map((t, i) => ({ f: Math.round(t * 60), v: Math.round(vs[i] * 1000) / 1000, to: 'linear' })) };
     g.nodes[k].after = { value: 'loop' };

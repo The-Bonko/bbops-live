@@ -27,9 +27,13 @@ export function liveComponent(React) {
     latest.current = { values, on, onReady, onError };
     useEffect(() => {
       let gone = false, stops = [];
-      embed(host.current, src, { ...(options || {}), values: latest.current.values || {} }).then((w) => {
+      const first = latest.current.values || {};
+      embed(host.current, src, { ...(options || {}), values: first }).then((w) => {
         if (gone) { w.destroy(); return; }
         work.current = w;
+        // (values that changed while it loaded: the effect below found no work then)
+        const now = latest.current.values || {};
+        for (const [k, v] of Object.entries(now)) if (JSON.stringify(v) !== JSON.stringify(first[k])) w.set(k, v);
         // (every name that "on" names, also one added later: the newest handler is called)
         stops.push(w.on('*', (e) => latest.current.on?.[e?.name]?.(e)));
         latest.current.onReady?.(w);

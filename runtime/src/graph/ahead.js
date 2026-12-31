@@ -68,7 +68,7 @@ export function aheadOf(g, id, { library, duration, bpm = TEMPO, out, audio = nu
   };
   function value(at, f, port) {
     const n = g.nodes[at], def = library[n.type];
-    const input = (name) => { const w = into(at, name); return w ? value(w.from[0], f, w.from[1]) : null; };
+    const input = (name) => { const w = into(at, name); return w ? value(w.from[0], f - stepsOf(w.delay), w.from[1]) : null; }; // (a wire with a delay, as the kernels have it)
     if (n.type === 'conductor') { const v = number(at, port ?? n.channels[0].name, f); return [v, v, v, v]; }
     if (SOUND.has(n.type)) { const v = audio(at, port ?? def.out.find((o) => def.outs[o].type === 'value'))(f) ?? 0; return [v, v, v, v]; }
     if (n.bypass) return input(def.in?.[0]?.name) || [0, 0, 0, 0];

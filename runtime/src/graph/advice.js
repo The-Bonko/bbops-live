@@ -113,6 +113,10 @@ export function advise(root, library) {
         if (i && !into(id, name)) say(id, `${d.title}: nothing is wired into "${name}", so it gives nothing${i.help ? ` (${i.help})` : ''}`);
       }
       if (goesOn.has(id) && !n.bypass && Object.hasOwn(SOME, n.type) && !SOME[n.type].some((k) => into(id, k))) say(id, `${d.title}: nothing is wired into ${SOME[n.type].map((k) => `"${k}"`).join(', ')}, so it changes nothing`);
+      // A Blend with only "a" and a "mask": nothing comes on top, so "over" changes nothing and "multiply" makes the masked
+      // place black. (Codex round 31 Dec: a noise "masked by a circle" this way came out black inside the circle, and
+      // check and look said nothing; "mix" with an empty b is a fade to nothing, which is a way to cut out, so not here.)
+      if (goesOn.has(id) && !n.bypass && n.type === 'blend' && into(id, 'a') && !into(id, 'b') && (n.params?.mode ?? 'over') !== 'mix') say(id, `${d.title}: nothing is wired into "b", so nothing comes on top of "a"${into(id, 'mask') ? ' where the mask lets it through' : ''} ("${n.params?.mode ?? 'over'}" with nothing${/^(multiply|min)$/.test(n.params?.mode ?? 'over') ? ' makes that place black' : ' leaves a as it is'}). To show a picture only inside a shape: wire the shape into "b" with "multiply", or the picture into "b" and the shape into "mask" with "over"; or "mix" from a to nothing by the mask`);
     }
     // A node that looks around a place (Volume Blur, Volume Measure) asks the volume before it many times. Behind a grid
     // (a Block Begin, a Cache, a Volume Grow) that is cheap; behind a chain of volume nodes the whole chain runs each time.
