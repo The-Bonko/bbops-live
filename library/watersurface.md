@@ -37,5 +37,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - grid = "full" (one of fine | full | half): how fine the water is worked out: "half" is a quarter of the work and softer, "fine" finer waves for four times the work
 - substeps = 3 (1 to 8) [takes no wire]: how many small steps a frame of 1/60 s takes: more lets fast waves run on a fine grid
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone"

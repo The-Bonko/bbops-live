@@ -13,11 +13,11 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Out
 - out (as its input)
 
-## Used in
+## Used in (7, the recipes and the smallest first)
 - recipe "Datamosh"
 - recipe "An ink trail"
+- example "Life: cells that are born and die by their neighbours"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
-- example "Life: cells that are born and die by their neighbours"
 - example "Drift: a letter that is carried off on a flow"
 - example "Reaction: two substances that grow shells inside shells"

@@ -25,5 +25,5 @@ Makes curves a solid with a round bevel on both faces, as a title in Cinema 4D: 
 - hard = 30 (0 to 180): edges where two faces meet at more than this many degrees are hard: a sharp line in the light, kept by Smooth. Below it the light runs smoothly over the edge
 - triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): how many triangles the result may have at most. "target" follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

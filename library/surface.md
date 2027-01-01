@@ -32,13 +32,14 @@ Gives a surface a look of its own, for a Shade that lights several surfaces toge
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- example "Displace: a ball becomes a rock, in three steps"
+## Used in (10, the recipes and the smallest first)
 - example "Mesh In: a model of your own in the light"
-- example "Masks: worn paint and dust on a gear"
-- example "Glass: a glass b in front of an ink b, on lime"
-- example "Caustics: the light that one glass ring bends together, on orange"
-- example "Sand, gold and glass on music"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
+- example "Glass: a glass b in front of an ink b, on lime"
+- example "Sand, gold and glass on music"
+- example "Caustics: the light that one glass ring bends together, on orange"
 - example "Dispersion: a gem that splits light into a rainbow"
+- example "Displace: a ball becomes a rock, in three steps"
+- example "Masks: worn paint and dust on a gear"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

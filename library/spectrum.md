@@ -15,7 +15,7 @@ The sound as a field: from left to right the frequencies (low to high, as the ea
 - range = 60 (10 to 120): decibels below the loudest that still show: more shows the soft sounds too
 - gain = 1 (0 to 4): times this
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - example "The music as a landscape of lines"
-- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
 - example "Music as the grooves of a record"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

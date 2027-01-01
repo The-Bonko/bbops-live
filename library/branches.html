@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branches, a points node · bbops live library</title>
+<meta name="description" content="Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, &quot;levels&quot; deep.">
+<link rel="canonical" href="https://bbops.live/library/branches.html">
+<link rel="alternate" type="text/markdown" href="branches.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Branches, a points node">
+<meta property="og:description" content="Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, &quot;levels&quot; deep.">
+<meta property="og:url" content="https://bbops.live/library/branches.html">
+<meta property="og:image" content="https://bbops.live/library/share/branches.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Branches, a points node","item":"https://bbops.live/library/branches.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Branches</h1>
+<p class="lead">Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, <code>levels</code> deep. Each level has <code>count</code> branches that leave at <code>angle</code>, turned around their parent one after the other; the last grows on from its end. <code>wander</code> bends every branch a little at random, <code>gravity</code> pulls it down (below 0: up), <code>taper</code> makes it thinner towards its end, <code>scale</code> makes each level shorter than the one before. Out of <code>mesh</code> the tubes, in groups by level: stem (the first), limbs, tips (the last); uv goes around (u) and along each branch (v). Out of <code>points</code> a leaf on the outer part of every branch of the last level: wire it into a Copy to Points with <code>align</code> normal and <code>by size</code> yes, and a small mesh (a flat Shape 3D) grows on each. One node for trees, coral, roots, lightning and veins: its presets in the library show how. The same seed grows the same, everywhere. It is cooked: a number moved grows it again in the background, and the one before stays drawn until the new one is there.</p>
+<figure class="live" data-graph="graphs/branches.json">
+  <img src="pics/branches.webp" alt="What Branches makes" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=branches">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-levels"><td><code>levels</code></td><td>4</td><td>1 to 8</td><td>how many times it branches: 1 is one branch, 4 a branch with branches with branches with branches</td></tr>
+<tr id="p-count"><td><code>count</code></td><td>3</td><td>1 to 8</td><td>how many branches grow on each branch; the last of them grows on from its end</td></tr>
+<tr id="p-angle"><td><code>angle</code></td><td>38</td><td>0 to 180</td><td>how far a branch turns away from the one it grows on, in degrees</td></tr>
+<tr id="p-gravity"><td><code>gravity</code></td><td>0.1</td><td>-2 to 2</td><td>how much every branch bends down as it grows; below 0 it bends up</td></tr>
+<tr id="p-taper"><td><code>taper</code></td><td>0.55</td><td>0 to 0.98</td><td>how much thinner a branch gets towards its end: 0 as thick all along, near 1 to a point</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 999</td><td>another seed, another growth: every number of the growth follows from it, the same everywhere</td></tr>
+<tr id="p-hard"><td><code>hard</code></td><td>80</td><td>0 to 180</td><td>edges where two faces meet at more than this many degrees are hard: a sharp line in the light, kept by Smooth. Below it the light runs smoothly over the edge</td></tr>
+</tbody></table>
+<h3>Size</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-length"><td><code>length</code></td><td>36</td><td>0.5 to 400</td><td>how long the first branch is, in % of the canvas height</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>0.62</td><td>0.05 to 1.5</td><td>how long each level is, times the one before it</td></tr>
+<tr id="p-radius"><td><code>radius</code></td><td>2.2</td><td>0.02 to 40</td><td>how thick the first branch is where it starts, in % of the canvas height; a branch starts as thick as its parent where it leaves it (times 0.8)</td></tr>
+<tr id="p-sides"><td><code>sides</code></td><td>7</td><td>3 to 32</td><td>how many corners a tube has around: few is low-poly, more is round</td></tr>
+<tr id="p-segments"><td><code>segments</code></td><td>8</td><td>2 to 32</td><td>how many pieces the first branch is made of (each level a fifth fewer): more follows <code>wander</code> and <code>gravity</code> more smoothly</td></tr>
+</tbody></table>
+<h3>Shape</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-wander"><td><code>wander</code></td><td>0.25</td><td>0 to 3</td><td>how much every piece of a branch turns at random: 0 straight, 1 crooked, more jagged (lightning)</td></tr>
+<tr id="p-start"><td><code>start</code></td><td>0.35</td><td>0 to 0.95</td><td>where along a branch its branches begin, from its start (0) to its end (1)</td></tr>
+<tr id="p-direction"><td><code>direction</code></td><td><code>up</code></td><td><code>up</code> <code>down</code> <code>left</code> <code>right</code> <code>towards you</code> <code>away</code></td><td>which way the first branch grows: up (a tree, coral), down (roots, lightning), or another way</td></tr>
+<tr id="p-plane"><td><code>plane</code></td><td><code>space</code></td><td><code>space</code> <code>flat</code></td><td><code>space</code>: the branches go every way around. <code>flat</code>: all of it in the plane of the canvas (veins, lightning seen from the front)</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>where the first branch starts, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>80</td><td>-100 to 200</td><td>in % of the canvas height (0 the top)</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>in % of the canvas height, above 0 towards you</td></tr>
+</tbody></table>
+<h3>Leaves</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-leaves"><td><code>leaves</code></td><td>6</td><td>0 to 64</td><td>how many leaves (points out of <code>points</code>) sit on every branch of the last level, along its outer part</td></tr>
+<tr id="p-leafsize"><td><code>leafsize</code><br><small>leaf size</small></td><td>6</td><td>0.1 to 100</td><td>how large a leaf is, in pixels (the size of its point, for a Copy to Points with <code>by size</code>)</td></tr>
+<tr id="p-leafcolour"><td><code>leafcolour</code><br><small>leaf colour</small></td><td><span class="swatch" style="background:rgb(115,184,71)"></span></td><td></td><td>the colour of the leaf points, a little lighter or darker each (for <code>tint</code> of a Copy to Points)</td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(217,217,217)"></span></td><td></td><td>its colour</td></tr>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what it is made of: the highlight of clay, soft plastic, chrome or glass for a Shade behind the Render Mesh. <code>own</code> gives it sliders of its own</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-tipcolour"><td><code>tipcolour</code><br><small>tip colour</small></td><td><span class="swatch" style="background:rgb(217,217,217)"></span></td><td></td><td>the colour of the last level: the tubes go from <code>colour</code> at the first level to this at the last</td></tr>
+</tbody></table>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-stem"><td><code>writes_stem</code><br><small>stem</small></td><td><code>stem</code></td><td></td><td>the name of the group of the first branch, where it all starts (level 1), for the nodes after it (<code>only</code> on name). Rename it (say <code>stem2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-limbs"><td><code>writes_limbs</code><br><small>limbs</small></td><td><code>limbs</code></td><td></td><td>the name of the group of the branches between the first and the last level, for the nodes after it (<code>only</code> on name). Rename it (say <code>limbs2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-tips"><td><code>writes_tips</code><br><small>tips</small></td><td><code>tips</code></td><td></td><td>the name of the group of the branches of the last level, the finest, for the nodes after it (<code>only</code> on name). Rename it (say <code>tips2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="tree">Tree</h3><p>a trunk that forks five times, drooping a little, with leaves on its twigs</p><p class="small"><code>levels</code> 5 · <code>count</code> 3 · <code>angle</code> 36 · <code>gravity</code> 0.15 · <code>taper</code> 0.55 · <code>length</code> 34 · <code>scale</code> 0.66 · <code>radius</code> 2.4 · <code>wander</code> 0.25 · <code>leaves</code> 6 · also found as Tree</p>
+<h3 id="coral">Coral</h3><p>thick arms that fork in twos and reach up, hardly thinner at their ends</p><p class="small"><code>levels</code> 5 · <code>count</code> 2 · <code>angle</code> 30 · <code>gravity</code> -0.4 · <code>taper</code> 0.2 · <code>length</code> 18 · <code>scale</code> 0.85 · <code>radius</code> 2 · <code>wander</code> 0.35 · <code>start</code> 0.55 · <code>leaves</code> 0 · also found as Coral</p>
+<h3 id="roots">Roots</h3><p>downwards from a point, crooked, spreading and hanging</p><p class="small"><code>levels</code> 5 · <code>count</code> 3 · <code>angle</code> 45 · <code>gravity</code> 0.8 · <code>taper</code> 0.7 · <code>length</code> 24 · <code>scale</code> 0.7 · <code>radius</code> 2.5 · <code>wander</code> 0.6 · <code>start</code> 0.2 · <code>direction</code> <code>down</code> · <code>y</code> 30 · <code>leaves</code> 0 · also found as Roots</p>
+<h3 id="lightning">Lightning</h3><p>a jagged bolt down the canvas, forking, flat</p><p class="small"><code>levels</code> 4 · <code>count</code> 2 · <code>angle</code> 30 · <code>gravity</code> 0.3 · <code>taper</code> 0.9 · <code>length</code> 60 · <code>scale</code> 0.5 · <code>radius</code> 0.5 · <code>sides</code> 4 · <code>wander</code> 1.6 · <code>start</code> 0.3 · <code>direction</code> <code>down</code> · <code>plane</code> <code>flat</code> · <code>y</code> 10 · <code>leaves</code> 0 · also found as Lightning</p>
+<h3 id="veins">Veins</h3><p>fine lines in the plane of the canvas that fork four times from one stem</p><p class="small"><code>levels</code> 5 · <code>count</code> 4 · <code>angle</code> 50 · <code>gravity</code> 0 · <code>taper</code> 0.8 · <code>length</code> 60 · <code>scale</code> 0.55 · <code>radius</code> 0.6 · <code>sides</code> 4 · <code>wander</code> 0.3 · <code>start</code> 0.1 · <code>plane</code> <code>flat</code> · <code>leaves</code> 0 · also found as Veins</p>
+<h2>Used in <small>1 example</small></h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/tree"><a href="example-tree.html" title="A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13 7 8"/><path d="M12 13l5-6"/><path d="M7 8 5 4M7 8l3-4"/><path d="M17 7l-1-4M17 7l3-2"/></svg></i><img src="pics/example-tree.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Tree</b><small>Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="branches.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

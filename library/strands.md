@@ -37,6 +37,6 @@ Grows a strand out of every point: a row of points that starts along the way the
 - nseed = 1 (0 to 99): another seed is another pattern
 - web = 0 (0 to 131072): how many strands there are at most on the Web target (a phone): a part of the roots then, spread evenly over all of them, and thicker. 0 is no limit
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Lines that flow"
 - example "Threads that flow through a noise"

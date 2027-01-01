@@ -410,10 +410,11 @@ export const recipes = (library) => RECIPES.map(([title, words, why, nodes, wire
   id: 'recipe/' + title, words, chain: freshen({ title, why, nodes: { ...Object.fromEntries(Object.entries(nodes).map(([id, [type, params]]) => [id, { type, params: params || {} }])), o: { type: 'output', params: {} } }, wires: wiresOf(wires) }, library),
 }));
 
-// What there is to begin from, as entries of the catalogue: the recipes, and every example that is a graph by itself.
+// What there is to begin from, as entries of the catalogue: the recipes, and every example that is a graph by itself
+// (found by its title, its name in the menu, "demo" and its own words).
 export const starts = (library, examples = {}) => (declareTopics(library), [
   ...recipes(library).map((r) => startEntry({ id: r.id, kind: 'recipe', chain: r.chain, words: r.words })),
-  ...Object.entries(examples).filter(([, e]) => !e.page && Object.keys(e.graph.nodes).length > 1).map(([k, e]) => startEntry({ id: 'example/' + k, kind: 'example', words: WORDS[k] || '', format: e.format, comps: !!e.comps,
+  ...Object.entries(examples).filter(([, e]) => !e.page && Object.keys(e.graph.nodes).length > 1).map(([k, e]) => startEntry({ id: 'example/' + k, kind: 'example', words: ['demo', e.short, WORDS[k]].filter(Boolean).join('|'), format: e.format, comps: !!e.comps,
     chain: { title: e.title, why: `An example: ${Object.keys(e.graph.nodes).length - 1} nodes.`, nodes: e.graph.nodes, wires: e.graph.wires } })),
 ]);
 

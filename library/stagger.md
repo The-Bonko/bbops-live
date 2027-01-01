@@ -34,16 +34,17 @@ Gives every point its own moment: one after another they go from 0 to 1. It only
 - mixed = 0.1 (0 to 1): cells: how much chance there is in the order: 0 goes exactly in turn, 1 is all by chance
 - name = "t" (text): the name of the number; a, b, c or d writes that number itself
 
-## Used in
+## Used in (23, the recipes and the smallest first)
 - recipe "Letters one after another"
-- recipe "Spin, then grow"
-- recipe "Ripple from the click"
-- recipe "Dots that ripple from a click"
 - recipe "Rings of tiles"
 - recipe "Lines from behind their edge"
-- recipe "Letters that melt together"
 - recipe "Words that glitch apart"
-- recipe "Tiles that turn over"
+- recipe "Ripple from the click"
 - recipe "Blocks in the light"
-- recipe "A floor that falls where you click"
+- recipe "Shapes that open one after another"
+- recipe "Spin, then grow"
+- recipe "Dots that ripple from a click"
 - recipe "A splat capture that turns into another"
+- recipe "A blind that turns to another picture"
+- recipe "Letters that melt together"
+- and 11 more

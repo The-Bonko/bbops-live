@@ -6,7 +6,7 @@
 // A job: { job, kind, params, curves: { input: shapes }, meshes: { input: soup }, view: [w, h] in CSS pixels, most,
 // manifold?: { js, wasm } }. It answers { job, soup, n, left, ms, note } or { job, wrong }.
 
-import { soupOf } from './cookgeo.js';
+import { soupOf, packSoup, packSlots } from './cookgeo.js';
 import { cookJob } from './cookjob.js';
 
 let M = null, loading = null;
@@ -30,6 +30,9 @@ async function manifold(files) {
 self.onmessage = async ({ data: j }) => {
   const t0 = performance.now();
   try {
+    // (a smart bake: the still copy as it is, without what is not there)
+    if (j.kind === 'meshbake' && j.params?.mode === 'slots') { const r = packSlots(j.meshes.mesh || new Float32Array(40), j.most, j.F, j.there); self.postMessage({ job: j.job, ...r, ms: performance.now() - t0 }, [r.soup.buffer]); return; }
+    if (j.kind === 'meshbake') { const r = packSoup(j.meshes.mesh || new Float32Array(40), j.most, j.F, j.there); self.postMessage({ job: j.job, ...r, ms: performance.now() - t0 }, [r.soup.buffer]); return; }
     const m = await cookJob(j, manifold);
     const { soup, n, left, corners } = soupOf(m, { hardDeg: j.params.hard ?? 30, most: j.most });
     self.postMessage({ job: j.job, soup, n, left, corners, from: m.from, ms: performance.now() - t0 }, [soup.buffer, corners.buffer]);

@@ -180,6 +180,15 @@ export function flagNodes(at, ids, flag, on) {
   return true;
 }
 
+// Freeze a mesh node (freeze.js): frozen = { src, tris, bytes, sig, moves } is the file its mesh was kept in; without it the
+// node is live again. Says whether anything changed.
+export function freezeNode(at, id, frozen = null) {
+  const n = at.g.nodes[id];
+  if (!n || at.locked || (!frozen && !n.frozen)) return false;
+  if (frozen) n.frozen = { src: String(frozen.src), tris: Math.max(0, Math.round(+frozen.tris) || 0), bytes: Math.max(0, Math.round(+frozen.bytes) || 0), sig: String(frozen.sig || ''), ...(frozen.moves ? { moves: String(frozen.moves) } : null), ...(frozen.full ? { full: true } : null) }; else delete n.frozen;
+  return true;
+}
+
 // ---------------------------------------------------------------- wires
 // Wire an output to an input: connect(at, [id, output], [id, input]). An input takes one wire, so one that was
 // there goes. 'p:' + a parameter is that parameter as an input. False when it does not fit.

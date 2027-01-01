@@ -16,5 +16,5 @@ Takes everything that follows the style of the project to one of its modes, such
 - follow = "slider" (one of slider | dark device): "dark device" is 1 when the computer or phone of the visitor is set to dark, and 0 when not; "amount" is then not used
 - glide = 0.7 (0 to 10) [takes no wire]: the seconds it takes to get there when a wire or the device says so. The slider and its keys set their own pace
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Style: a whole page goes from day to night"

@@ -71,6 +71,7 @@
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
 - pointhits: Point Hits (points, distance, mask -> out points, hits value, count value, hit value). Says when points touch a shape, between Points Begin and Points End: the coins a player picks up, the bullets that reach an enemy, the sparks that …
+- branches: Branches (nothing -> mesh mesh, points points). Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, "levels" deep.
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
@@ -121,6 +122,7 @@
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
 - "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, meshcompact, falloff, meshcolor, meshmerge, cameraview, rendermesh
+- "A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind": branches, shape3d, copytopoints, meshmerge, meshcompact, falloff, meshdeform, cameraview, rendermesh
 - "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade

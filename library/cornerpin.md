@@ -26,5 +26,5 @@ Puts a picture in perspective, with its corners on four points: a poster on a wa
 - x4 = 25 (-100 to 200): the bottom left corner, in % of the canvas width
 - y4 = 75 (-100 to 200): the bottom left corner, in % of the canvas height
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"

@@ -21,7 +21,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - min = 0 (-1000 to 1000): the lowest it counts to
 - max = 3 (-1000 to 1000): the highest it counts to
 
-## Used in
+## Used in (7, the recipes and the smallest first)
 - recipe "The next text at every click"
 - recipe "A trigger area"
 - example "Poster wall: pull a poster off, and the next one hangs there"

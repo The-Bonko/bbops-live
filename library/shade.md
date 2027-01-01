@@ -28,6 +28,12 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 ## Out
 - out (color)
 - depth (mono) "depth"
+- albedo (color) "albedo"
+- emission (color) "emission"
+- position (color) "position"
+- diffuse (color) "diffuse"
+- specular (color) "specular"
+- shadow (color) "shadow"
 
 ## Sliders (name = start value, range)
 - diffuse = 1 (0 to 4): how much light of the lamps the surface scatters
@@ -83,19 +89,24 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - angle = -135 (-180 to 180): where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left
 - elevation = 40 (1 to 90): how far the light stands in front of the canvas, in degrees: 90 shines from where you look
 - intensity = 1.2 (0 to 10): how bright
+- mode = "full" (one of full | viewport): how much of the light is worked out. "full": everything this Shade is set to, rays through the world included. "viewport": a fast light to work in, as the viewport of a 3D program: no rays through the world (no shadows of the world, mirrors of it, glass or bounced light), the lamps of "viewport light", point and mesh shadows, and the folds darkened from the depth ("viewport AO"). The studio can switch to it by itself while you turn the view or hold a slider (the switch above the picture)
+- viewLight = "scene lights" (one of scene lights | headlight | three-point | matcap | hdri) [only when mode is viewport]: the lamps of the viewport mode, also when the studio switches to it by itself. "scene lights": the Lights wired into "light" (or the default light). "headlight": one lamp from just above your eye, so whatever you turn to is lit. "three-point": a key light, a soft fill from the other side and a rim from behind, all staying with the eye. "matcap": the even, rounded light of a clay ball, with a bright rim. "hdri": no lamps, only the panorama in "around" as light from all around (without one, a sky). Each goes by "intensity" and "ambient"
+- viewAO = 0.8 (0 to 4) [only when mode is viewport]: in the viewport mode: how dark the folds, seams and corners get, worked out from the depth of the surfaces (no rays). 0 is none
+- viewAOReach = 24 (1 to 400) [only when mode is viewport]: for "viewport AO": how far around a pixel it looks, in pixels: low darkens only the seams, high whole corners
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"rayLook":"surface","matte":1,"denoise":1,"tone":"film","glass":"real","glassShadow":"clear","edges":"smooth","softShadows":"whole lamp","softOnWeb":"on","bounceFilter":"edges","bounceSteps":"every 4th step","glowLamps":"asked","glowRays":"asked","smokeLight":"map","fieldat":"each"}
 
-## Used in
-- recipe "Solid letters in 3D"
-- recipe "Sparks that light a word"
-- recipe "One solid, two letters"
+## Used in (55, the recipes and the smallest first)
 - recipe "Blocks in the light"
 - recipe "Lines that flow"
 - recipe "A landscape of points"
-- example "Rays: a gold ring in a photo studio"
-- example "Displace: a ball becomes a rock, in three steps"
-- example "Mesh In: a model of your own in the light"
-- example "Damage: painted letters with broken edges"
-- example "Deform: a word that is wrung, slowly"
-- example "Masks: worn paint and dust on a gear"
+- recipe "Solid letters in 3D"
+- recipe "Sparks that light a word"
+- recipe "One solid, two letters"
+- example "Softbox: a cube with round edges in a studio that is not there"
+- example "Live Depth: a new lamp in the picture of your camera"
+- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
+- example "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"
+- example "Volume Pillars: a field of columns that rises and falls with a noise"
+- and 43 more

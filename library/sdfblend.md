@@ -17,5 +17,5 @@ Joins two distance fields (a Shape's "distance", or Mono to SDF): "union" is bot
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "A bottle from its outline"

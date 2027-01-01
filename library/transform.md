@@ -27,16 +27,17 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"motion":"always"}
 
-## Used in
+## Used in (14, the recipes and the smallest first)
 - recipe "Type around a cylinder"
 - recipe "Type on a ribbon in space"
 - recipe "Letters on a helix in space"
 - recipe "Real letters round a drum"
 - recipe "A slow ring of glowing points in 3D"
 - recipe "The camera follows and shakes"
+- example "Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across"
+- example "Type drum: a band of words that turns in space"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
-- example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "A slit-scan in space: a block of moments, cut at a slant"
-- example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
+- example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
-- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
+- and 2 more

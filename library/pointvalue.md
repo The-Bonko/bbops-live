@@ -17,6 +17,6 @@ Gives a number of the point a picture is drawn at, so every copy can be another 
 - high = 1 (-1000 to 1000): what 1 becomes
 - alone = 0.5 (0 to 1): the number while there is no point, when you look at the shape by itself: 0 gives "low", 1 gives "high"
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Shapes that open one after another"
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"

@@ -19,5 +19,5 @@ The direction in which a field rises (x, y), per 100 pixels. "curl" turns that a
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Slope blur"

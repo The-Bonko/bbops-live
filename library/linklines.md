@@ -25,6 +25,6 @@ Draws the links of a Links node between points as they are now: for every link a
 - whole = 0.4 (0 to 1) [takes no wire] [only when fade is on]: for "fade": the part of "far" up to which a link is whole; from there on it fades
 - thin = 0.5 (0 to 1) [takes no wire] [only when fade is on, draw is lines]: for "fade": how much it grows thinner too, from 0 (as wide as ever) to 1 (as thin as it is faint)
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"

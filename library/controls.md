@@ -36,12 +36,12 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - floor = 80 (-100 to 200): the floor: where it stands from the side, the lower edge from above
 - reach = 0.12 (0.02 to 1): for the touch stick: how far a drag goes for full speed, in canvas heights
 
-## Used in
+## Used in (8, the recipes and the smallest first)
 - recipe "Steer with the keys"
-- recipe "A trigger area"
-- recipe "Two players on one keyboard"
 - recipe "Roll it by tilting"
-- recipe "The camera follows and shakes"
+- recipe "Two players on one keyboard"
+- recipe "A trigger area"
 - recipe "Collect with a hit"
+- recipe "The camera follows and shakes"
 - example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"

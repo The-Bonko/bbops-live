@@ -24,5 +24,5 @@ Draws a picture as letters, one for every cell: a dense one where it is bright, 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "A picture as letters"

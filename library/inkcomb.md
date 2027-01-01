@@ -19,5 +19,5 @@ The pointer pulls colour along the way it moves, most on its own line and less f
 - tines = "1" (one of 1 | 2 | 3 | 5 | 7 | 9): how many parallel lines pull at once
 - spacing = 7 (0.5 to 40): how far apart the tines are, in % of the shorter side
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Marbling: drops of ink that push each other into rings, combed by hand"

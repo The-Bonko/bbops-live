@@ -37,5 +37,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - regrow = 0.5 (0.1 to 120): seconds before wiped glass has misted over again
 - grid = "fine" (one of fine | full | half): how fine the water is: "fine" is twice as fine as the grid of the canvas, "half" is cheap
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Rain on a window: drops run, the glass mists over"

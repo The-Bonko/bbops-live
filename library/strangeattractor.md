@@ -27,5 +27,5 @@ Lets points fly along one tangled orbit, between Points Begin and Points End: ev
 - maskat = "place" (one of place | home | its number | the rest of its number): where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Attractor: forty thousand points on one tangled orbit"

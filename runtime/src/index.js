@@ -519,7 +519,7 @@ async function mountNow(options) {
     graph: (takeRaw && options.graph && !options.graph.take ? { ...options.graph, take: takeRaw } : options.graph) || null, seed: feature.seed || 0, // (the take goes along when the page builds it again)
     comps: options.comps || null, // (the other comps of the project, for find() by a path: embed.js)
     _feature: feature,
-    set() {}, input() {}, vars: () => ({}), working: () => false, work: () => null, gate: () => ({ on: false, busy: false }), setTimeline() {}, jump() { return false; }, async catchTo() { return false; }, catchable: false, setStill() {}, setPaused() {}, pulse() {}, setMode() {}, setDebugMask() {},
+    set() {}, input() {}, vars: () => ({}), working: () => false, work: () => null, viewMode: () => ({ mode: 'full', view: false, shown: 'full', waiting: false, heavy: false }), gate: () => ({ on: false, busy: false }), setTimeline() {}, jump() { return false; }, async catchTo() { return false; }, catchable: false, setStill() {}, setPaused() {}, pulse() {}, setMode() {}, setDebugMask() {},
     shown: () => 0, fallbacks: () => [], async run() {}, async warmTimes() { return null; }, async step() {}, async between() {}, picture() { return false; }, tap() {}, drawText() {}, async drawHtml() { return []; }, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
     async checksum() { return ''; }, thumbs() { return null; }, async thumbsLater() { return null; }, destroy() {},
     // (what a page asks while it waits, also when no backend runs: a phone without WebGPU, tools/phone/sculpt.html)
@@ -547,7 +547,7 @@ async function mountNow(options) {
   const sculptKit = feature.sculpts?.length ? await import('./core/sculpts.js') : null; // … or a Sculpt
   const outlineKit = feature.outlines?.length ? await import('./core/outlines.js') : null; // … or a Shape 3D blown up from an outline
   const paintKit = feature.paints?.length ? await import('./core/paints.js') : null; // … or a painted part of a Model
-  const meshKit = feature.meshes?.length ? await import('./core/meshes.js') : null; // … or a Mesh In this
+  const meshKit = feature.meshes?.length || feature.cooks?.some((c) => c.kind === 'meshfrozen' && c.cells) ? await import('./core/meshes.js') : null; // (a frozen mesh brings pictures too) // … or a Mesh In this
   const depthKit = feature.models?.length ? await import('./core/depths.js') : null; // and only those with a Live Depth this
   const pixelKit = feature.pixels?.length ? await import('./core/pixeltrackers.js') : null; // … a Point Tracker or a Blob Tracker this
   const traceKit = feature.traces?.length ? await import('./core/traces.js') : null; // … or a Trace
@@ -765,7 +765,7 @@ async function mountNow(options) {
   // (a model whose rays meet its triangles and whose file has a metal or a normal map: built once more, now with them;
   // core/meshlooks.js. What it holds and its clock go along, and the picture stays until the new graph is there.)
   let relooked = false;
-  const meshes = meshKit?.createMeshes(feature.meshes, { backend, opt, picks: feature.picks, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } }, relook: () => { if (!relooked) { relooked = true; api.relooking = true; rebuildHere({ keep: true }); } } }) || null;
+  const meshes = meshKit?.createMeshes(feature.meshes || [], { backend, opt, picks: feature.picks, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } }, relook: () => { if (!relooked) { relooked = true; api.relooking = true; rebuildHere({ keep: true }); } } }) || null;
   // The simulations of the Cache In nodes (core/caches.js): the pictures a step looks at are put in their grids before it.
   const caches = cacheKit?.createCaches(feature.caches, { backend, opt, DT, value: (k, step) => (tracks.has(k) ? valueAt(tracks.get(k), step, bounds(k)) : opt[k]), changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
   // The strokes of the Sculpt nodes (core/sculpts.js): their dabs go into the grid of each before the steps of a frame.
@@ -795,8 +795,12 @@ async function mountNow(options) {
   // A hand works in the workspace of a Model: what can wait for it waits. With the Work Light while that stands in (see
   // work); in any other workspace for WORK_LIGHT ms after a change by hand.
   const hand = { light: false, at: -1e9, get works() { return gate.work ? this.light : gate.open && performance.now() - this.at < WORK_LIGHT; } };
-  const cooks = cookKit?.createCooks(feature.cooks, { work: options.work || '', backend, opt, run: curves, level: qName, view: () => [pane.w, pane.h], folders: [options.models, new URL('/models/manifold/', location.href).href].filter(Boolean),
+  let lastU = null;
+  const cooks = cookKit?.createCooks(feature.cooks, { work: options.work || '', backend, opt, atlas: meshes, run: curves, level: qName, view: () => [pane.w, pane.h], folders: [options.models, new URL('/models/manifold/', location.href).href].filter(Boolean),
     feed: (pass, step) => { if (!sigView) lay(step); simFrame(0, 0, null, step, pass); }, changed: () => { redraw = true; schedule(); },
+    // (what the still copy of a smart bake reads, by the numbers of the last step: it is made again when that changes)
+    // (false: it reads something nobody knows the changes of, so it is never baked)
+    reads: (pass) => (still && lastU ? still.reads(pass, lastU) ?? false : null),
     // (a still copy waits while a Sculpt on bricks cooks its strokes: else it would keep the clay halfway)
     // … and while a hand works in a Model: a copy of every change of a drag would cost more than its picture
     busy: () => !!sculpts?.cooking().length || hand.works }) || null;
@@ -1311,6 +1315,7 @@ async function mountNow(options) {
       if (feature.was && dt > 0 && steps > 0) for (const [k] of feature.was) wasAt.set(k, opt[k]);
       params.push(U);
     }
+    if (params.length) lastU = params[params.length - 1];
     menus?.paint();
     if (steps > 0) pendingShift = 0;
     if (asks) { // first every held result, as before a picture; then each wire into the probe grid, and a copy of it on its way out before the next
@@ -1615,22 +1620,34 @@ async function mountNow(options) {
   // something and WORK_LIGHT ms after, the quick light with the real one asleep, and for WORK_HALF ms the picture at half
   // its size inside (core/upscale.js); then the real light, at the full size, settling as it always did. lock: the quick
   // light always (key L in the studio).
-  const work = feature.work && !offline ? { key: feature.work.key, at: -1e9, lock: false, hand: false, small: false, light: false, half: false, wake: 0, base: upscale, waiting: false } : null;
-  if (work) { backend.upReady?.('fsr'); gate.work = true; }
+  // The Viewport Switch of a Shade (viewport.js, only in the copy the studio sends with its switch Viewport / Auto / Full)
+  // works the same way, with view: mode 'viewport' shows the viewport mode always, 'full' never (but while the full light
+  // is still being built), 'auto' while a hand moves on a slow picture (handLight) and while a picture too slow to follow
+  // plays on a light that changes (heavy), the full light at rest.
+  const work = feature.work && !offline ? { key: feature.work.key, keys: feature.work.keys || [feature.work.key], view: !!feature.work.view, mode: options._held?.viewport || 'auto', at: -1e9, lock: false, hand: false, small: false, light: false, half: false, wake: 0, base: upscale, waiting: false } : null;
+  const workOn = (v) => { for (const k of work.keys) opt[k] = v; };
+  if (work) { if (!work.view) backend.upReady?.('fsr'); gate.work = !work.view; }
   // (from the first picture on: the real light that is still being built is not asked for, which would wait for it)
-  if (work && backend.resting?.()) { work.waiting = work.light = true; opt[work.key] = 1; }
+  if (work && backend.resting?.()) { work.waiting = work.light = true; workOn(1); }
+  const HEAVY = 150; // (ms a full picture: slower than that, Auto shows the viewport mode while it plays and the light changes)
+  const heavyNow = () => work.mode === 'auto' && handLight.pic > HEAVY && !st.paused && !st.still && !manual && feature.lightCalm?.() !== true;
   function workNow(now = performance.now()) {
     if (!work) return;
     // (waiting: the passes of the real light are still being built behind the pictures, worklight.js workRest: the work
     // light meanwhile, at the full size)
     work.waiting = !!backend.resting?.();
-    const since = now - work.at, light = work.lock || work.hand || work.waiting || since < WORK_LIGHT, half = work.small || since < WORK_HALF;
+    const since = now - work.at;
+    const light = work.view ? work.waiting || work.mode === 'viewport' || (work.mode === 'auto' && (handLight.lit || heavyNow())) 
+      // (the Work Light of a workspace follows the same switch: Viewport holds it as L does, Full only while the real light is built)
+      : work.mode === 'full' ? work.waiting : work.mode === 'viewport' || work.lock || work.hand || work.waiting || since < WORK_LIGHT;
+    const half = !work.view && light && (work.small || since < WORK_HALF);
     if (light !== work.light || half !== work.half) {
-      work.light = light; work.half = half; hand.light = light && !work.lock && !work.waiting; opt[work.key] = light ? 1 : 0; redraw = true;
+      work.light = light; work.half = half; hand.light = light && !work.lock && !work.waiting && work.mode !== 'viewport'; workOn(light ? 1 : 0); redraw = true;
       upscale = half ? upscaleOf({ scale: 0.5, by: backend.upReady?.('fsr') ? 'fsr' : 'bilinear' }) : work.base;
     }
     // (wake up at the next change of the two)
-    const next = [WORK_HALF - since, WORK_LIGHT - since, work.waiting ? 250 : 0].filter((x) => x > 0); // (and while the real light is built: now and then, whether it is there)
+    const next = work.view ? [work.waiting ? 250 : 0, work.mode === 'auto' && !light && handLight.pic > HEAVY && !st.paused ? 500 : 0].filter((x) => x > 0)
+      : [WORK_HALF - since, WORK_LIGHT - since, work.waiting ? 250 : 0].filter((x) => x > 0); // (and while the real light is built: now and then, whether it is there)
     clearTimeout(work.wake);
     if (next.length) work.wake = setTimeout(() => { if (!dead) { workNow(); schedule(); } }, Math.min(...next) + 2);
   }
@@ -1658,6 +1675,7 @@ async function mountNow(options) {
       // (half: not in the workspace of a Model, which has its own, nor where an upscale was asked for)
       if (lit && !work && !upAsked && !feature.type?.length) { handLight.half = true; handLight.base = upscale; upscale = upscaleOf({ scale: 0.5, by: 'bilinear' }); }
       else if (!lit && handLight.half) { handLight.half = false; upscale = handLight.base; handLight.base = null; }
+      if (work?.view) workNow(); // (Auto: the viewport mode of the Shades while the hand moves)
       schedule();
     }
     clearTimeout(handLight.wake);
@@ -1669,7 +1687,7 @@ async function mountNow(options) {
   function handDrew(t) {
     const d = t - handLight.last;
     if (handLight.last) handLight.gap = d;
-    if (handLight.last && d < 5000 && !handLight.lit) { const w = handLight.recent; w.push(d); if (w.length > 8) w.shift(); handLight.pic = w.reduce((a, b) => a + b, 0) / w.length; }
+    if (handLight.last && d < 5000 && !handLight.lit && !(work?.view && work.light)) { const w = handLight.recent; w.push(d); if (w.length > 8) w.shift(); handLight.pic = w.reduce((a, b) => a + b, 0) / w.length; }
     handLight.last = t;
   }
   let remembered = false; // the backend holds the state from before the last step (see between)
@@ -1755,7 +1773,7 @@ async function mountNow(options) {
       // something; not when all memory was taken over, or each change to the
       // graph would move a paused simulation a step on.
       const first = !st.settled && !warm;
-      if (dy || maskChanged || redraw || !st.settled) { redraw = false; refine = work?.light ? 0 : work ? Math.min(refines, WORK_SETTLE) : refines; simFrame(first ? 1 : (st.settled && dy ? 1 : 0), first ? DT : 0, true); st.settled = true; depths?.live(shown(), scenes?.view?.runs, true); }
+      if (dy || maskChanged || redraw || !st.settled) { redraw = false; refine = work?.light ? 0 : work && !work.view ? Math.min(refines, WORK_SETTLE) : refines; simFrame(first ? 1 : (st.settled && dy ? 1 : 0), first ? DT : 0, true); st.settled = true; depths?.live(shown(), scenes?.view?.runs, true); }
       else if (refine > 0 && !resting) {
         const t0 = performance.now();
         refine--; drawnBefore = refines - refine; simFrame(0, 0, true);
@@ -1770,7 +1788,7 @@ async function mountNow(options) {
     }
 
     if (!st.still) {
-      if (lastNow) { if (!handLight.lit) govern(now - lastNow); st.frameTimes.push(now - lastNow); if (st.frameTimes.length > 600) st.frameTimes.shift(); } // (the lighter pictures of a hand say nothing of this device)
+      if (lastNow) { if (!handLight.lit && !(work?.view && work.light)) govern(now - lastNow); st.frameTimes.push(now - lastNow); if (st.frameTimes.length > 600) st.frameTimes.shift(); } // (the lighter pictures of a hand say nothing of this device)
       lastNow = now; acc += elapsed;
       let steps = 0;
       // (while a hand moves on a slow picture, one step a picture: on the small card a step of rock took 0.8 s, and the
@@ -2000,7 +2018,12 @@ async function mountNow(options) {
     // The Work Light (see work): { lock } holds it on or lets it go, { small } the picture at half size, { touch } is a
     // change by hand. Says what it is now.
     gate(open) { if (open !== undefined) { gate.open = !!open; if (!open) gate.busy = false; } return { on: gated(), busy: gate.busy, open: gate.open }; }, // (the workspace of a Model is open: one picture at a time, see gate)
-    working: () => !!work?.light, // (a hand works in the workspace of a Model: the small pictures of the nodes wait, studio.js)
+    working: () => (work?.view ? handLight.lit : !!work?.light), // (a hand works in the workspace of a Model: the small pictures of the nodes wait, studio.js)
+    // The studio's switch above the picture (viewport.js): 'auto', 'viewport' or 'full'. Says what is shown now.
+    viewMode(mode) {
+      if (mode !== undefined) { handLight.on = mode !== 'full'; if (work) work.mode = mode; handNow(); if (work) { workNow(); schedule(); } }
+      return { mode: work?.view ? work.mode : handLight.on ? 'auto' : 'full', view: !!work?.view, shown: work?.view && work.light ? 'viewport' : 'full', waiting: !!work?.waiting, heavy: !!work?.view && heavyNow() };
+    },
     work(m = {}) {
       // (rest: every Pose shows the figure straight, as if it had no pins: the workspace of a Model outside Move, B 30 Dec;
       // a number in its grid, no new kernels, and the walk of the Pose ends at its first texel)
@@ -2286,7 +2309,8 @@ async function mountNow(options) {
       simFrame(0, 0, null, shown(), o.pass); // (the step of the picture you see, not the one after it)
       const got = await backend.readGrid(o.grid);
       if (!got) throw new Error('the video card was let go');
-      if (ask.raw) return { soup: got.data, n: o.n }; // (the triangles as the cook grid has them: for tests)
+      // (the triangles as the cook grid has them: for Freeze, and for tests; of a Mesh Out of whole triangles also the pictures)
+      if (ask.raw) return { soup: got.data, n: o.n, ...(o.cells ? { tex: (await backend.readGrid('meshtex'))?.data || new Float32Array(1024 * 1024 * 4) } : null) };
       const { toGLB, toOBJ } = await import('./core/meshfile.js'), name = String(p.name || 'mesh').trim() || 'mesh';
       const opts = { name, metres: +(p.metres ?? 1), smooth: p.facets === 'smooth', groups: o.groups || [] };
       const bytes = (kind === 'obj' ? toOBJ : toGLB)(got.data, o.n, opts);
@@ -2453,6 +2477,7 @@ async function mountNow(options) {
     _still: () => still?.stats || null, // how many held results were kept and how many worked out (core/still.js, tools/still.mjs)
     _fresh: () => (backend.fresh?.() ?? 0), // … and how many of those were not kept from a graph before (tools/rebuild.mjs)
     _buildMs: () => ({ ...backend.buildMs }), // … and how long the driver took over each (WebGL2; tools/buildtime.mjs)
+    _builds: () => ({ ...(backend.buildSpan || {}) }), // … and when each pass was handed over and was done, on both backends (the Perf panel: feature.built)
     _instances: instances, // … and the comps that Comp nodes show
     _menus: menus,
     _directors: directors, // … and where the Directors are
@@ -2523,7 +2548,7 @@ async function mountNow(options) {
   on(window, 'pagehide', (e) => { if (!e.persisted) api.destroy(); });
   // What a studio holds for the page beside the graph (runtime/src/studio.js held): a build starts with it, also one the
   // page makes of its own, which takes it over from the options of the build before (rebuildHere, onLost).
-  { const h = options._held; if (h) { if (h.open) api.gate(true); if (h.lock || h.rest || h.hand) api.work({ lock: h.lock, rest: h.rest, hand: h.hand }); if (h.lighter === false) api.lighter(false); } }
+  { const h = options._held; if (h) { if (h.open) api.gate(true); if (h.lock || h.rest || h.hand) api.work({ lock: h.lock, rest: h.rest, hand: h.hand }); if (h.lighter === false) api.lighter(false); if (h.viewport) api.viewMode(h.viewport); } }
   document.dispatchEvent(new CustomEvent('bbops-live:ready', { detail: api }));
   return api;
 }

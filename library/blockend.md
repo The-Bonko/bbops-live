@@ -27,11 +27,11 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - iterations = 1 (1 to 32) [takes no wire]: how often the block runs in one step of 1/60 s
 - precision = "full" (one of full | half): how exactly it remembers: "full" is 32 bits per number (distances, counts, anything that adds up), "half" is 16 bits: half the memory and faster on a phone, fine for pictures between 0 and 1, as Trail uses
 
-## Used in
+## Used in (7, the recipes and the smallest first)
 - recipe "Datamosh"
 - recipe "An ink trail"
+- example "Life: cells that are born and die by their neighbours"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
-- example "Life: cells that are born and die by their neighbours"
 - example "Drift: a letter that is carried off on a flow"
 - example "Reaction: two substances that grow shells inside shells"

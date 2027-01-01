@@ -13,6 +13,7 @@ import { askFloor, layFloor } from './floor.js';
 import { resolveLights } from './lightrig.js';
 import { resolveFogAir } from './fog.js';
 import { resolveSurfaces } from './surfacerig.js';
+import { resolveViewport, resolveLightLayers } from './viewport.js';
 import { resolveCells } from './cells.js';
 import { NODES } from './nodes.js';
 import { inferTypes, migrate, outdated } from './types.js';
@@ -46,6 +47,7 @@ import { resolveAroundLight } from './aroundlight.js';
 import { resolvePointShadows } from './pointshadow.js';
 import { resolveLines } from './lineslight.js';
 import { resolveMotion } from './motion.js';
+import { resolveMeshMotion } from './meshtrace.js';
 import { resolvePaint } from './paint.js';
 import { resolveGrains } from './grains.js';
 import { coarserSkins, fewerBefore, fewerPoints, hasFewer, hasFewerBefore, hasFineSkins, hasManySteps, oneStepFluids, resolveWeb } from './weblimits.js';
@@ -53,6 +55,8 @@ import { resolveLive } from './live.js';
 import { resolveWorldCache } from './worldcache.js';
 import { resolveCombines, resolveDetailSkip, resolveExtrudes, resolveHeights } from './volume.js';
 import { resolvePillars } from './volumepillars.js';
+import { resolveSmartBake } from './smartbake.js';
+import { resolveFrozen } from './freeze.js';
 
 export const formatOf = ({ params: p = {} }) => (p.format === 'custom' ? `${Math.round(p.width ?? 1920)}x${Math.round(p.height ?? 1080)}` : /^\d+x\d+$/.test(p.format || '') ? p.format : null);
 
@@ -101,6 +105,7 @@ function unmuted(g) {
 }
 
 export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, solve, points, floor, viewLive, listen, watchClicks, clear, size, cuts }) {
+  const twin = !!graph?.viewTwin; // (the studio's Viewport / Auto / Full: viewport.js)
   // An older graph: read it as today's, and leave the graph itself as it was given.
   if (graph && outdated(graph, LIBRARY)) { graph = structuredClone(graph); migrate(graph, LIBRARY); }
   // A muted wire (the Motion view) is left out, so the slider it went into has its own number again.
@@ -140,6 +145,8 @@ export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, so
   graph = resolveCombines(graph);
   // What a surface wire carries into a Shade becomes plain wires into that Shade (before the cameras, which follow those).
   graph = resolveSurfaces(graph, LIBRARY, inferTypes, clear);
+  // A Shade on viewport loses its rays; in the studio's copy every Shade with rays gets a twin on viewport (viewport.js).
+  graph = resolveViewport(graph, twin);
   // What a cells wire carries becomes plain wires as well.
   graph = resolveCells(graph, LIBRARY);
   // The reader that shows a node of points or a volume looks through the camera of the project too: so it is there
@@ -149,7 +156,7 @@ export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, so
   graph = resolveCameras(floor ? askFloor(graph) : graph);
   if (viewLive) graph = viewSwitch(graph, viewLive);
   // A Render Points whose "motion" is read remembers where its points were.
-  graph = resolvePaint(resolveMotion(graph));
+  graph = resolvePaint(resolveMeshMotion(resolveMotion(graph)));
   // A Shade with "secondary" on cached gets the world of its secondary rays in a box of cells.
   graph = resolveWorldCache(graph, level);
   // The rays of a matte mirror get their memory.
@@ -213,6 +220,8 @@ export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, so
   // Past the "live" bound of a parameter: at that bound on the Web target and in a proxy (live.js).
   const pastLive = resolveLive(graph, NODES, { level, proxy });
   graph = pastLive.graph;
+  // A Shade on full with rays whose light is read in layers lights in one pass that writes them too (viewport.js).
+  graph = resolveLightLayers(graph);
   // The heaviest choices no higher than the Web target can carry (weblimits.js).
   graph = resolveWeb(graph, level);
   // Points by the target: as many as that can carry.
@@ -223,6 +232,10 @@ export function prepareGraph(graph, { LIBRARY, paramsOf, level, proxy, skins, so
   // A Volume Detail right behind a Smoke 3D leaves out its noise far from the smoke (the same picture, sooner; after every
   // change to the resolution of the smoke above, which it counts on).
   graph = resolveDetailSkip(graph);
+  // A frozen mesh node gives the mesh that was kept of it, and the nodes before it are not built (freeze.js).
+  graph = resolveFrozen(graph, NODES, (g) => inferTypes(g, LIBRARY));
+  // What stands still in a mesh chain is baked by itself, where a Render Mesh asks for it (smartbake.js).
+  graph = resolveSmartBake(graph, NODES, (g) => inferTypes(g, LIBRARY));
   // "keep input" on a Slope or an Edge Detect: a Cache in front of it (off by default, so an older graph is untouched).
   graph = keptInputs(graph);
   let types = inferTypes(graph, LIBRARY);

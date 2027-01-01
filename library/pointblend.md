@@ -22,6 +22,6 @@ Goes from one set of points to another, point 1 to point 1: their place, and the
 - letters = "keep" (one of keep | become the target): for the letters of a Text with those of another Text in "target": "keep" shows the first text, "become the target" turns every letter into the other one somewhere on its way. A longer text gets letters, a shorter one loses some. They are drawn in the font of the first Text
 - seed = 1 (0 to 99) [takes no wire] [only when letters is become the target]: for "become the target": another seed, and the letters turn at other moments
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "A splat capture that turns into another"
 - example "Splats: a capture that becomes a word"

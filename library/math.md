@@ -29,16 +29,17 @@ Combines two fields. With nothing wired into b it uses the number. "brighten" is
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "Dots that ripple from a click"
-- recipe "Highpass"
+## Used in (50, the recipes and the smallest first)
 - recipe "Histogram select"
-- recipe "Moves to the music"
-- recipe "Recursive grid"
+- recipe "Highpass"
 - recipe "Loops that turn, with light running through"
 - recipe "Woven cloth"
 - recipe "Worn edges"
 - recipe "Stains and dust"
+- recipe "Recursive grid"
+- recipe "Moves to the music"
 - recipe "Scratches"
-- recipe "A trigger area"
+- recipe "Two players on one keyboard"
+- recipe "Dots that ripple from a click"
 - recipe "A game round"
+- and 38 more

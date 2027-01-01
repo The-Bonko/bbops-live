@@ -30,16 +30,17 @@ A number that goes up and down between "min" and "max", again and again. Wire it
 - rest = "off" (one of off | on): for "wander": on, it stands still at every new number before it goes to the next: random numbers, one per turn
 - hold = 0.5 (0 to 1) [only when shape is wander, rest is on]: for "wander": the part of a turn that it stands still: 1 jumps from number to number
 
-## Used in
+## Used in (32, the recipes and the smallest first)
+- recipe "Something that breathes"
+- recipe "A wall of words that sways"
+- recipe "Hair that swings"
 - recipe "Type around a cylinder"
 - recipe "Type on a ribbon in space"
 - recipe "Letters on a helix in space"
 - recipe "Real letters round a drum"
-- recipe "A morph that wipes through"
-- recipe "One solid, two letters"
-- recipe "An ink trail"
-- recipe "Something that breathes"
-- recipe "Hair that swings"
 - recipe "A slow ring of glowing points in 3D"
-- recipe "A wall of words that sways"
-- example "Points with memory: a crowd that makes room"
+- recipe "A morph that wipes through"
+- recipe "An ink trail"
+- recipe "One solid, two letters"
+- example "Letters as foil balloons: pull at them"
+- and 20 more

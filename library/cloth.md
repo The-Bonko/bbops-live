@@ -51,7 +51,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 - Banner: {"shape":"banner 1:3","pins":"top corners","size":94,"wind":2.65,"way":25,"weight":1.4,"stiff":0.45}
 - Over a shape: {"shape":"square","pins":"none","size":90,"y":20,"wind":0,"weight":1,"stiff":0.1,"wall":"off"}
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "A poster you can pull off"
-- example "Poster wall: pull a poster off, and the next one hangs there"
 - example "Cloth: a striped cloth that falls over a ball, on lilac"
+- example "Poster wall: pull a poster off, and the next one hangs there"

@@ -18,5 +18,5 @@ Lays a circle at every point, as large as it can be between the edge of a shape 
 - keep = "inside" (one of inside | outside): "inside" fills the shape, "outside" fills everything around it
 - rounds = "16" (one of 8 | 16 | 32 | 64): how often every circle is worked out. Each round settles the circles that only wait for circles settled before; 16 is enough for points at random, a long row of points in order may need more. Too few leaves circles that overlap. It is worked out for every picture: fewer points and rounds are cheaper
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Letters packed with circles that just touch"

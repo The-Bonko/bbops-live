@@ -20,5 +20,5 @@ Puts a point at every place of a depth, so a flat picture stands in space: look 
 - far = 1.6 (0.1 to 20): how far away a nearness of 0 is: 1 is in the canvas, 2 is as far behind it as you are in front
 - spread = "straight" (one of straight | as a lens): "straight" puts every point right behind its place in the picture, a relief. "as a lens" spreads what is far, as it was in front of the camera that took the picture: through a Camera that looks straight ahead you then see the picture itself. The depth of a Render Points through a Camera always goes back to where it was
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Live Depth: the picture of your camera as points in space"

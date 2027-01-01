@@ -523,6 +523,7 @@ ${how === 'all but place' ? '' : `  let d: vec3f = t.pos - q.pos;
     uses: ['a word that turns into another', 'a grid of photos that becomes a ring'],
   },
   pointjitter: {
+    moves: 'speed',
     group: 'Points', title: 'Point Jitter', also: ['Roughen', 'Scatter', 'Noise', 'Randomize', 'Displace', 'Turbulence', 'Point Noise', 'Rough'],
     help: 'Makes points rougher: every point moves a little, each its own way. "random" is a chance per point (a fine line becomes a rough band), "noise" reads a noise in space at the place of the point (x, y and z), so neighbours move together and the line waves; "speed" lets that noise change in time. ' +
       '"along" says which way: "flat" in the plane of the canvas, "space" in depth as well, "normal" only the way the point faces (in and out of an edge). "size" varies the size of the points too.',

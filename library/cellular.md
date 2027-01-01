@@ -25,8 +25,8 @@ Cells around random points: "out" is the distance to the nearest point (0 at the
 - speed = 0 (-3 to 3): the points wander around in their cells, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump
 - phase = 0 (-100 to 100): where in their round the points are: 1 is all the way round. For keys or a wire, to move them by hand
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "A mosaic"
-- recipe "Letters that break where you click"
 - recipe "A blind that turns to another picture"
+- recipe "Letters that break where you click"
 - example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"

@@ -24,6 +24,6 @@ Draws the lines of a map: where the field has a round value (every 0.1, say), a 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Lines of a map"
 - example "Water: waves that meet and run through each other"

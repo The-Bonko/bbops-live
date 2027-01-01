@@ -23,15 +23,15 @@ A picture as input: a file you choose, or an address. It keeps its own sharpness
 - min = 0 (0 to 4000): the lowest it gets, in pixels, whatever the mask; its proportions stay
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 
-## Used in
-- recipe "Brush strokes along a photo"
-- recipe "Pixel sort along the picture"
-- recipe "A picture in dots"
+## Used in (11, the recipes and the smallest first)
 - recipe "A picture as letters"
 - recipe "A newspaper print"
 - recipe "A picture in two colours"
-- example "Points with memory: a picture that lets go"
+- recipe "Brush strokes along a photo"
+- recipe "Pixel sort along the picture"
+- recipe "A picture in dots"
 - example "Rain on a window: drops run, the glass mists over"
-- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
 - example "A photo engraved in lines"
+- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
+- example "Points with memory: a picture that lets go"
 - example "A photo that cracks and falls in a heap of shards"

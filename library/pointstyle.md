@@ -29,16 +29,17 @@ Reads one number of every point and makes a look of it. "by" picks the number: "
 - unit = "pixels" (one of pixels | own size): what "lift", "movex" and "movey" counts in: pixels, or parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), so it stays in proportion on every screen
 - opacity = 1 (0 to 1): how opaque it becomes (1 leaves it, 0 is gone)
 
-## Used in
+## Used in (18, the recipes and the smallest first)
 - recipe "Letters one after another"
-- recipe "Delay per letter on the mouse"
-- recipe "Spin, then grow"
-- recipe "Ripple from the click"
-- recipe "Dots that ripple from a click"
-- recipe "Every third line the other way"
 - recipe "Lines from behind their edge"
-- recipe "Letters that melt together"
 - recipe "Words that glitch apart"
-- recipe "Shapes that answer the mouse"
 - recipe "A wall of words that sways"
+- recipe "Delay per letter on the mouse"
+- recipe "Ripple from the click"
+- recipe "Every third line the other way"
+- recipe "Spin, then grow"
+- recipe "Dots that ripple from a click"
+- recipe "Shapes that answer the mouse"
+- recipe "Letters that melt together"
 - example "Any screen: a title that fills every format"
+- and 6 more

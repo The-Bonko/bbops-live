@@ -17,6 +17,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - points = "32" (one of 8 | 16 | 32 | 64 | 128): how many points a trail has: more are smoother in a sharp bend and cost as much more. All trails together have at most 1048576
 - fade = 1 (0 to 1): how much it fades towards its end: 0 not at all
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Trails of light"
 - example "Points that draw the way they have come, in ink"

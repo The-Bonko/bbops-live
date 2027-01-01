@@ -1,5 +1,13 @@
 # 3D
 
+What stands still is worked out once. Every node stands still or moves: it moves when it reads the time, a sound, the
+pointer, a camera or a film, keeps a memory (a simulation, a block), has keys or a Drive on a slider, or comes after a node that
+does. check says which, and why, on its lines "motion". So put what moves last in a chain of mesh nodes:
+the still part before it is baked by itself ("bake: auto" on the Render Mesh), only its real triangles kept, and what moves
+stays live. A cooked node (Mesh Compact, Boolean, Smooth) freezes what comes in, so wind before it is not seen after it:
+check warns. A node with "frozen" gives a mesh that was kept of it in the studio (Freeze), and the nodes before it are not
+built; take "frozen" off the node to change what is before it.
+
 ## Recipes (small graphs to begin from)
 - "Type around a cylinder": The picture of the Text lies on a sheet of points rolled into a drum (Point Pattern on "cylinder"), and a Transform turns it round.
 - "Type on a ribbon in space": The same drum of points wound three times (Point Pattern on "cylinder", "wind" 3) is a ribbon that rises; the Text runs along it, with a plain back, …
@@ -26,18 +34,20 @@
 ## Nodes (inputs -> outputs)
 - depthcomposite: Depth Composite (a, depthA, b, depthB -> out color, depth mono). Puts two pictures with a depth together: at every place the nearest one covers the other.
 - lightsrc: Light (lights, points, pos, gobo -> light light). A lamp.
-- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono, albedo color, emission color, position color, diffuse color, specular color, shadow color). Lights what has depth.
 - panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
 - surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap, lookMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
 - map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
+- screenao: Screen AO (source, depth -> out color, ao mono). Darkens the folds, seams and corners of a picture with a depth, from that depth alone: no rays and no world, so it is cheap and calm at once.
+- outline: Outline (source, depth, normal, id -> out color, lines mono). Draws lines where a picture with a depth has an edge: the outline of a shape against what is behind it (from the depth), creases where the surface …
 - glowlamps: Glow Lamps (mesh -> out points). The parts of a model that glow, as points: one at the middle of every part whose material gives light of itself (the emission of the glTF), the …
 - fog: Fog (source, depth, world, camera, glow, light, opening -> out color, air color). Air you can see, between the camera and what stands in the picture.
 - pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
 - cameraview: Camera (nothing -> out camera). A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
 - cameramix: Camera Blend (cam1, cam2, cam3, cam4, cam5, cam6, cam7, cam8 -> out camera, at value). Moves between several cameras (up to 8): "at" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the …
-- rendermesh: Render Mesh (mesh, camera -> out color, surface surface, depth mono, normal color, id mono). Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.
+- rendermesh: Render Mesh (mesh, camera -> out color, surface surface, depth mono, normal color, albedo color, motion vector, id mono). Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.
 - scatteronsurface: Scatter on Surface (mesh, density -> out points). Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.
 - copytopoints: Copy to Points (mesh, points, shape -> mesh mesh, points points). Puts the mesh on every point: its triangles once for each point, moved to the point.
 - meshtopoints: Mesh to Points (mesh -> out points). A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its …
@@ -63,6 +73,8 @@
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - depthtopoints: Depth to Points (depth, source, mask -> out points). Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
 - meshmirror: Mesh Mirror (mesh -> mesh mesh). Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own.
+- polydivide: Poly Divide (mesh -> mesh mesh). Divides every face of a mesh into rows and columns of faces of their own: a wall into floors and bays, a panel into a grid of tiles.
+- branches: Branches (nothing -> mesh mesh, points points). Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, "levels" deep.
 - meshout: Mesh Out (mesh -> mesh mesh). Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game …
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - shapesheet: Shape to Sheet (distance, colour -> out points). Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
@@ -101,6 +113,7 @@
 - objectpick: Object Pick (id, mesh -> over value, down value, click value, enter value, hit value, copy value, on value, place points, x value, y value, z value). An object of a model that feels the pointer.
 - cache: Cache (source -> out as its input). Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.
 - floorshadow: Floor Shadow (points, camera -> out color). The soft shadow of points on a floor under them or on a wall behind them, as a picture with its alpha.
+- viewportlook: Viewport Look (surface, normal, id, light -> out color). A fast light to work in: lamps that go with the view, darker folds and seams from the depth, and lines on the outline and the creases.
 - weathering: Weathering (volume, world, camera, light -> out color, surface surface, layer mono). Rust that starts at the edges of a shape and runs down it in streaks, lit.
 - studiolook: Studio Look (volume, camera, light -> out color, surface surface). Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.
 - volumetrail: Volume Trail (shape -> out volume). A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into "shape" (a Shape 3D or an Extrude with an LFO on …
@@ -139,8 +152,12 @@
 - "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it": text, extrude, cameraview, volumesurface, lfo, falloff, ramp, surface, lightsrc
 - "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them": noise, remap, cellular, invert, blend, colour, cache, heighttonormal
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group": shape3d, meshgroup, polyextrude, cameraview, rendermesh, viewportlook
+- "Outline and Screen AO: soft shapes in ink, their folds darkened from the depth alone": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade, screenao, outline
 - "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
 - "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, meshcompact, falloff, meshcolor, meshmerge, cameraview, rendermesh
+- "A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit": shape3d, meshgroup, polydivide, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind": branches, shape3d, copytopoints, meshmerge, meshcompact, falloff, meshdeform, cameraview, rendermesh
 - "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back": sculpt, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade

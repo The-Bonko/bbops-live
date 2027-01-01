@@ -250,6 +250,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
   return vec4f(clamp(${c.choice('mode') === 'radial' ? 'length(q) / len * 2.0' : 'q.x / len + 0.5'}, 0.0, 1.0));` },
   },
   noise: {
+    stillIf: (p) => p.speed !== undefined && +p.speed === 0 && !+p.driftX && !+p.driftY, // (a Noise that does not go: it stands still, stillness.js)
     moves: true,
     fresh: { basis: 'simplex' }, // what a Noise made in the editor starts with ("value" shows its lattice); an older graph keeps "value"
     version: 2, // 1: a drift, a seed and "evolve" only counted with a choice "animation" on (migrate() brings it along)

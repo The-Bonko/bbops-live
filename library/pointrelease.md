@@ -21,6 +21,6 @@ Holds points at their home, without speed, between Points Begin and Points End, 
 - seed = 1 (0 to 99): for "random": another seed, another order
 - stays = "back" (one of back | loose): once let go: "back" holds a piece again when it comes to rest near its home (within "nudge"); "loose" never holds it again, it keeps that in a number of the point, "released"
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "A photo that cracks and falls in a heap of shards"
 - example "A word that falls apart into letters"

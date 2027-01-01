@@ -20,6 +20,6 @@ Cells from your own points: every place joins the point that is nearest, so each
 - seed = 0 (0 to 99): another seed gives every cell another "id"
 - grid = "half" (one of full | half | quarter): how fine it looks for the nearest point. The borders are sharp at any choice; a coarser grid only shows where three cells meet, and joins points that lie in one of its cells
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Glass that follows its points"
 - example "Neighbours: every letter has its own piece of ground"

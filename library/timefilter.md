@@ -23,10 +23,10 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - bounce = 0.5 (0 to 1) [only when as is spring]: for "spring": how far it shoots past. 0 arrives without swinging, 1 keeps swinging for a long time
 - time = 0.5 (0.05 to 5): a plain number: about how many seconds it takes to get there
 
-## Used in
+## Used in (6, the recipes and the smallest first)
+- recipe "Scroll turns it"
 - recipe "A button that reacts"
 - recipe "A click that changes it"
-- recipe "Only the first click, or one later"
-- recipe "Scroll turns it"
 - recipe "A key that lights it up"
+- recipe "Only the first click, or one later"
 - recipe "The camera follows and shakes"

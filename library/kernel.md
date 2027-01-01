@@ -21,15 +21,15 @@ Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, ve
 - k1 = 0.5 (0 to 1): a number for your code
 - k2 = 0.5 (0 to 1): a second number
 
-## Used in
-- example "Rubber: rings of words that you pull open"
-- example "Smoke: light smoke that rises around two lime shapes, on deep green"
-- example "Caustics: the light that one glass ring bends together, on orange"
-- example "Pop: orange letters of liquid that fall into a glass, on lavender"
-- example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
-- example "Kinetic type: three arrangements of one word, without keys"
-- example "Hair that swings, and the mouse combs it"
+## Used in (11, the recipes and the smallest first)
 - example "Life: cells that are born and die by their neighbours"
 - example "LOUDER: rows of type that swell with the music"
+- example "Hair that swings, and the mouse combs it"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Kinetic type: three arrangements of one word, without keys"
+- example "Rubber: rings of words that you pull open"
+- example "Smoke: light smoke that rises around two lime shapes, on deep green"
+- example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
+- example "Caustics: the light that one glass ring bends together, on orange"
 - example "Dispersion: a gem that splits light into a rainbow"
 - example "Goop: balls that melt into each other"

@@ -17,6 +17,6 @@ A light studio as a panorama, made without a picture: a soft box, two strips, a 
 - softness = 0.3 (0 to 1): how soft the edges of the lights are: 0 is sharp, 1 is a glow
 - warmth = 0 (-1 to 1): the colour of all of it: -1 is cool, 1 is warm
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Rays: a gold ring in a photo studio"
 - example "Sand, gold and glass on music"

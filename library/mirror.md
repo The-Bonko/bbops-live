@@ -20,6 +20,6 @@ Mirrors the input across a line, or repeats it side by side ("tile"). "x" shows 
 - segments = 6 (1 to 48) [only when mode is kaleido]: kaleido: how many mirrors around the point: 6 gives twelve wedges, six of them mirrored
 - spin = 0 (-180 to 180) [takes no wire] [only when mode is kaleido]: kaleido: turns the mirrors around the point, in degrees. A key or a Drive on it turns the kaleidoscope
 
-## Used in
-- recipe "An ink trail"
+## Used in (2, the recipes and the smallest first)
 - recipe "Kaleidoscope"
+- recipe "An ink trail"

@@ -17,7 +17,7 @@ The direction along the lines of a picture, in every place: also in the even pie
 - turn = 0 (-180 to 180): turns every arrow, in degrees: 90 goes across the edges instead of along them
 - grid = "half" (one of full | half | quarter): the resolution it works at: a direction is a soft thing, so half is nearly always enough
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Brush strokes along a photo"
 - recipe "Pixel sort along the picture"
 - example "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns"

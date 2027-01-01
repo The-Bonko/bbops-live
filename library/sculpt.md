@@ -26,5 +26,5 @@ Clay that strokes push out, carve in, smooth, inflate, pinch, flatten, groove an
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"cook":"bricks"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"

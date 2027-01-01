@@ -27,6 +27,6 @@ Breaks pieces out of the edges of a solid: a block becomes an old stone, letters
 - Crumbled: {"amount":0.85,"reach":3.5,"scale":7,"rough":-0.15}
 - Painted: {"amount":0.45,"colour":"own colour"}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "A stone that is broken at one end"
 - example "Damage: painted letters with broken edges"

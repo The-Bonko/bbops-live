@@ -25,9 +25,9 @@ Sets the lines of a Text along curves: the first line along the first path, the 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"repeat":"again"}
 
-## Used in
-- recipe "Words around a blob"
+## Used in (5, the recipes and the smallest first)
 - recipe "Words along a shape that you pull"
-- example "Rubber: rings of words that you pull open"
+- recipe "Words around a blob"
 - example "Drawn line: words that run along a line drawn with the pen"
 - example "Type rays: words that stream out from the middle"
+- example "Rubber: rings of words that you pull open"

@@ -41,15 +41,15 @@ Tiles in ten layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in t
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "Slope blur"
+## Used in (11, the recipes and the smallest first)
 - recipe "Height blend"
+- recipe "Worn edges"
+- recipe "Slope blur"
 - recipe "Rings of tiles"
 - recipe "Recursive grid"
-- recipe "Tiles that turn over"
 - recipe "Blocks in the light"
+- recipe "Tiles that turn over"
 - recipe "A floor that falls where you click"
-- recipe "Worn edges"
-- example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
+- example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "Tiles: a wall that turns over into another picture"

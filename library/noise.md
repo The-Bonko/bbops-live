@@ -52,16 +52,17 @@ Soft noise between 0 and 1. It is fixed to the document, so it scrolls along wit
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"basis":"simplex","fieldat":"each"}
 
-## Used in
-- recipe "Slope blur"
+## Used in (45, the recipes and the smallest first)
+- recipe "Histogram select"
+- recipe "Colours that flow"
 - recipe "Height blend"
 - recipe "Highpass"
-- recipe "Histogram select"
 - recipe "Text that wobbles"
-- recipe "Words around a blob"
-- recipe "Fireflies"
-- recipe "A thousand sparks light a wall"
 - recipe "Marble"
-- recipe "Cracks that grow where you click"
-- recipe "Colours that flow"
 - recipe "Kaleidoscope"
+- recipe "Worn edges"
+- recipe "Stains and dust"
+- recipe "Lines of a map"
+- recipe "Slope blur"
+- recipe "Recursive grid"
+- and 33 more

@@ -84,6 +84,7 @@ export function createStill(backend, prog) {
   const kept = new Map(); // node -> what it read when it was last worked out
   const writes = new Map(); // node -> the grids it writes
   let left = 0, ran = 0, pictures = 0; // (pictures: the times the picture itself was left as the canvas shows it)
+  let writers = null, order = null; // (reads(): texture -> the passes that write it; pass -> its place in the run)
   const why = {}; // node -> why it was worked out the last time (for tools: a grid of its own, a texture, a number)
 
   return {
@@ -122,6 +123,35 @@ export function createStill(backend, prog) {
         for (const r of p.reads || []) if (!own.has(r)) parts.push(r, version.get(r) ?? 'x' + epoch + '.' + Math.random());
         const u = U(it.slot || 0);
         parts.push(...valuesOf(it.pass, u, false));
+      }
+      return parts.join(',');
+    },
+    // Everything one pass is made of now, as a text: its numbers (not the step number), and for each texture it reads
+    // either the same of the passes that write it, in the order of the run, or how often it was written when no pass does
+    // (a picture, the letters, the result of a cook). Not how often a pass wrote a grid: the studio draws a grid again
+    // for the picture on a node, and that changes nothing. Null when nobody can say it stands still: it reads a texture
+    // this does not know the changes of, or one of those passes reads a grid from the step before (a memory, as in same()).
+    // (a smart bake, core/cooks.js: its still copy is made again when this changes)
+    reads(pass, u) {
+      if (!prog.passes[pass]) return null;
+      if (!writers) {
+        writers = new Map(); order = new Map();
+        Object.entries(prog.passes).forEach(([name, p], i) => { order.set(name, i); for (const g of [p.to, ...(p.also || [])]) if (g) writers.set(g, [...(writers.get(g) || []), name]); });
+      }
+      const all = new Set([pass]), todo = [pass];
+      while (todo.length) for (const r of prog.passes[todo.pop()].reads || []) for (const w of writers.get(r) || []) if (!all.has(w)) { all.add(w); todo.push(w); }
+      all.delete(pass);
+      const run = [...all].sort((a, b) => order.get(a) - order.get(b)), own = new Set(), made = new Set(run.flatMap((n) => [prog.passes[n].to, ...(prog.passes[n].also || [])])), parts = [epoch];
+      for (const name of [...run, pass]) {
+        const q = prog.passes[name];
+        for (const r of q.reads || []) {
+          if (own.has(r)) continue;
+          if (made.has(r)) return null;
+          const v = version.get(r); if (v === undefined) return null;
+          parts.push(r, v);
+        }
+        for (const g of [q.to, ...(q.also || [])]) own.add(g);
+        parts.push(name, ...valuesOf(name, u, false));
       }
       return parts.join(',');
     },

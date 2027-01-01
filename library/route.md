@@ -23,5 +23,5 @@ The shortest way from every start point to the goal, as a row of points. Wire th
 - paint = "one colour" (one of one colour | of the start): the colour of a point: your own, or that of the start of its route
 - colour = [1,1,1] (a list of 3): the colour of every point
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Routes: the shortest ways over the hills"

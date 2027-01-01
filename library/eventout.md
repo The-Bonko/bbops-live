@@ -16,8 +16,8 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - name = "event" (text): the name the page hears it by
 - mode = "event" (one of event | level): "event": an age starts again. "level": a number rises above 0.5
 
-## Used in
-- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
+## Used in (4, the recipes and the smallest first)
 - example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"
+- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
 - example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"

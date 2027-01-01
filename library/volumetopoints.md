@@ -25,5 +25,5 @@ Points in a volume, or on its surface, live: as many tries as "count" in a box (
 - height = 100 (1 to 400): how tall
 - depth = 100 (1 to 400): how deep
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

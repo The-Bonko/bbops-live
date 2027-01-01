@@ -585,7 +585,7 @@ export const EXAMPLES = {
       nodes: {
         n1: { type: 'pattern3d', x: 40, y: 80, params: { pattern: 'random', count: 50000, x: 50, y: 30, width: 50, height: 30, depth: 44, size: 9, colour: [0.25, 0.62, 0.86] } },
         s1: { type: 'shape3d', x: 40, y: 400, params: { y: 78, width: 26, colour: [1.0, 0.42, 0.16] }, keys: { x: [{ f: 0, v: 50 }, { f: 240, v: 50 }, { f: 300, v: 35 }, { f: 390, v: 65 }, { f: 480, v: 50 }] } },
-        n2: { type: 'fluid3d', x: 300, y: 80, params: { cohesion: 0.4, resolution: '48', width: 74, height: 90, depth: 90 } },
+        n2: { type: 'fluid3d', x: 300, y: 80, params: { pressure: 'solve', substeps: 1, cohesion: 0.4, resolution: '48', width: 74, height: 90, depth: 90 } },
         c1: { type: 'cameraview', x: 300, y: 620, params: { turn: 20, tilt: -20, distance: 290, fog: 0 } },
         l1: { type: 'lightsrc', x: 560, y: 720, params: { x: 22, y: 5, height: 80, radius: 160, colour: [1.0, 0.95, 0.86], intensity: 2 } },
         n3: { type: 'fluidsurface', x: 560, y: 80, params: { smooth: 34, reach: 200 } },
@@ -609,7 +609,7 @@ export const EXAMPLES = {
       nodes: {
         n1: { type: 'pattern3d', x: 40, y: 80, params: { pattern: 'random', count: 50000, x: 50, y: 33, width: 52, height: 42, depth: 50, size: 9, colour: [0.78, 0.945, 0.99] } },
         s1: { type: 'shape3d', x: 40, y: 400, params: { y: 70, width: 23, colour: [1.0, 0.42, 0.16] } },
-        n2: { type: 'fluid3d', x: 300, y: 80, params: { cohesion: 0.3, resolution: '48', width: 68, height: 78, depth: 72, calm: 1.3, viscosity: 1 } },
+        n2: { type: 'fluid3d', x: 300, y: 80, params: { pressure: 'solve', substeps: 1, cohesion: 0.3, resolution: '48', width: 68, height: 78, depth: 72, calm: 1.3, viscosity: 1 } },
         c1: { type: 'cameraview', x: 300, y: 620, params: { turn: 16, tilt: -6, distance: 290, fog: 0, zoom: 0.88 } },
         l1: { type: 'lightsrc', x: 560, y: 720, params: { x: 22, y: 5, height: 80, radius: 160, colour: [1.0, 0.9, 0.75], intensity: 1.2 } },
         sky: { type: 'kernel', x: 300, y: 860, params: { code: `// A panorama: across is once around, the middle row is the horizon.

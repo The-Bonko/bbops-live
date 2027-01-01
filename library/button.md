@@ -22,10 +22,10 @@ An area that feels the pointer, as a button. Wire a Shape (or the letters of a T
 - spring = 0.35 (0.05 to 5): about how many seconds "on" takes to swing to its new place
 - bounce = 0.6 (0 to 1): 0 arrives without swinging, 1 swings for a long time
 
-## Used in
+## Used in (6, the recipes and the smallest first)
 - recipe "A button that reacts"
 - recipe "A trigger area"
-- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Director: hover and click the button, it opens and springs back (a small state machine)"
+- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
 - example "Cracks: break through a palette of glass"

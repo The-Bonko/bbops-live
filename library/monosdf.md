@@ -19,12 +19,12 @@ The distance to the edge of a shape, in pixels, negative inside: where a mono is
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"edge":"smooth"}
 
-## Used in
-- recipe "Bevel"
+## Used in (8, the recipes and the smallest first)
 - recipe "Colour that spreads from shapes"
+- recipe "Bevel"
+- recipe "Wandering spots"
 - recipe "Solid letters in 3D"
 - recipe "Sparks that light a word"
 - recipe "One solid, two letters"
-- recipe "Wandering spots"
-- example "Letters full of balls: they bump into each other"
 - example "Letters packed with circles that just touch"
+- example "Letters full of balls: they bump into each other"

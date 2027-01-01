@@ -36,16 +36,16 @@ Draws points as lines that run through them, from each point to the next. The po
 - shadowAt = "every line" (one of every line | every strand) [only when strands is 2 or 4 or 8 or 16 or 32]: for "strands", in the light of a Shade with a "world": the shadow of the shapes of that world on the lines, worked out at every line, or once for the point of the strand they are drawn round (far cheaper, as many times as there are strands; the shadow of a shape is about as wide as a strand, so it hardly shows)
 - layer = "picture" (one of picture | page): "page" draws the lines on the page itself, over the picture and under real letters and cards, at every pixel of the screen: as sharp as text, also where the picture is worked out coarser (on a phone, or when a computer has to slow down). It draws them flat, without a camera, with "width", "pattern", "gain" and "blend" (over or add) as they are set, and for at most 8192 points. Wires, routes and diagrams beside cards
 
-## Used in
-- recipe "Differential growth"
+## Used in (12, the recipes and the smallest first)
 - recipe "A skeleton of light"
 - recipe "Lines that flow"
+- recipe "Differential growth"
 - recipe "Trails of light"
-- example "Routes: the shortest ways over the hills"
-- example "Hand Tracker: a light that you hold between your fingers"
 - example "Face Tracker: lines of light on your face, brighter when you open your mouth"
-- example "The music as a landscape of lines"
 - example "Threads that flow through a noise"
 - example "Points that draw the way they have come, in ink"
+- example "Hand Tracker: a light that you hold between your fingers"
+- example "The music as a landscape of lines"
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"
+- example "Routes: the shortest ways over the hills"

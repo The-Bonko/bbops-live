@@ -43,6 +43,6 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"bound":"tight","range":"full"}
 
-## Used in
-- example "Hatch: the coral drawn in crossing lines of ink"
+## Used in (2, the recipes and the smallest first)
 - example "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse"
+- example "Hatch: the coral drawn in crossing lines of ink"

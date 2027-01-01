@@ -21,5 +21,5 @@ Spreads points over the surface of a mesh: as many on a part as it is large, eac
 - on = "" (text): only on this object of the model, or this group of the file (its name as in the file, not upper or lower case); empty is all of it
 - seed = 1 (0 to 99): another seed, other places
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

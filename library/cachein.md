@@ -24,5 +24,5 @@ A simulation that was worked out somewhere else, played back from a file: a .bbc
 - dot = 1 (0 to 20): how large the points are, in times what the file says. A file without sizes has points of 1/250 of its box
 - points = "target" (one of target | 4096 | 16384 | 65536 | 262144 | 1048576): how many points at most. A cache with more is thinned evenly, one with fewer leaves rows empty. "target" follows the target of the project: Web 65536, Desktop 262144, Render 1048576
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Cache: two galaxies, worked out once"

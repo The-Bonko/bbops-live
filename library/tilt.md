@@ -16,5 +16,5 @@ How far a phone or a tablet leans, -1 to 1 each way: "tilt" as a Vector (x to th
 - range = 30 (5 to 90): how many degrees of lean give 1
 - rest = 30 (-60 to 90): the angle forwards that a phone is held at, in degrees, that counts as level
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Roll it by tilting"

@@ -42,6 +42,6 @@ Always write these in a new graph, as the studio does (the start values above ar
 - Wool: {"length":150,"stiff":0.5,"messy":1,"wind":0.15,"thick":1.3,"hairs":"8","points":"32","spread":18,"clump":0.2,"shine":0.1}
 - Under water: {"length":380,"stiff":0.03,"wind":0.8,"messy":0.2,"thick":1.4,"hairs":"2","points":"32","gravity":0,"calm":5,"shine":0.7}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Hair that swings"
 - example "Hair that swings, and the mouse combs it"

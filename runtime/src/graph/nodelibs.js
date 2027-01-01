@@ -21,6 +21,7 @@ export const LIBS = {
   ...STYLIZER_LIBS, // of ASCII (stylizers.js)
   linear: LINEAR,   // light and the screen, of Shade and Tone Map
   shading: SHADING, // of Shade
+  litparts: 'var<private> litSeen: f32 = 0.0;\nvar<private> litUnder: f32 = 0.0;\n', // (shade.js, the layers of the light of a full Shade)
   surf: SURF, surfmetal: SURF_METAL, surffilm: SURF_FILM, ...SURF_GLOWS, sdfkit: SDFKIT,
   lit: LIT,
   floor: FLOOR_LIB, // of the floor grid of the studio

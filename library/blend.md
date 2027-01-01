@@ -21,16 +21,17 @@ Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (63, the recipes and the smallest first)
 - recipe "Height blend"
+- recipe "You, in front of the words"
+- recipe "A text that visitors type"
+- recipe "How much is painted"
 - recipe "Text that glows"
+- recipe "A poster you can pull off"
+- recipe "Gears that turn"
 - recipe "Datamosh"
+- recipe "Ice that grows over a logo"
 - recipe "Words around a blob"
 - recipe "Fireflies"
 - recipe "A thousand sparks light a wall"
-- recipe "Sparks that light a word"
-- recipe "Sparks in smoke"
-- recipe "You, in front of the words"
-- recipe "Cracks that grow where you click"
-- recipe "An ink trail"
-- recipe "Tiles that turn over"
+- and 51 more

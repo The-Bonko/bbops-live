@@ -31,9 +31,9 @@ Changes points with pictures: each point reads the inputs at its own place. "mov
 - dy = -1 (-1 to 1): for "direction": downwards (-1 is up)
 - dz = 0 (-1 to 1): for "direction": towards you
 
-## Used in
+## Used in (5, the recipes and the smallest first)
 - recipe "Letters pushed by the mouse"
 - recipe "A grid that makes way for the mouse"
 - recipe "Letters that grow near the mouse"
-- example "Points with memory: a picture that lets go"
 - example "The music as a landscape of lines"
+- example "Points with memory: a picture that lets go"

@@ -66,16 +66,17 @@ Real text on the canvas: drawn by the browser, so sharp at every size. "out" is 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"font":"Anybody, system-ui, sans-serif","colour":[0.0314,0.0353,0.0431]}
 
-## Used in
+## Used in (111, the recipes and the smallest first)
+- recipe "Words that breathe and lean"
+- recipe "Foil balloon letters"
+- recipe "A countdown"
+- recipe "A number in a text"
 - recipe "Letters that drift apart"
-- recipe "Letters one after another"
-- recipe "Delay per letter on the mouse"
-- recipe "Spin, then grow"
-- recipe "Ripple from the click"
-- recipe "Every third line the other way"
-- recipe "Bevel"
 - recipe "Colour that spreads from shapes"
 - recipe "Text that wobbles"
-- recipe "Text that glows"
-- recipe "Text made of dust"
-- recipe "Type around a cylinder"
+- recipe "Lines on their time"
+- recipe "Outlines"
+- recipe "Letters on cords"
+- recipe "Letters one after another"
+- recipe "Bevel"
+- and 99 more

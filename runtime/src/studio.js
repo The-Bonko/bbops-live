@@ -127,6 +127,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
       blendGrids: (f.blends || []).map((x) => x.grid),
       // what keeps something from one step to the next, by the ids of the flat graph: the studio marks those nodes
       memory: [...new Set([...Object.keys(f.memory || {}), ...(f.directors || []).map((d) => d.id), ...(f.eventNodes || []).map((d) => d.id)])],
+      // what moves and why, by the ids of the flat graph (stillness.js): every other node stands still
+      moves: f.moves || null, built: f.moves ? Object.keys(f.flat?.nodes || {}) : null,
     };
   }
 
@@ -136,7 +138,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
   // every Pose straight outside Move (rest), and View, "Lighter while moving" (lighter). It goes with every build as
   // _held, and the page gives it on to the builds it makes of its own (the governor, a lost context, a Model in cm on
   // another size, a mesh that looks again), so each starts with it (index.js, at the end of mountNow).
-  const held = { open: false, lock: false, hand: false, rest: false, lighter: true };
+  const held = { open: false, lock: false, hand: false, rest: false, lighter: true, viewport: 'auto' };
   let wantTimes = false, tracking = null; // tracking: stops the Track of a tracker
   // Paused, the times are measured warm now and then: a few steps back to back, and back to the same step (index.js
   // warmTimes). Playing, a fast card rests between pictures and its times count its lower clock.
@@ -158,6 +160,15 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const layouts = wantMasks && live()?.layoutMoment?.(), sig = layouts ? JSON.stringify(layouts) : '';
     if (sig && sig !== masksSig) { masksSig = sig; send('masks', { layouts }); }
   }
+  // (worked out again only when another kernel is done, or another graph runs)
+  let builtOf = null, builtSig = '', builtWas = null;
+  function builtNow(l) {
+    const spans = l._builds?.();
+    if (!spans) return null;
+    const sig = Object.keys(spans).length + '|' + Object.values(spans).reduce((a, x) => a + x.done, 0);
+    if (l !== builtOf || sig !== builtSig) { builtOf = l; builtSig = sig; builtWas = l._feature.built?.(spans) || null; }
+    return builtWas;
+  }
   let soundSig = '', soundOf = null;
   function stats() {
     const l = live();
@@ -167,7 +178,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const avg = ft.reduce((a, b) => a + b, 0) / (ft.length || 1);
     send('stats', {
       fps: ft.length > 10 && !st.still ? 1000 / avg : 0, ms: avg, worst: ft.length > 10 ? Math.max(...ft) : 0,
-      backend: st.backend, adapter: st.adapter, quality: st.quality, working: !!l.working?.(),
+      backend: st.backend, adapter: st.adapter, quality: st.quality, working: !!l.working?.(), shownAs: l.viewMode?.().shown || 'full',
       still: st.still, stillWhy: st.stillWhy, paused: st.paused, frame: l.shown(), stateless: !!l.stateless, catchable: !!l.catchable,
       catching: st.catching ?? null, // on its way, unseen, to the start of the range that plays
       cached: l.cache?.steps || [], cacheWhy: l.cache?.why ?? '', // the steps the sim cache keeps a copy of (core/simcache.js)
@@ -184,6 +195,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
       // Where the work of a graph is, per node (see "the load" in compile.js): in ms of the video card where the browser can
       // say that (measured), else a guess.
       warm: warmFor(l)?.times ? warmFor(l).steps : 0, // the times of the load were measured warm, over so many steps back to back
+      // How long the kernels took to build, per node (cost.js built): what holds up the first picture, above all on WebGL2.
+      built: builtNow(l),
       load: l._feature.load?.({ cell: st.opt.cell, scale: st.opt.scale, iters: st.opt.iters, dpr: Math.min(devicePixelRatio || 1, st.opt.maxDpr) * pane.k, w: pane.w, h: pane.h, view: l.inView?.() }, timeIt(l)) || null,
     });
     const roles = readRoles(), sig = JSON.stringify(roles);
@@ -592,7 +605,10 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'format': options().format = m.format; l?.setFormat?.(m.format); break;
       case 'masks': wantMasks = !!m.on; masksSig = ''; if (wantMasks && !masksRaf) masksRaf = requestAnimationFrame(tellMasks); break;
       case 'timing': wantTimes = !!m.on; stats(); break;
-      case 'lighter': held.lighter = m.on !== false; l?.lighter?.(held.lighter); break; // (View, "Lighter while moving": index.js handLight)
+      case 'lighter': held.lighter = m.on !== false; l?.lighter?.(held.lighter); break; // (handLight alone, index.js: tests)
+      // (the switch above the picture, Viewport / Auto / Full: viewport.js and index.js viewMode; Full also ends the lighter
+      // picture of a hand, which Auto and Viewport keep)
+      case 'viewport': held.viewport = ['viewport', 'full'].includes(m.mode) ? m.mode : 'auto'; held.lighter = held.viewport !== 'full'; l?.viewMode?.(held.viewport); break;
       case 'inspect':
         wants = (m.list || (m.node ? [m] : [])).map(({ node, out }) => wants.find((w) => w.node === node && w.out === out) || { node, out });
         readAt = 0;

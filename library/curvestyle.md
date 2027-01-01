@@ -21,5 +21,5 @@ How curves are painted: a fill, a line along them, or both. "keep" leaves what t
 - ends = "round" (one of round | butt | square): how an open line ends
 - corners = "round" (one of round | miter | bevel): how two pieces of a line meet
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"

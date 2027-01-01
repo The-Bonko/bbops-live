@@ -19,6 +19,6 @@ Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.
 - smooth = 0 (0 to 2) [takes no wire]: lets the depth glide, in seconds: less flicker, and it lags behind what moves
 - sync = "no" (one of no | yes): for "picture": wait for the depth, so both are of the same moment. Live the picture then runs as fast as the depth does
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Live Depth: a new lamp in the picture of your camera"
 - example "Live Depth: the picture of your camera as points in space"

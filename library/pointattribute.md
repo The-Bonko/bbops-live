@@ -25,10 +25,10 @@ Writes a number of its own on every point, under a name you choose. A point carr
 - high = 1 (-10 to 10): what 1 becomes
 - seed = 1 (0 to 99): for "random": another seed, other chances
 
-## Used in
+## Used in (6, the recipes and the smallest first)
 - recipe "Every third line the other way"
 - recipe "It spreads from point to point"
 - recipe "Particle life"
-- example "Stretch and squeeze: a width for every letter"
 - example "LOUDER: rows of type that swell with the music"
+- example "Stretch and squeeze: a width for every letter"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

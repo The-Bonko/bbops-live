@@ -22,7 +22,8 @@ Puts the mesh on every point: its triangles once for each point, moved to the po
 - tint = 0 (0 to 1): how much the colour of the point colours the copy: 0 not, 1 fully
 - seed = 1 (0 to 99): another seed, another spin
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - example "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes"
 - example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"
+- example "A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

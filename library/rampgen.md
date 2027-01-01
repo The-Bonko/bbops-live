@@ -126,16 +126,17 @@ One ramp, as a picture or as a map. With nothing wired in it draws a shape ("typ
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"low":[0.0314,0.0353,0.0431],"high":[0.8667,1,0.4588]}
 
-## Used in
-- recipe "It spreads from point to point"
-- recipe "Fireflies"
-- recipe "Rings of tiles"
-- recipe "Letters that melt together"
-- recipe "A thousand sparks light a wall"
-- recipe "Dry mud"
-- recipe "Particle life"
-- recipe "Marble"
+## Used in (43, the recipes and the smallest first)
 - recipe "Cracks"
-- recipe "Cracks that grow where you click"
 - recipe "Colours that flow"
+- recipe "Marble"
 - recipe "Kaleidoscope"
+- recipe "Loops that turn, with light running through"
+- recipe "Woven cloth"
+- recipe "Lines of a map"
+- recipe "Rings of tiles"
+- recipe "Recursive grid"
+- recipe "A mosaic"
+- recipe "A picture engraved in lines"
+- recipe "Dry mud"
+- and 31 more

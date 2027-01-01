@@ -19,7 +19,7 @@ Smears a picture along a "flow": every place is drawn out over the way it moves 
 - path = "straight" (one of straight | stream): "straight" smears every place along a straight line, as far as it moves while the shutter is open: motion blur. "stream" follows the flow round its bends, to both sides, over "length", whatever its speed: brush strokes, and a way to see a flow
 - length = 60 (1 to 600) [only when path is stream]: for "stream": how long a stroke is, in pixels
 
-## Used in
-- recipe "Slope blur"
+## Used in (3, the recipes and the smallest first)
 - recipe "Brush strokes along a photo"
+- recipe "Slope blur"
 - example "Motion blur: a camera that sweeps past"

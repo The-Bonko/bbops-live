@@ -10,7 +10,7 @@ Two sets of points as one: first all of "points", then all of "more". Wire the f
 ## Out
 - out (points)
 
-## Used in
-- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+## Used in (3, the recipes and the smallest first)
 - example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
+- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

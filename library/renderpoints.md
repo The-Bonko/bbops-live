@@ -33,16 +33,17 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - shutter = 1 (0 to 16) [takes no wire] [only when streaks is blur]: for "blur": how long the shutter is open for these points, in times the "shutter" of the Output (the one place where it is set for the whole project). 1 follows it; 2 smears twice as far
 - path = "auto" (one of auto | straight | curved): for "blur": "curved" bends the smear along the way the point really went (it remembers two steps), so a point in a whirl leaves an arc; "straight" is a line and costs less. "auto" is curved on Desktop and Render, straight on Web
 
-## Used in
-- recipe "Dots that ripple from a click"
+## Used in (41, the recipes and the smallest first)
 - recipe "Text made of dust"
+- recipe "A grid that makes way for the mouse"
+- recipe "A picture in dots"
+- recipe "Shapes that open one after another"
+- recipe "Dots that ripple from a click"
+- recipe "A splat capture that turns into another"
+- recipe "Shapes that answer the mouse"
+- recipe "Points that gather round the mouse"
+- recipe "A slow ring of glowing points in 3D"
 - recipe "Flock"
 - recipe "It spreads from point to point"
 - recipe "Fireflies"
-- recipe "A thousand sparks light a wall"
-- recipe "Sparks that light a word"
-- recipe "Sparks in smoke"
-- recipe "Particle life"
-- recipe "A picture in dots"
-- recipe "Burst from the click"
-- recipe "A splat capture that turns into another"
+- and 29 more

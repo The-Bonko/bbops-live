@@ -65,16 +65,17 @@ Draws the letters of a Text on their points: every letter stands where its point
 - frostink = [0.03,0.035,0.045] (a list of 3) [only when frostropes is ink]: the colour of the ropes of the focus
 - hovername = "" (text): the name of a Page In that hears which card the pointer rests on: its row, counted from 1 (0 when it is on none). Into the "pick" of a Link Focus, the focus is the card under the pointer as it is drawn, also where many points lie under one card. It picks after the pointer has stayed on a card a moment, and lets go a little later
 
-## Used in
+## Used in (38, the recipes and the smallest first)
+- recipe "Words that breathe and lean"
 - recipe "Letters that drift apart"
 - recipe "Letters one after another"
+- recipe "Lines from behind their edge"
+- recipe "Words that glitch apart"
+- recipe "Letters pushed by the mouse"
+- recipe "A wall of words that sways"
 - recipe "Delay per letter on the mouse"
-- recipe "Spin, then grow"
 - recipe "Ripple from the click"
 - recipe "Every third line the other way"
-- recipe "Letters on a helix in space"
-- recipe "Real letters round a drum"
-- recipe "Cards you can grab and throw"
-- recipe "It rests, and wakes when touched"
-- recipe "Click and they fall into place"
-- recipe "Words that breathe and lean"
+- recipe "Letters that grow near the mouse"
+- recipe "Spin, then grow"
+- and 26 more

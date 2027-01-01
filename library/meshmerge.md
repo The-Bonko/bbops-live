@@ -12,6 +12,8 @@ Up to four meshes as one: first all triangles of "a", then of "b", "c" and "d". 
 ## Out
 - mesh (mesh)
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"
+- example "A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind"
 - example "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"
+- example "A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit"

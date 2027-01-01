@@ -117,6 +117,7 @@ ${text}
 
 CODE_DEFAULTS.volumecode = START;
 export const volumeCode = {
+  movesIf: (p) => /(^|[^.\w])t(?!\w)/.test(String(p.code ?? START).replace(/\/\/[^\n]*/g, '')), // (it moves when its code reads the seconds: stillness.js)
   group: 'Volume', title: 'Volume Code', gizmo: { kind: 'space' }, also: ['SDF', 'Wrangle', 'Shader', 'Raymarch', 'Custom shape', 'Distance function', 'WGSL', 'Generate shape', 'Illustration'],
   help: 'Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface. For shapes that are in no list: a mushroom, a cloud, a little figure. ' +
     'You have q (the place: 0 in the middle of the shape, y up, in % of the canvas height) and t (seconds), and you set d (the distance, negative inside). Set col for a colour and look for a material (CLAY, PLASTIC, CHROME, GLASS). ' +

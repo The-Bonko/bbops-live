@@ -18,5 +18,5 @@ Works out where a surface faces from how far away it is, so a Shade can light it
 - strength = 1 (0 to 10): how strong the relief is in the normal: 1 is as the depth says, 0 is flat
 - reach = 6 (1 to 60): how far apart it compares, in pixels: more is smoother, and loses small shapes
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Live Depth: a new lamp in the picture of your camera"

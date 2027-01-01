@@ -33,16 +33,17 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 - Low key: {"strength":3.2,"softness":0.08,"fill":0.08,"occlusion":1.6,"bounce":0.3}
 - Product: {"studio":"two strips","mirror":2,"strength":1.8,"fill":0.5}
 
-## Used in
-- recipe "A bottle from its outline"
+## Used in (14, the recipes and the smallest first)
 - recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
 - recipe "A stone that is broken at one end"
+- recipe "A bottle from its outline"
 - recipe "A morph that wipes through"
-- example "Lava lamp: a word in goop"
-- example "Melting grid: one ball, repeated"
-- example "Word morph: one word becomes another"
 - example "Mushrooms: a shape written as code"
 - example "Coral: it grows out of a letter"
+- example "Melting grid: one ball, repeated"
+- example "Meltdown: a word runs out into a puddle"
+- example "Word morph: one word becomes another"
+- example "Lava lamp: a word in goop"
 - example "Trail: a ball that draws a knot in the air"
-- example "Drift: a letter that is carried off on a flow"
+- and 2 more

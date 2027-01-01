@@ -33,6 +33,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - detail = "medium" (one of low | medium | high): the size of the kept pictures: low 256, medium 384, high 512 on the long side
 - aspect = "16:9" (one of 16:9 | 4:3 | 1:1 | 3:4 | 9:16): the shape of the kept pictures: choose the shape of your canvas, or they are stretched and softer
 
-## Used in
-- example "A slit-scan in space: a block of moments, cut at a slant"
+## Used in (2, the recipes and the smallest first)
 - example "A moving dot as a sculpture of its way through time"
+- example "A slit-scan in space: a block of moments, cut at a slant"

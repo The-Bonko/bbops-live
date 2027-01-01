@@ -21,7 +21,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - grid = "full" (one of fine | full | half | quarter | eighth): the resolution it solves at: "fine" is twice as fine as the grid of the canvas (four times the work); coarser is cheaper, and gives a coarser maze with "snap"
 - rounds = "3" (one of 1 | 2 | 3 | 4): how often it goes over the whole canvas when a "cost" is wired in: more finds better ways through ground with many corners, fewer is faster
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - example "Water: waves that meet and run through each other"
-- example "Routes: the shortest ways over the hills"
 - example "Points with memory: a crowd that makes room"
+- example "Routes: the shortest ways over the hills"

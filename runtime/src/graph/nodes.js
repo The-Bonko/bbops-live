@@ -240,6 +240,8 @@ import { pointHitsNode } from './pointhits.js';
 import { floodFillNode } from './floodfill.js';
 import { fluid2dNode } from './fluid2d.js';
 import { meshMirror } from './meshmirror.js';
+import { polyDivide, POLY_DIVIDE_LIBS } from './polydivide.js';
+import { branches } from './branches.js';
 import { model } from './model.js';
 import { meshOutNode } from './meshout.js';
 import { autoLevels } from './autolevels.js';
@@ -274,6 +276,7 @@ import { DEFAULT_POINTS, METHODS, MOST_NUMBERS, MOST_POINTS, PLACE_PARAMS, SEG a
 import { floorNodes } from './floor.js';
 import { viewSwitchNodes } from './viewswitch.js';
 import { pointPath, pointTrace, traceWide } from './motion.js';
+import { meshTrace } from './meshtrace.js';
 import { FLUID_POINTS } from './mpm.js';
 import { glassCast } from './caustics.js';
 import { smokeMap } from './smokemap.js';
@@ -283,11 +286,14 @@ import { mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
 import { renderDenoise } from './renderdenoise.js';
 import { lampSoft, lampSoftHalf, lightAgain, lightAtrous, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSpot, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
-import { lightOf, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
+import { lightOf, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, shadeLit, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode, RAY_HIT, MAP_STEP } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
 import { modelFocus } from './modelfocus.js';
 import { workLight } from './worklight.js';
+import { viewportSwitch } from './viewport.js';
+import { screenAO, viewAONode, viewAOBlur } from './screenao.js';
+import { inkOutline } from './inklines.js';
 import { STYLIZER_NODES } from './stylizers.js';
 import { FINISH_NODES } from './finishing.js';
 import { wetGlassNode } from './wetglass.js';
@@ -325,6 +331,8 @@ import { meshToPoints, volumeToPoints, MESH_TO_POINTS_LIBS } from './meshtopoint
 import { volumeToSplats } from './volumesplats.js';
 import { meshTransform, meshMerge, subdivide, polyExtrude, meshDeform, meshGroup, meshColor, SOP_LIBS, withMeshes } from './sop.js';
 import { COOK_NODES } from './cook.js';
+import { meshbake } from './smartbake.js';
+import { meshfrozen } from './meshfrozen.js';
 import { cameraHand, HAND_PARAMS } from './camerahand.js';
 import { splatIn, splatAngles, SPLAT_ACROSS, SPLAT_CELLS } from './splatin.js';
 import { cacheIn } from './cachein.js';
@@ -604,6 +612,7 @@ ${HALF_MIX(c)}  // (by squares of 16 pixels, so the pixels a group of the graphi
 };
 // Internal: where every point was one step ago (put in by resolveMotion).
 NODES.pointtrace = pointTrace;
+NODES.meshtrace = meshTrace; // (the same for the corners of a mesh: resolveMeshMotion)
 NODES.pointpath = pointPath;
 // Internal: the rays of a matte mirror, kept over the steps and smoothed (put in by resolveLightMemory).
 NODES.renderdenoise = renderDenoise;
@@ -692,6 +701,7 @@ NODES.stateblendcolour = {
 NODES.lightsrc = lightSrc;
 NODES.lightcast = lightCast;
 NODES.shade = shadeNode(lampsOf);
+NODES.shadelit = shadeLit(NODES.shade, lampsOf); // (a Shade whose light is read in layers: viewport.js resolveLightLayers)
 NODES.lightgather = lightGather;
 NODES.panorama = panoramaNode;
 NODES.studiolight = studioLightNode;
@@ -703,6 +713,11 @@ NODES.surfacemasks = surfaceMasks;
 NODES.sculpt = sculptNode;
 NODES.modelfocus = modelFocus;
 NODES.worklight = workLight;
+NODES.viewportswitch = viewportSwitch;
+NODES.screenao = screenAO;
+NODES.viewao = viewAONode;
+NODES.viewaoblur = viewAOBlur;
+NODES.outline = inkOutline;
 NODES.meshin = meshIn;
 NODES.rendermesh = renderMesh;
 NODES.objectpick = objectPick;
@@ -717,6 +732,8 @@ Object.assign(LIBS, MESH_RAY_LIBS); // (rays that meet the triangles of a Mesh I
 Object.assign(LIBS, SOP_LIBS);
 Object.assign(LIBS, MESH_TO_POINTS_LIBS); // (after the struct of a triangle: WebGL2 reads in order)
 Object.assign(NODES, { meshtransform: meshTransform, meshmerge: meshMerge, subdivide, polyextrude: polyExtrude, meshdeform: meshDeform, meshgroup: meshGroup, meshcolor: meshColor });
+NODES.meshbake = meshbake; // (hidden: what stands still in a mesh chain, baked by itself, smartbake.js)
+NODES.meshfrozen = meshfrozen; // (hidden: the mesh of a frozen node, read from its file, freeze.js)
 Object.assign(NODES, COOK_NODES); // Boolean, Bevel Extrude, Revolve, Sweep, Smooth: cooked in a worker (cook.js)
 NODES.splatin = splatIn;
 NODES.cachein = cacheIn;
@@ -981,6 +998,8 @@ NODES.pointhits = pointHitsNode; // (points that touch a shape, as an event and 
 NODES.floodfill = floodFillNode; // (the islands of any mask: floodfill.js)
 NODES.fluid2d = fluid2dNode; // (a liquid in the plane, one bit per cell: fluid2d.js)
 NODES.meshmirror = meshMirror; // (a mesh mirrored over X, Y and Z or a plane: meshmirror.js)
+NODES.polydivide = polyDivide; Object.assign(LIBS, POLY_DIVIDE_LIBS); // (faces into rows and columns: polydivide.js)
+NODES.branches = branches; // (trees, coral, roots, lightning: cooked, branches.js)
 NODES.model = model; // (a Subnet that starts as a solid of shapes: model.js)
 NODES.meshout = meshOutNode; // (a mesh as a GLB or OBJ file: meshout.js)
 NODES.autolevels = autoLevels; // (the engine of a Remap on levels with "ends: auto": autolevels.js)

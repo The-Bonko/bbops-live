@@ -1,6 +1,7 @@
 # Recipes
 
 ## Nodes (inputs -> outputs)
+- viewportlook: Viewport Look (surface, normal, id, light -> out color). A fast light to work in: lamps that go with the view, darker folds and seams from the depth, and lines on the outline and the creases.
 - weathering: Weathering (volume, world, camera, light -> out color, surface surface, layer mono). Rust that starts at the edges of a shape and runs down it in streaks, lit.
 - studiolook: Studio Look (volume, camera, light -> out color, surface surface). Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.
 - goop: Goop (points, camera, light -> out color, surface surface, volume volume). Melts points into one soft shape, lit in a studio: wire points into "points" (a Pattern, a Text to Points, the points of a simulation).

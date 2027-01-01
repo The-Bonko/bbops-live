@@ -14,5 +14,5 @@ Between Points Begin and Points End: wherever two points after each other on a l
 - longest = 12 (0.5 to 400): a piece of the line that is longer than this, in pixels, is cut in two
 - ends = "open" (one of open | closed): "closed" for a ring (a Circle, a Shape): the last point that is there and the first are a piece of the line as well, and it is cut when it grows too long; the new point comes right after the last one. One ring: a path does not close each of its parts
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Differential growth"

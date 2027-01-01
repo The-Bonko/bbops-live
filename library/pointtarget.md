@@ -29,16 +29,17 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 - maskat = "place" (one of place | home | its number | the rest of its number): where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
 
-## Used in
+## Used in (14, the recipes and the smallest first)
 - recipe "Click and they fall into place"
-- recipe "A floor that falls where you click"
 - recipe "Burst from the click"
-- recipe "Letters that break where you click"
+- recipe "A floor that falls where you click"
 - recipe "Glass that breaks and falls"
+- recipe "Letters that break where you click"
+- example "Splats: a glazed ring blown to dust"
+- example "Kinetic type: letters that let go and come back"
 - example "Points with memory: a picture that lets go"
 - example "Points with memory: a crowd that makes room"
-- example "Kinetic type: letters that let go and come back"
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
-- example "Cracks: break through a palette of glass"
 - example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"
-- example "Splats: a glazed ring blown to dust"
+- example "Loose words: they rest, wake when touched, can be thrown and fall into order"
+- and 2 more

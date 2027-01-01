@@ -39,12 +39,12 @@ Lights a flat picture as if it had relief: "height" says how high every place st
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","sky":0.07,"intensity":1.6}
 
-## Used in
+## Used in (8, the recipes and the smallest first)
+- recipe "Paint with the mouse"
 - recipe "Bevel"
+- recipe "Dry mud"
+- recipe "Ice that grows over a logo"
 - recipe "Fireflies"
 - recipe "A thousand sparks light a wall"
-- recipe "Dry mud"
-- recipe "Paint with the mouse"
-- recipe "Ice that grows over a logo"
 - example "Light: cut shapes under a lamp that follows the pointer"
 - example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"

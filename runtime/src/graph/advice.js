@@ -41,6 +41,7 @@ const PASSES = { follow: 'source', null: 'source' }; // gives on what comes in
 const WIDE = 10; // a slider this long is not moved by 0 to 1 in a way you can see
 const LONG = 3; // so many volume nodes before a node that looks around is a chain worth a word
 const FAR = 20;  // a number may be set past the ends of its slider, and that is often meant; so many times the slider is not
+const WIDE_BLUR = 60; // px of a Blur from which "half" gives nearly the same picture (see the Blur below)
 
 // How many letters two words differ: one too many, too few, another one, or two that changed places.
 function apart(a, b) {
@@ -75,7 +76,7 @@ export function advise(root, library) {
   if (!Object.values(library).some((d) => d.outs)) return found; // the library of an older runtime
   (function level(path) {
     const at = path.length ? levelAt(root, path, library) : null, g = path.length ? at?.g : root, nodes = g?.nodes || {}, wires = g?.wires || [];
-    const say = (id, message) => found.push({ path, id, flat: (at?.prefix || '') + id, message });
+    const say = (id, message, fix = null) => found.push({ path, id, flat: (at?.prefix || '') + id, message, ...(fix ? { fix } : null) });
     const into = (id, name) => wires.find((w) => w.to[0] === id && w.to[1] === name && nodes[w.from[0]]);
     const goesOn = new Set(wires.map((w) => w.from[0]));
     if (!path.length) {
@@ -98,10 +99,14 @@ export function advise(root, library) {
       const names = Object.keys(d.params).filter((k) => !d.params[k].hidden);
       for (const [k, v] of Object.entries(n.params || {})) {
         const p = d.params[k];
+        // (what stands beside the type, put among the sliders: Codex, 1 Jan, wrote "why" into the params of g.add in a script)
+        if (!p && ['why', 'title', 'block', 'name'].includes(k)) { say(id, `"${k}" stands beside "type", not in "params", so here it does nothing (in a script: the third argument of g.add, { id, x, y, ${k} }; or --do '${id}.${k}=…')`); continue; }
         if (!p) { say(id, `${d.title} has no slider "${k}", so it does nothing${meant(k, names)}`); continue; }
         if (typeof p.v !== 'number' || p.choice || p.hidden || !Number.isFinite(+v)) continue;
         const { min, max } = limitsOf(p, (q) => n.params?.[q] ?? d.params[q]?.v);
         if (Math.max(min - v, v - max) > FAR * (max - min)) say(id, `${d.title}: "${k}" is ${round(v)}, and the slider runs from ${min} to ${max}`);
+        // A share from 0 to 1 past its end is no more of it (a node of the mesh layer; Codex, 1 Jan: a Poly Extrude "inset" of 1.2, as if it were a size, made every window a spike)
+        else if ((d.in || []).some((i) => i.type === 'mesh') && min === 0 && max === 1 && !p.soft && (v > 1 || v < 0)) say(id, `${d.title}: "${k}" is ${round(v)}, and it is a share from 0 to 1 (${p.help || 'not a size'})`);
       }
       // A rule per copy, on a node there is only one of.
       if (n.vary && !n.bypass && timesOf(n.params?.in || '', layouts) < 2) say(id, `${d.title}: "vary" gives every copy another number, and there is one of this node. Set "in" to a block that a Layout has more than once`);
@@ -117,6 +122,14 @@ export function advise(root, library) {
       // place black. (Codex round 31 Dec: a noise "masked by a circle" this way came out black inside the circle, and
       // check and look said nothing; "mix" with an empty b is a fade to nothing, which is a way to cut out, so not here.)
       if (goesOn.has(id) && !n.bypass && n.type === 'blend' && into(id, 'a') && !into(id, 'b') && (n.params?.mode ?? 'over') !== 'mix') say(id, `${d.title}: nothing is wired into "b", so nothing comes on top of "a"${into(id, 'mask') ? ' where the mask lets it through' : ''} ("${n.params?.mode ?? 'over'}" with nothing${/^(multiply|min)$/.test(n.params?.mode ?? 'over') ? ' makes that place black' : ' leaves a as it is'}). To show a picture only inside a shape: wire the shape into "b" with "multiply", or the picture into "b" and the shape into "mask" with "over"; or "mix" from a to nothing by the mask`);
+    }
+    // A wide Blur on the grid of the canvas ("full", or "auto", which is full for a wide one): it reads 65 places at every
+    // cell however wide it is, and from WIDE_BLUR px its steps are farther apart than a cell of half the size, so "half"
+    // draws nearly the same picture with a quarter of the cells (measured: plan/cables-lessons-1-jan-2027.md).
+    for (const [id, n] of Object.entries(nodes)) {
+      if (n.type !== 'blur' || n.bypass || !goesOn.has(id) || into(id, 'p:radius') || into(id, 'drive')) continue;
+      const d = defOf(n, library), grid = n.params?.grid ?? d.params.grid?.v, r = +(n.params?.radius ?? d.params.radius.v), px = (n.params?.unit ?? d.params.unit?.v) === '%' ? r * 10.8 : r;
+      if ((grid === 'full' || grid === 'auto') && px >= WIDE_BLUR) say(id, `Blur: a radius of ${Math.round(px)} px on the grid of the canvas ("${grid}"). On "half" it is nearly the same picture with a quarter of the cells to work out, each read as often`, { label: 'Grid: half', key: 'grid', value: 'half' });
     }
     // A node that looks around a place (Volume Blur, Volume Measure) asks the volume before it many times. Behind a grid
     // (a Block Begin, a Cache, a Volume Grow) that is cheap; behind a chain of volume nodes the whole chain runs each time.

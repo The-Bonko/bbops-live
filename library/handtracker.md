@@ -34,8 +34,8 @@ Finds hands in a picture and gives their joints as points. Wire "points" into Re
 - colour = [1,1,1] (a list of 3): the colour of the points, and of the lines a Render Lines draws through them
 - depth = 1 (0 to 5): how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "Paint with your hand in front of the camera"
 - example "Hand Tracker: a light that you hold between your fingers"
-- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
+- example "Hand Tracker: paint in the air with your fingers, or with the mouse"

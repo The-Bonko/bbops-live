@@ -33,7 +33,7 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"rays":"triangles"}
 
-## Used in
-- example "Mesh In: a model of your own in the light"
+## Used in (3, the recipes and the smallest first)
 - example "A low-poly island: turn it with the mouse, the lighthouse answers the pointer"
+- example "Mesh In: a model of your own in the light"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

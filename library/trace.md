@@ -19,6 +19,6 @@ The outlines in a picture, as curves: everything brighter than "level" gets a cl
 - between = "smooth" (one of smooth | straight): the line from corner to corner
 - colour = [1,1,1] (a list of 3): what the shapes are filled with (a Curve Style after this gives a line)
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Words around a blob"
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

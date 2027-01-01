@@ -19,13 +19,13 @@ Shows what a picture is made of, in a round window under the mouse: the field th
 - rim = 0.8 (0 to 1): how strong the thin ring around the window is
 - colour = [0.867,1,0.459] (a list of 3): the colour of the ring
 
-## Used in
+## Used in (9, the recipes and the smallest first)
+- example "Hair that swings, and the mouse combs it"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Rubber: rings of words that you pull open"
 - example "Smoke: light smoke that rises around two lime shapes, on deep green"
 - example "Rays: a gold ring in a photo studio"
-- example "Caustics: the light that one glass ring bends together, on orange"
-- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
-- example "Hair that swings, and the mouse combs it"
+- example "Caustics: the light that one glass ring bends together, on orange"
 - example "Dispersion: a gem that splits light into a rainbow"
 - example "Goop: balls that melt into each other"

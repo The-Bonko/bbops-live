@@ -17,7 +17,7 @@ Turns points back into pictures that other nodes can read: "density" is how many
 - gain = 1 (0 to 20): how much one point adds to "density"
 - grid = "half" (one of full | half): how fine the pictures are; "half" is cheaper and smooth enough for most uses
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Wandering spots"
-- example "Points with memory: a crowd that makes room"
 - example "Veins: points that follow their own trail into veins"
+- example "Points with memory: a crowd that makes room"

@@ -66,7 +66,8 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     const fav = editor().isFav(e.type), d = pool[e.type];
     // Under the name only why it was found. What it does is said once, at the bottom (tell).
     const small = why || (e.kind === 'choice' ? Object.keys(e.params).map((k) => d.params[k].label || k).join() : '');
-    const main = el('button', { type: 'button', className: 'lmain' }, picOf(e), el('span', {}, el('b', { textContent: e.title }), ...(small ? [el('small', { textContent: small })] : [])));
+    const main = el('button', { type: 'button', className: 'lmain' }, picOf(e), el('span', {}, el('b', { textContent: e.kind === 'example' ? shortOf(e.id.replace(/^example\//, '')) : e.title }), ...(small ? [el('small', { textContent: small })] : [])));
+    if (e.kind === 'example') main.title = e.title; // (its short name in the row, the sentence on hover and at the bottom)
     const row = el('div', { className: `lrow ${tone(e.group)}${why ? ' deep' : ''}${next ? ' next' : ''}` }, main);
     if (e.kind === 'node') row.append(el('button', { type: 'button', className: 'lstar' + (fav ? ' on' : ''), textContent: fav ? '★' : '☆', title: fav ? 'Take out of the favourites' : 'Keep in the favourites', onclick: () => { editor().toggleFav(e.type); fill(); } }));
     row.dataset.id = e.id;
@@ -181,13 +182,15 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     return scorers.get(key)(q);
   };
   function found(q) {
-    const hits = (entries) => {
+    const hits = (entries, demos = false) => {
       const got = search(entries, pool, q), whole = got.filter((h) => h.entry.chain), parts = got.filter((h) => !h.entry.chain);
       const have = new Set(parts.map((h) => h.entry.id));
       parts.push(...scored(entries, q).filter((h) => !have.has(h.entry.id) && h.score >= (parts.length ? 0.35 : 0.6)).slice(0, 8).map((h) => ({ entry: h.entry, why: 'fits the question' })));
+      // In Demos the examples are what is asked for: every one that fits, as rows.
+      if (demos) return whole.map(({ entry }) => rowOf(entry));
       if (!parts.length) return []; // only whole graphs answer it: that is a question, and Ask shows those with a film
       return [...parts.map(({ entry, why }) => rowOf(entry, { why })), ...(whole.length ? [head('Recipes and examples'), ...whole.slice(0, FEW).map(({ entry }) => rowOf(entry))] : [])];
-    }, here = hits(all.filter(inPlace));
+    }, here = hits(all.filter(inPlace), place === DEMOS);
     if (here.length || !place || place === ALL) return here;
     // Nothing in this place: look everywhere, and say so, rather than show an empty list.
     const far = hits(all);

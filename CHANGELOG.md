@@ -1,5 +1,24 @@
 # Changelog
 
+## 1 January 2027
+
+**A fast viewport**
+- The Shade has a fast viewport mode: a switch Viewport / Auto / Full (Shift+Z) takes the place of Lighter while moving. Viewport draws the scene with screen AO, outlines and wire and group colours at once; Full is the finished light; Auto goes to Full when you let go.
+- A Layer chooser above the picture shows position, albedo, emission, diffuse, specular and shadow on their own; a recipe Viewport Look.
+- Render Mesh draws every grid in one pass and has a motion output; on WebGL2 the full light is built after the first picture.
+
+**Meshes that bake themselves**
+- Every node says whether it stands still. The still part of a mesh chain is baked by itself (bake on Render Mesh) and stays live while a number changes; a chain that only moves in shape is worked out for its real triangles alone.
+- Freeze on a mesh node keeps its mesh as a file with the project (Refresh and Unfreeze, size and notices on the node).
+- New nodes Poly Divide (rows and columns per face, with groups) and Branches (tubes and leaves, cooked in a worker), examples Building and Tree; the Tree's still copy went from 84 to 5.6 MB on the Web.
+
+**The editor**
+- File ▾ in the bar of the graph: projects, opening, saving, examples, sharing and versions in one place; Layouts and the keys in View.
+- Examples go by their short name on screen, the title on hover; examples with comps are found in the library search, and Demos can be searched.
+- Perf shows the build time per node on both backends, and orange warnings point at a wide Blur on Full and a chain that is read many times. Every node says where it is used.
+
+**Water**
+- The nine liquid examples run on pressure solve with one substep.
 ## 31 December 2026
 
 **Opening the studio**

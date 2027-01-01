@@ -372,7 +372,7 @@ export const EXAMPLES = {
       format: 2, ground: '#ece2eb', duration: 8,
       nodes: {
         n1: { type: 'pattern3d', x: 40, y: 80, params: { pattern: 'random', count: 1500, x: 50, y: 36, width: 28, height: 24, depth: 28, size: 14, colour: LIME } },
-        n2: { type: 'fluid3d', x: 300, y: 80, params: { cohesion: 0.5, resolution: '48', width: 70, height: 56, depth: 70, calm: 1.3, viscosity: 1 } },
+        n2: { type: 'fluid3d', x: 300, y: 80, params: { pressure: 'solve', substeps: 1, cohesion: 0.5, resolution: '48', width: 70, height: 56, depth: 70, calm: 1.3, viscosity: 1 } },
         c1: { type: 'cameraview', x: 300, y: 620, params: { turn: 18, tilt: -16, distance: 230, zoom: 1.05, fog: 0 } },
         g1: { type: 'goop', x: 560, y: 80, params: { material: 'soft plastic', smooth: 8, resolution: '128', slices: '32', floor: 79 } },
         n6: { type: 'output', x: 820, y: 80 },

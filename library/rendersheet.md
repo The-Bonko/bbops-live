@@ -26,9 +26,9 @@ Draws a grid of points as one closed surface with a picture on it. Wire its "sur
 - fold = 0 (0 to 2): how dark the cloth gets where another part of it lies over it: the seam under a flap, the inside of a fold. 0 is none, 1 is as a fold looks, the shadow of the lamp comes on top of it. Until this is set or wired there is none. It needs the light of a Shade
 - smooth = "off" (one of off | on): "on" draws every square between four points as a curved patch through the points around it, cut in 4 by 4, so a tight fold or a pleat is a smooth curve and not a row of steps. It costs about four times the drawing of the sheet; the simulation stays as it is
 
-## Used in
+## Used in (5, the recipes and the smallest first)
 - recipe "Type around a cylinder"
 - recipe "Type on a ribbon in space"
 - recipe "A landscape of points"
-- example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"
 - example "Type drum: a band of words that turns in space"
+- example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"

@@ -36,5 +36,5 @@ Puts points on details of a picture and keeps them there. Click on the picture t
 - size = 4 (0 to 200): radius of a point, in pixels
 - colour = [1,1,1] (a list of 3): the colour of the points; it fades with "seen"
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"

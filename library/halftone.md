@@ -24,5 +24,5 @@ Prints a picture with dots, as a newspaper does: the darker a place, the larger 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "A newspaper print"

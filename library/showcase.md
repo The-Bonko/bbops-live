@@ -1,6 +1,6 @@
 # Showcase
 
-155 whole demos made in bbops live. Open one in the studio to take it apart.
+159 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -100,8 +100,12 @@
 - [Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across](https://bbops.live/library/example-maketile.md): An example: 4 nodes.
 - [Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns](https://bbops.live/library/example-fingerprint.md): An example: 6 nodes.
 - [Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light](https://bbops.live/library/example-panelcube.md): An example: 11 nodes.
+- [Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group](https://bbops.live/library/example-viewlook.md): An example: 6 nodes.
+- [Outline and Screen AO: soft shapes in ink, their folds darkened from the depth alone](https://bbops.live/library/example-inkshapes.md): An example: 9 nodes.
 - [A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes](https://bbops.live/library/example-patternon.md): An example: 6 nodes.
 - [Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes](https://bbops.live/library/example-tower.md): An example: 15 nodes.
+- [A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit](https://bbops.live/library/example-building.md): An example: 16 nodes.
+- [A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind](https://bbops.live/library/example-tree.md): An example: 14 nodes.
 - [Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall](https://bbops.live/library/example-jar.md): An example: 7 nodes.
 - [Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles](https://bbops.live/library/example-bakedfield.md): An example: 10 nodes.
 - [Sculpt: a face pushed into a lump of clay, stroke after stroke, and back](https://bbops.live/library/example-clay.md): An example: 7 nodes.

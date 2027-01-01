@@ -19,6 +19,6 @@ Brings light that is brighter than white back into the picture, the way film doe
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- example "Volumes: a glowing ball inside a dark cloud"
+## Used in (2, the recipes and the smallest first)
 - example "Volumes: a fire, and the smoke it leaves"
+- example "Volumes: a glowing ball inside a dark cloud"

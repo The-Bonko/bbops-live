@@ -28,5 +28,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - below = 0 (0 to 45): more room left free at the bottom, in % of the canvas height: for a bar of buttons
 - stretch = 1 (0.05 to 5): the "stretch" of the Transform, for a view that is taller than wide: wire the same number in
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"

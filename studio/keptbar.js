@@ -36,7 +36,7 @@ export function createKeptBar({ S, $, el, keep: store, setDoc, save }) {
   function markKept(on, seen = false) {
     S.keptMore = on || (seen ? false : S.keptMore);
     if (seen && S.keptOpenId) { try { localStorage.setItem('bbops-live-studio:kept-seen', String(S.keptOpenId)); } catch { /* */ } }
-    for (const b of [$('g-kept'), $('d-more').querySelector('.dropbtn')]) b.classList.toggle('keptmore', !!S.keptMore);
+    for (const b of [$('g-kept'), $('d-file').querySelector('.dropbtn')]) b.classList.toggle('keptmore', !!S.keptMore);
     $('g-kept').title = S.keptMore ? 'An earlier version of this work has more comps than the one that opened: open the list to go back to it' : 'Versions this browser kept of the canvas: go back to one';
   }
   async function offerKept() {

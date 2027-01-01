@@ -23,6 +23,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - right = 100 (0 to 100): the right of the box, in % of the canvas width
 - bottom = 100 (0 to 100): the bottom of the box, in % of the canvas height
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "How much is painted"
 - example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"

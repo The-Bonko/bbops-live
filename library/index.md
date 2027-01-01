@@ -59,16 +59,16 @@ The way to work:
 - Noise: 7 nodes, 29 recipes, 18 examples
 - Patterns: 20 nodes, 22 recipes, 9 examples
 - Motion: 36 nodes, 26 recipes, 17 examples
-- Particles: 55 nodes, 34 recipes, 43 examples
+- Particles: 56 nodes, 34 recipes, 44 examples
 - Water and smoke: 19 nodes, 4 recipes, 8 examples
 - Dynamics: 24 nodes, 16 recipes, 18 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 14 nodes, 0 recipes, 1 examples
-- 3D: 84 nodes, 21 recipes, 72 examples
-- Light: 19 nodes, 13 recipes, 27 examples
+- 3D: 89 nodes, 21 recipes, 76 examples
+- Light: 21 nodes, 13 recipes, 29 examples
 - Film and camera: 21 nodes, 11 recipes, 15 examples
 - Charts and icons: 19 nodes, 11 recipes, 19 examples
 - Stylize: 22 nodes, 13 recipes, 11 examples
-- Recipes: 28 nodes, 0 recipes, 0 examples
+- Recipes: 29 nodes, 0 recipes, 0 examples
 - Interaction: 56 nodes, 35 recipes, 43 examples
-- Everything: 329 nodes by shelf
+- Everything: 334 nodes by shelf

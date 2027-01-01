@@ -26,5 +26,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Time that smears"

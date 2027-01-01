@@ -86,6 +86,7 @@ import { savedNodes, keepMine, newKey, exportMine, importMine } from './mynodes.
 import { migrate, converts, PORT, portable, paramOf, sinkOf, takesIt, seenFor } from '../runtime/src/graph/types.js';
 import { ungrounded } from '../runtime/src/graph/ground.js';
 import * as edit from '../runtime/src/graph/edit.js';
+import { meshPort, frozenSig } from '../runtime/src/graph/freeze.js';
 import * as behave from '../runtime/src/graph/behave.js';
 import { syncLinked as syncLinks } from './linked.js';
 import { iconOf } from './icons.js';
@@ -110,6 +111,10 @@ import { swims, SWIMS } from '../runtime/src/graph/hints.js';
 
 const { PLUS, isCam, isEnd, fits } = edit;
 const HOT_MS = 4; // ms on the video card that make a node red in the cost lens (Perf): a quarter of a frame at 60 per second
+const SLOW_BUILD = 1000; // ms of building that make the build mark of a node orange in the cost lens (Perf)
+// It shows at all from BUILD_SHOWN ms and a BUILD_PART of the whole wait: the few nodes that hold it up, not every one.
+const BUILD_SHOWN = 250, BUILD_PART = 0.1;
+const buildText = (ms) => (ms >= 1000 ? (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + ' s' : Math.round(ms) + ' ms');
 const W = edit.NODE_WIDE, HEAD = 26, ROW = 20, PAD = 6, THUMB = 97, WAVE = 50;
 const FAR = 0.6, MID = 0.8; // below this zoom a node is a card with its name; below MID the smallest signs go
 // What a conversion on a wire does, in words.
@@ -143,6 +148,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   let load = null;            // node id -> its share of the work (0..1) while the load is shown
   let cooked = new Map(), cookLens = false; // the cooked mesh nodes, by the names of the flat graph: { cooking, ms, still } (core/cooks.js)
   let loadFlat = null;        // the same as the page gave it: by the names of the flat graph
+  let buildLeast = BUILD_SHOWN; // (from how many ms a node shows its build time)
+  let buildFlat = null;       // how long the kernels of each node took to build, by the names of the flat graph (setBuild)
+  let motionOf = null;           // what moves and why, by the flat ids, as the page built it (stillness.js; null: not known, the rule below guesses)
   let memory = null;          // the flat ids of what keeps something from one step to the next, as the page built it (null: not known)
   let tiles = [];             // the names of the flat graph the page last sent a picture for
   const typed = Object.values(library).some((d) => d.outs); // an older runtime knows no types
@@ -412,12 +420,17 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       memo.set(id, m);
       return m;
     };
-    flows = new Set(Object.keys(flat.nodes).filter((id) => moves(id, new Set())));
+    // The build knows it better (a memory, a film, a Drive: stillness.js), for the nodes it has; a node made since then
+    // goes by the rule above until the page has built again.
+    flows = new Set(Object.keys(flat.nodes).filter((id) => (motionOf && (id in motionOf.all) ? !!motionOf.why[id] : moves(id, new Set()))));
   }
   const mine = (id) => flatIds(prefix, graph, id, library, flat);
+  const buildOf = (id) => mine(id).reduce((a, f) => a + (buildFlat?.[f] || 0), 0); // (a subnet: all of it inside)
   // Does this node keep something from one step to the next (a simulation, a block, a Counter, a Director): of a subnet,
   // does something inside it. As the page built it, so a front, a recipe and a subnet are known by what they became.
   const remembers = (id) => !!memory && mine(id).some((f) => memory.has(f) || [...memory].some((m) => m.startsWith(f + SEP)));
+  // Why a node moves or that it stands still, as the build says it (under the name of the node).
+  const motionSay = (id) => { if (!motionOf) return ''; const ids = mine(id).filter((f) => f in motionOf.all); if (!ids.length) return ''; const f = ids.find((x) => motionOf.why[x]); return f ? `Moves: ${motionOf.why[f]}` : 'Stands still: it is worked out once, and again when a number before it changes'; };
   const memoryWhy = (id, d) => (opens(id) || insideOf(graph.nodes[id], library) ? 'Holds a node with memory: what it shows depends on every step before, so the graph plays from the start' : 'Has memory: it keeps something from one step to the next, so what it shows depends on every step before');
   // Nodes that nothing on the way to the displayed node uses.
   // The nodes of this level whose work reaches the picture when a node that chooses (Scenes, Switch) follows only the
@@ -606,14 +619,49 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   }
   // What of a wire in the hand shows on the cards: the node that offers its sliders, and the port aimed at.
   const cardsOf = (w) => `${w.open}|${w.offers?.length}|${w.aim ? `${w.aim.id} ${w.aim.side} ${w.aim.name}` : ''}`;
+  // Freeze a node, or make the mesh of a frozen one again (the studio makes the file: tools.freeze).
+  const freezing = new Set();
+  async function freeze(id) {
+    const port = meshPort(graph, id, levelTypes()), level = graph;
+    if (!port || freezing.has(id)) return;
+    freezing.add(id); draw();
+    try {
+      // (what moves by itself there is frozen as it is at the start: kept on the node, so it can say so)
+      const why = motionOf && mine(id).map((f) => motionOf.why[f]).find(Boolean);
+      const got = { ...(await tools.freeze(level, id, port)), ...(why && !level.nodes[id].frozen ? { moves: why } : level.nodes[id].frozen?.moves ? { moves: level.nodes[id].frozen.moves } : null) };
+      if (graph === level && graph.nodes[id] && edit.freezeNode(here, id, got)) changed(true);
+      if (got.note) tools.tell?.(got.note);
+    } catch (e) { tools.tell?.(`${def(id)?.title || id} could not be frozen: ${String(e?.message || e)}`); }
+    freezing.delete(id); draw();
+  }
+  const size = (b) => (b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' kB');
+  // The marks of a frozen node in its header: that it is, how large, and whether the nodes before it changed since.
+  function frozenMarks(id) {
+    const f = graph.nodes[id]?.frozen;
+    if (freezing.has(id)) return [el('span', { className: 'cooking', textContent: 'freezing', title: 'Its mesh is made and kept' })];
+    if (!f) return [];
+    const stale = f.sig && frozenSig(graph, id) !== f.sig;
+    return [el('i', { className: 'still frozen', textContent: `\u2744 ${f.tris.toLocaleString('en-US').replace(/,/g, '\u2009')} \u00b7 ${size(f.bytes)}`, title: `Frozen: its mesh of ${f.tris} triangles is kept with the project (${size(f.bytes)}), and the nodes before it are not worked out. Right-click: Refresh frozen mesh, or Unfreeze` }),
+      ...(f.moves ? [el('i', { className: 'still froze', textContent: 'freezes motion', title: `It moved when it was frozen (${f.moves}), and stands still now, as it was at the start of the timeline. Unfreeze it to see it move, or freeze the node before the one that moves` })] : []),
+      ...(stale ? [el('i', { className: 'still froze', textContent: 'changed', title: 'This node or a node before it changed since it was frozen, and that is not seen: right-click, Refresh frozen mesh', onclick: (e) => { e.stopPropagation(); freeze(id); } })] : [])];
+  }
   // The marks of a cooked mesh node in its header.
   function cookMarks(id) {
     const c = mine(id).map((f) => cooked.get(f)).find(Boolean);
     if (!c) return [];
+    // (a smart bake, smartbake.js: the still part of the chain up to this node is worked out once)
+    if (c.auto && c.slots) return [el('i', { className: 'still' + (c.live ? ' thaw' : ''), textContent: c.live ? 'all places' : `${c.tris} of ${c.from}`, title: c.live
+      ? 'The mesh chain up to here moves; the table of its real triangles is being made again, so for a moment it is worked out for every place'
+      : `The mesh chain up to here moves without making or losing triangles, so it is worked out live for the ${c.tris} triangles that are really there, not for all ${c.from} places. The table is made again when a number changes which ones are there. "bake" on the Render Mesh (Advanced) switches it off` })];
+    if (c.auto) return [el('i', { className: 'still baked' + (c.live ? ' thaw' : ''), textContent: '\u2744', title: c.live
+      ? 'The mesh chain up to here stands still and is baked, but a number in it just changed: it is live now, and baked again a moment after the last change'
+      : `Baked: the mesh chain up to here stands still, so it is worked out once and kept (${c.tris} triangles${c.from > c.tris ? `, of room for ${c.from}` : ''}). A change of a number before it is drawn at once and baked again a moment later. "bake" on the Render Mesh (Advanced) switches it off` })];
     const out = [];
     if (c.cooking) out.push(el('span', { className: 'cooking', textContent: 'cooking', title: 'It cooks in the background: what it made before stays drawn until the new one is there' }));
     else if (cookLens && c.ms >= 30) out.push(el('span', { className: 'load', style: '--heat:1', title: 'How long the last cook took, in the background (no part of a frame)', textContent: Math.round(c.ms) + ' ms cook' }));
-    if (c.still?.length) out.push(el('i', { className: 'still', textContent: 'still', title: `It takes ${c.still.join(' and ')} as a still copy: made again when a number there changes, but what moves there by itself does not move here` }));
+    const froze = motionOf && (c.stillIds || []).map((s, k) => [s, c.still[k]]).filter(([s]) => motionOf.why[s]);
+    if (froze?.length) out.push(el('i', { className: 'still froze', textContent: 'freezes motion', title: `It freezes a part that moves: ${froze.map(([s, name]) => `${name} (${motionOf.why[s]})`).join(', ')}. This node takes its mesh as a still copy, so what moves there by itself is not seen after it: put the node that moves after this one` }));
+    else if (c.still?.length) out.push(el('i', { className: 'still', textContent: 'still', title: `It takes ${c.still.join(' and ')} as a still copy: made again when a number there changes, but what moves there by itself does not move here` }));
     if (c.from != null && !c.cooking) out.push(el('i', { className: 'still', textContent: `${c.tris} of ${c.from}`, title: `${c.tris} triangles kept of the room for ${c.from} that came in` }));
     if (c.left > 0) out.push(el('i', { className: 'still', textContent: '+' + c.left, title: `${c.left} triangles did not fit: give it more at "triangles" (Advanced)` }));
     return out;
@@ -672,12 +720,14 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const flag = (kind, title) => { const f = el('button', { type: 'button', className: 'flag ' + kind, title }); f.dataset.flag = kind; f.dataset.id = id; return f; };
       const head = el('header', {},
         d.sink || end ? '' : flag('bypass', 'Bypass: pass the first input on unchanged (Q)'),
-        el('span', { className: 'title' }, ...(iconOf(n.type) ? [el('b', { className: 'ic', innerHTML: iconOf(n.type) })] : []), d.title),
+        el('span', { className: 'title', title: motionSay(id) }, ...(iconOf(n.type) ? [el('b', { className: 'ic', innerHTML: iconOf(n.type) })] : []), d.title),
         d.group === 'Volume' || d.title === 'Camera' || /\b3D$/.test(d.title) ? el('i', { className: 'world3d', textContent: '3D', title: 'Works in 3D space' }) : '',
         n.link ? el('i', { className: 'linked', innerHTML: LOCK, title: `Linked to "${n.link.title}" in My nodes: a change inside it goes to every copy, in every scene. Right-click: Detach` }) : '',
         net ? Object.assign(flag('dive', `Dive in: ${sizeOf(id)} nodes are inside (Enter or I, or a double click)`), { textContent: `${sizeOf(id)}${far ? ' nodes' : ''} ▸` }) : '',
         wrongHere.has(id) ? el('span', { className: 'bad', textContent: '!', title: wrongHere.get(id).map((w) => w.message).join('\n') }) : '',
+        buildFlat && buildOf(id) >= buildLeast ? el('span', { className: 'build' + (buildOf(id) >= SLOW_BUILD ? ' slow' : ''), title: 'How long its kernels took to build the first time (the wait before the first picture; a kernel that holds several nodes is shared over them). On WebGL2 on Windows this is often the largest wait', textContent: buildText(buildOf(id)) + ' build' }) : '',
         load && load.share[id] >= 0.02 ? el('span', { className: 'load', title: load.card ? 'What it takes on the video card per picture' : 'A guess of its share of the work per frame', textContent: load.card ? (load.share[id] * load.card).toFixed(2) + ' ms' : Math.round(load.share[id] * 100) + '%' }) : '',
+        ...frozenMarks(id),
         ...cookMarks(id),
         ...movedMarks(id),
         d.params.in?.blocks && !locked && (n.params?.in || (sel.has(id) && Object.values(graph.nodes).some((q) => q.type === 'layout'))) ? el('i', { className: 'inblock' + (n.params?.in ? '' : ' none'), textContent: n.params?.in ? 'in ' + n.params.in : 'to a mask', title: (n.params?.in ? 'It stands in the mask "' + n.params.in + '" of a Layout. ' : '') + 'Drag this onto a mask in the picture: in the middle it fills the mask, near a corner it becomes a detail there' }) : '',
@@ -1381,7 +1431,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     };
     // A whole graph to begin from, as a row.
     const startRow = (e, on) => el('button', { type: 'button', className: 'start' + (on ? ' on' : ''), title: `${e.title}. ${e.help} Adds ${Object.keys(layout(e.chain)).length} nodes.`, onclick: () => begin(e) },
-      iconOf(e.types[0]) ? el('b', { className: 'ic', innerHTML: iconOf(e.types[0]) }) : el('i'), el('span', { textContent: e.title }), el('em', { textContent: e.kind }));
+      iconOf(e.types[0]) ? el('b', { className: 'ic', innerHTML: iconOf(e.types[0]) }) : el('i'), el('span', { textContent: e.short || e.title }), el('em', { textContent: e.kind })); // (an example by its short name; the sentence is on hover)
     const fill = () => {
       const q = search.value.trim().toLowerCase(), recent = stored(RECENT), favs = stored(FAVS), pool = all();
       const rows = []; // [heading or null, { type, d } or { shelf }]
@@ -2088,6 +2138,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       { label: pinned ? 'Let go of the pin' : 'Pin parameters', key: 'Shift P', title: 'Keep the parameters of this node where they are while you select or add another', ...act(() => tools.pin(id), !one || !tools.pin) },
       { label: 'Dive in', key: 'Enter', title: 'Show what is inside this node', ...act(() => enter(id), !one || !opens(id)) },
       { label: 'Help in library', title: 'The page of this node in the library: what it does, its inputs and parameters', ...act(() => tools.help(id), !one || !tools.help || end) },
+      ...(one && tools.freeze && !end && !locked && (n.frozen || meshPort(graph, id, types || levelTypes())) ? (n.frozen ? [
+        { label: 'Refresh frozen mesh', title: 'Make its mesh again from the nodes before it as they are now, and keep that', ...act(() => freeze(id)) },
+        { label: 'Unfreeze', title: 'Let go of the mesh that was kept: the node and the nodes before it are worked out live again (the file stays in this browser until the project no longer names it)', ...act(() => { if (edit.freezeNode(here, id, null)) changed(true); }) }]
+        : [{ label: 'Freeze', title: 'Keep its mesh as it is now, with the project: the nodes before it are no longer worked out at all, so a heavy chain costs nothing and opens at once. It does not follow a change before it until you Refresh it. Unfreeze makes it live again', ...act(() => freeze(id)) }]) : []),
       ...(one && n?.type === 'meshout' && tools.saveMesh ? [{ label: 'Save mesh file', title: 'The mesh that comes in, as a GLB or OBJ file (as "format" says)', ...act(() => tools.saveMesh(id)) }] : []),
       // A Model as a file: the mesh it cooked, 1 cm of the Model a centimetre in the file (index.js meshFile)
       ...(one && n?.type === 'subnet' && n.kind === 'model' && tools.saveMesh ? [
@@ -2409,12 +2463,22 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // What keeps memory, by the names of the flat graph (the page says so when it has built: "memory" in its state).
     setMemory(list) { const next = list ? new Set(list) : null; if (JSON.stringify(list || null) === JSON.stringify(memory ? [...memory] : null)) return; memory = next; drawMemory(); },
     hasMemory: () => !!memory?.size,
+    // What moves and why, as the page built it: { flat id: why } of the nodes that move, and every flat id it built.
+    setMoves(why, all) { const next = why ? { why, all: Object.fromEntries((all || []).map((k) => [k, 1])) } : null; if (JSON.stringify(next) === JSON.stringify(motionOf)) return; motionOf = next; draw(); },
     // The cooked mesh nodes (the page says so with its stats): "cooking" while one cooks, its time in the cost lens (Perf)
     // when it took 30 ms or more, and which meshes it takes as a still copy.
+    freeze: (id) => freeze(id), // (Freeze or Refresh of the menu of a node; for tools)
     setCooks(list, lens = false) {
-      const next = new Map(list.map((x) => [x.node, { cooking: x.cooking, ms: x.ms, still: x.still, left: x.left, tris: x.tris, from: x.from }]));
+      const next = new Map(list.map((x) => [x.auto ? x.owner : x.node, { cooking: x.cooking, ms: x.ms, still: x.still, stillIds: x.stillIds, left: x.left, tris: x.tris, from: x.from, ...(x.auto ? { auto: true, live: x.live, slots: !!x.slots } : null) }]));
       if (lens === cookLens && JSON.stringify([...next]) === JSON.stringify([...cooked])) return;
       cooked = next; cookLens = lens; draw();
+    },
+    // How long the kernels of each node took to build (flat ids -> ms, cost.js built), with the cost lens on; null: none.
+    setBuild(ms) {
+      const flat = ms ? Object.fromEntries(Object.entries(ms).filter(([, v]) => v >= 1).map(([k, v]) => [k, Math.round(v / 10) * 10])) : null;
+      buildLeast = Math.max(BUILD_SHOWN, BUILD_PART * Object.values(flat || {}).reduce((a, b) => a + b, 0));
+      if (JSON.stringify(flat) === JSON.stringify(buildFlat)) return;
+      buildFlat = flat; draw();
     },
     setLoad(shares, card = 0) {
       // A measured time is never twice the same: only a change that says something draws the nodes again.

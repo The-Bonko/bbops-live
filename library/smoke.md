@@ -27,8 +27,8 @@ Smoke that wells up at "source", rises while it is warm, curls, and goes around 
 - Billow: {"amount":5,"fade":9,"blow":2.6,"rise":190,"curl":520}
 - Fog: {"amount":1.6,"fade":16,"blow":0.4,"rise":-70,"curl":110,"stir":0.9}
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "Smoke that rises"
 - recipe "Smoke from the mouse"
-- example "Smoke: light smoke that rises around two lime shapes, on deep green"
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
+- example "Smoke: light smoke that rises around two lime shapes, on deep green"

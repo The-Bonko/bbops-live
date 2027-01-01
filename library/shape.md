@@ -34,16 +34,17 @@ A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "A bottle from its outline"
-- recipe "Something that follows the mouse"
-- recipe "A trail behind the mouse"
-- recipe "An ink trail"
-- recipe "Moves to the music"
+## Used in (60, the recipes and the smallest first)
 - recipe "Something that breathes"
-- recipe "Words along a shape that you pull"
 - recipe "Smoke that rises"
 - recipe "Rings that travel outwards"
-- recipe "Letters that bounce off a shape"
-- recipe "Shapes that open one after another"
-- recipe "Shapes that answer the mouse"
+- recipe "Steer with the keys"
+- recipe "Something that follows the mouse"
+- recipe "A trail behind the mouse"
+- recipe "Smoke from the mouse"
+- recipe "Scroll turns it"
+- recipe "Roll it by tilting"
+- recipe "A button that reacts"
+- recipe "A click that changes it"
+- recipe "A key that lights it up"
+- and 48 more

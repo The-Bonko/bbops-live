@@ -24,6 +24,6 @@ A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable
 - anchor = "middle" (one of middle | top left | top | bottom): which point of the block stands at x and y
 - page = "auto" (one of auto | always | never): whether the real HTML can be seen. "auto": yes, unless "look" is read (then you see the effect on it). It always stays on the page for clicks and for a screen reader
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "HTML: an info panel of your own HTML and CSS, on a living ground"
 - example "HTML: a poster of your own HTML that melts under the pointer"

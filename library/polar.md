@@ -17,5 +17,5 @@ Shelf: Filter
 - y = 50 (0 to 100): the middle, in % of the canvas height
 - radius = 50 (1 to 200): the size of the ring, in % of the canvas height
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Music as the grooves of a record"

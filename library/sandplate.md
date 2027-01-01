@@ -41,6 +41,6 @@ Sand on a plate that rings: the grains slide to where the plate stands still, an
 - Against the light: {"light":-85,"heap":0.7,"wide":1.4,"mellow":0.2}
 - Wild: {"throw":2.4,"settle":0.45,"wide":1.8}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Sand on a plate"
 - example "Sand, gold and glass on music"

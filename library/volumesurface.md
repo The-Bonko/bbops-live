@@ -33,16 +33,17 @@ Shows the surface of a volume: one ray per cell walks to it. "out" is a plain gr
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"grid":"picture","grain":"blue","rays":"exact","stop":"skin"}
 
-## Used in
+## Used in (43, the recipes and the smallest first)
 - recipe "Solid letters in 3D"
 - recipe "Sparks that light a word"
 - recipe "One solid, two letters"
-- example "Rays: a gold ring in a photo studio"
-- example "Displace: a ball becomes a rock, in three steps"
-- example "Mesh In: a model of your own in the light"
-- example "Damage: painted letters with broken edges"
-- example "Deform: a word that is wrung, slowly"
-- example "Masks: worn paint and dust on a gear"
-- example "Glass: a glass b in front of an ink b, on lime"
-- example "Caustics: the light that one glass ring bends together, on orange"
-- example "Water: clear water that splashes into a blue dish, with the light it bends"
+- example "Softbox: a cube with round edges in a studio that is not there"
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
+- example "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"
+- example "Volume Pillars: a field of columns that rises and falls with a noise"
+- example "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse"
+- example "Endless: one block repeated to the horizon, each cell its own size, turn and colour"
+- example "Fog: beams of light between letters"
+- example "A moving dot as a sculpture of its way through time"
+- example "Volume Fold: a ball and a ring folded into a crystal that slowly unfolds"
+- and 31 more

@@ -16,5 +16,5 @@ One point for every piece: its first, middle or last row, so you can draw a lett
 - size = 1 (0 to 400): times as large as the point was
 - by = "piece" (text): the number that says which piece a point is of, as the node that made them calls it: "piece" for a Letter Points or a Falling Boxes, "path" for a Strands. A name no point carries makes every point a piece of its own
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "A word that falls apart into letters"

@@ -19,7 +19,7 @@ Keeps the result of everything before it in a grid, so the nodes after it do not
 - height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
 - depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
-## Used in
-- example "Masks: worn paint and dust on a gear"
-- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
+## Used in (3, the recipes and the smallest first)
 - example "Drift: a letter that is carried off on a flow"
+- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
+- example "Masks: worn paint and dust on a gear"

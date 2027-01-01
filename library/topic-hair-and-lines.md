@@ -1,7 +1,7 @@
 # Hair and lines
 
 ## Nodes (inputs -> outputs)
-- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono, albedo color, emission color, position color, diffuse color, specular color, shadow color). Lights what has depth.
 - pointstocurves: Points to Curves (points -> out curves). Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every …
 - curvestopoints: Curves to Points (curves -> out points). Puts points on curves at equal distances, in order: the first point is at the start of the first path, the last one at the end of the last.
 - draw: Draw (nothing -> out curves). Curves you draw yourself.

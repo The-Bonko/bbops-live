@@ -6,7 +6,8 @@
 // group of before (a number, 1 up) stays where it was. Nodes that make faces name them themselves (GROUPS_MADE): a Poly
 // Extrude its "top" and "side". Only a name somebody reads is written: a graph without names keeps its kernel text. A Mesh
 // Out with "groups" on parts reads them all, so the file has them.
-export const GROUPS_MADE = { polyextrude: ['top', 'side'], bevelextrude: ['front', 'back', 'bevel', 'side'], boolean: ['cut'], revolve: ['caps'], sweep: ['caps'], meshmirror: ['mirror'] };
+export const GROUPS_MADE = { polyextrude: ['top', 'side'], bevelextrude: ['front', 'back', 'bevel', 'side'], boolean: ['cut'], revolve: ['caps'], sweep: ['caps'], meshmirror: ['mirror'],
+  polydivide: ['firstrow', 'lastrow', 'evenrows', 'firstcol', 'lastcol', 'evencols'], branches: ['stem', 'limbs', 'tips'] };
 export const MOST_GROUPS = 32;
 export const nameOf = (v) => String(v ?? '').trim();
 // The groups a node makes have names of their own, a parameter each ("writes_top" of a Poly Extrude, in the section
@@ -14,7 +15,9 @@ export const nameOf = (v) => String(v ?? '').trim();
 // writes none. madeBy: [what it is, its name] as the parameters stand (get(k): its value, undefined: as first).
 export const madeKey = (role) => 'writes_' + role;
 export const madeBy = (type, get) => (GROUPS_MADE[type] || []).map((r) => { const v = get(madeKey(r)); return [r, v == null ? r : nameOf(v)]; }).filter(([, n]) => n);
-const MADE_HELP = { top: 'the roofs it pushes out', side: 'the walls it makes', front: 'the face towards you', back: 'the face away from you', bevel: 'the round bevel between the faces and the sides', cut: 'the faces made where the solids cut each other', caps: 'the caps on the ends', mirror: 'the mirrored copies' };
+const MADE_HELP = { top: 'the roofs it pushes out', side: 'the walls it makes', front: 'the face towards you', back: 'the face away from you', bevel: 'the round bevel between the faces and the sides', cut: 'the faces made where the solids cut each other', caps: 'the caps on the ends', mirror: 'the mirrored copies',
+  firstrow: 'the lowest row of cells of every face', lastrow: 'the highest row of cells', evenrows: 'every second row (the 2nd, 4th… from the bottom)', firstcol: 'the column of cells on the left of every face', lastcol: 'the column on the right', evencols: 'every second column (the 2nd, 4th… from the left)',
+  stem: 'the first branch, where it all starts (level 1)', limbs: 'the branches between the first and the last level', tips: 'the branches of the last level, the finest' };
 // Their parameters, for the definition of the node.
 export const madeParams = (type) => Object.fromEntries((GROUPS_MADE[type] || []).map((r) => [madeKey(r), { label: r, tab: 'Writes groups', v: r, text: true, groups: 'new', port: false,
   help: `the name of the group of ${MADE_HELP[r] || 'what it makes'}, for the nodes after it ("only" on name). Rename it (say "${r}2" for a second one in a chain) or leave it empty to write no group` }]));

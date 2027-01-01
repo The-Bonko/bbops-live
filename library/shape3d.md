@@ -44,16 +44,17 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"zero":"nothing","fieldat":"each"}
 
-## Used in
+## Used in (56, the recipes and the smallest first)
 - recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
 - recipe "A stone that is broken at one end"
+- recipe "Hair that swings"
 - recipe "A morph that wipes through"
 - recipe "Sparks in smoke"
-- recipe "Hair that swings"
-- example "Rays: a gold ring in a photo studio"
-- example "Displace: a ball becomes a rock, in three steps"
-- example "Mesh In: a model of your own in the light"
+- example "Softbox: a cube with round edges in a studio that is not there"
 - example "Weathering: iron letters that rust while you look"
-- example "Damage: painted letters with broken edges"
-- example "Deform: a word that is wrung, slowly"
+- example "Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group"
+- example "Hair that swings, and the mouse combs it"
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
+- example "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"
+- and 44 more

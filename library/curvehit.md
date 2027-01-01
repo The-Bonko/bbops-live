@@ -27,6 +27,6 @@ Curves that feel the pointer: the bars of a chart, the icons of a menu, a line o
 - first = -1 (-1 to 4096) [takes no wire]: the one that is chosen at the start: the first is 0, -1 is none
 - reach = 0 (0 to 200): how many pixels beside a shape still count: larger is easier for a finger
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"

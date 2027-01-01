@@ -29,5 +29,5 @@ Boxes that fall, tumble and pile up, and in Play you can take one with the mouse
 - colour3 = [0.39,0.8,0.85] (a list of 3): the third colour
 - colour4 = [0.86,0.85,0.93] (a list of 3): the fourth colour
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Boxes that fall, tumble and stack up"

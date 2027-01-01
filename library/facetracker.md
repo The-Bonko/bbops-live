@@ -34,7 +34,7 @@ Finds faces in a picture and gives their places as points. Wire "points" into Re
 - colour = [1,1,1] (a list of 3): the colour of the points, and of the lines a Render Lines draws through them
 - depth = 1 (0 to 5): how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - example "Face Tracker: lines of light on your face, brighter when you open your mouth"
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
 - example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

@@ -21,6 +21,6 @@ Joins points in pairs: every point to the next one, to one hub, to the rows a co
 - room = 1.2 (0 to 10): a pair is never closer than their two sizes together, times this: so discs on a link do not lie in each other. 0 lets them
 - scale = 1 (0 to 4): makes every length that much longer or shorter
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"

@@ -18,9 +18,9 @@ Gives every cell of a pattern a point in its middle, as large as the cell. The p
 - size = 1 (0 to 10): how large the points are: 1 is as large as the cell
 - keep = "middle" (one of middle | any part): which cells the mask keeps: those whose middle is in it, or every cell that has any part in it. "any part" with the letters of a Text as the mask and a Render Cells with those letters as its "source" cuts the letters themselves into pieces: the outer edge of every piece is the edge of the letter, as sharp as the letter
 
-## Used in
+## Used in (5, the recipes and the smallest first)
 - recipe "A floor that falls where you click"
-- recipe "Letters that break where you click"
 - recipe "Glass that breaks and falls"
-- example "Cracks: break through a palette of glass"
+- recipe "Letters that break where you click"
 - example "A photo that cracks and falls in a heap of shards"
+- example "Cracks: break through a palette of glass"

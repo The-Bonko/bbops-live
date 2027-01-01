@@ -35,6 +35,6 @@ States as points on a plane, and where "pos" is, a weight for each: together alw
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"places":"live"}
 
-## Used in
-- example "Blend Space: one word between five styles, with a block that is a joystick"
+## Used in (2, the recipes and the smallest first)
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
+- example "Blend Space: one word between five styles, with a block that is a joystick"

@@ -31,6 +31,6 @@ Makes a picture a hologram. "projection" is the light of a projector in the air:
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "A word in the air as a hologram"
 - example "Foil letters that shine as the pointer moves over them"

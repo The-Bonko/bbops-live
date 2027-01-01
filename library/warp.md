@@ -17,10 +17,10 @@ Shows the input pushed aside: at every place it looks up the input a bit further
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (6, the recipes and the smallest first)
 - recipe "Text that wobbles"
-- recipe "Datamosh"
 - recipe "Marble"
-- example "Marbling: drops of ink that push each other into rings, combed by hand"
+- recipe "Datamosh"
 - example "HTML: a poster of your own HTML that melts under the pointer"
 - example "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow"
+- example "Marbling: drops of ink that push each other into rings, combed by hand"

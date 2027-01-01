@@ -45,6 +45,8 @@ Chooses faces of a mesh and puts them in a group by name, keeps only them or del
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"called":"chosen","mode":"replace"}
 
-## Used in
+## Used in (4, the recipes and the smallest first)
+- example "Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group"
 - example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"
 - example "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"
+- example "A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit"

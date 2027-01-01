@@ -34,5 +34,5 @@ Numbers as bars, sharp at every size, with a name under each and its number on t
 - Pills: {"thick":0.5,"round":1,"paint":"a colour each"}
 - Long names: {"way":"sideways","thick":0.6,"width":80,"height":50}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Charts: a poster with one big number, and the week in bars beside it"

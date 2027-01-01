@@ -2,6 +2,7 @@
 // The list of all examples is made in ../examples.js.
 
 import { w } from './shared.js';
+import { panelOn } from './panel.js';
 
 // The panes of "shatter", from the top one down: the stops of both of its Ramps.
 const PALETTE = { stops: '5', interpolation: 'constant', low: [0.74, 0.57, 0.82], at0: 0, colour1: [0.23, 0.36, 1.0], at1: 0.125, colour2: [0.867, 1, 0.459], at2: 0.375, colour3: [1.0, 0.36, 0.2], at3: 0.625, high: [0.925, 0.886, 0.922], atHigh: 0.875 };
@@ -182,13 +183,72 @@ export const EXAMPLES = {
         floor: { type: 'shape3d', x: 560, y: 360, params: { shape: 'box', x: 50, y: 78, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.32, 0.33, 0.36], zero: 'nothing' } },
         mm: { type: 'meshmerge', x: 1080, y: 80 },
         c1: { type: 'cameraview', x: 1080, y: 360, params: { turn: 0, tilt: -20, distance: 230, fog: 0 } },
-        rm: { type: 'rendermesh', x: 1340, y: 80, params: { facets: 'flat' } },
+        rm: { type: 'rendermesh', x: 1340, y: 80, params: { bake: 'auto', facets: 'flat' } },
         l1: { type: 'lightsrc', x: 1340, y: 360, params: { kind: 'sun', angle: -130, elevation: 48, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
         sh: { type: 'shade', x: 1600, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
         o: { type: 'output', x: 1860, y: 80 },
       },
       wires: [w('cube', 'mesh', 'g1', 'mesh'), w('g1', 'mesh', 'pe', 'mesh'), w('f1', 'out', 'pe', 'amount'), w('pe', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mm', 'a'), w('floor', 'mesh', 'mm', 'b'),
         w('mm', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  viewlook: {
+    title: 'Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group',
+    short: 'Viewport look', added: '2027-01-01',
+    // The viewport blocks (plan/viewport-1-jan-2027.md): the Render Mesh draws the faces of its polygons as wire (not the
+    // triangles they are cut into) and colours them by the group they are in; the recipe Viewport Look lights them with a
+    // fast light that goes with the view, darker seams from the depth and lines on the outline and the creases (from the
+    // normal and the id of the Render Mesh). No rays through the world: it stays quick while you turn it.
+    ledger: { technique: 'viewport look, wireframe, group colours', ground: 'light studio', composition: 'one object', motion: 'turn', input: 'none' },
+    tips: [
+      { at: 'vl', text: 'Its presets: Solid, Clay, Studio, Technical and Ink. "lines" 0 leaves the lines out.' },
+      { at: 'rm', text: 'wire: faces or triangles; colours: by group, by object, or those of the file.' },
+    ],
+    graph: {
+      format: 2, ground: '#e9e7ea',
+      nodes: {
+        block: { type: 'shape3d', x: 40, y: 80, params: { shape: 'box', x: 50, y: 50, z: 0, width: 30, height: 46, depth: 30, tilt: -16, columns: 4, rows: 6, colour: [0.82, 0.82, 0.8], zero: 'nothing' },
+          keys: { turn: [{ f: 0, v: 0, to: 'linear' }, { f: 1440, v: 360 }] }, after: { turn: 'loop' } },
+        g1: { type: 'meshgroup', x: 300, y: 80, params: { by: 'random', part: 0.35, seed: 5 } },
+        pe: { type: 'polyextrude', x: 560, y: 80, params: { distance: 5, inset: 0.2, only: 'group', numbers: 'kept' } },
+        c1: { type: 'cameraview', x: 560, y: 320, params: { turn: 0, tilt: -18, distance: 230, fog: 0 } },
+        rm: { type: 'rendermesh', x: 820, y: 80, params: { facets: 'flat', wire: 'faces', colours: 'groups', wireWidth: 1 } },
+        vl: { type: 'viewportlook', x: 1080, y: 80, params: { fill: 0.8, brightness: 0.8, occlusion: 0.4, lines: 1, width: 1 } },
+        o: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('block', 'mesh', 'g1', 'mesh'), w('g1', 'mesh', 'pe', 'mesh'), w('pe', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'),
+        w('rm', 'surface', 'vl', 'surface'), w('rm', 'normal', 'vl', 'normal'), w('rm', 'id', 'vl', 'id'), w('vl', 'out', 'o', 'source')],
+    },
+  },
+  inkshapes: {
+    title: 'Outline and Screen AO: soft shapes in ink, their folds darkened from the depth alone',
+    short: 'Ink shapes', added: '2027-01-01',
+    // Two blocks that need only a picture and its depth (plan/viewport-1-jan-2027.md): Screen AO darkens where something
+    // stands up beside a pixel, Outline draws lines where the depth bends and the normal turns. They work on any Shade, a
+    // Render Mesh, a Render Points, a Volume Surface: here a plain Shade of two joined shapes, lit by one lamp.
+    ledger: { technique: 'outline, screen ambient occlusion', ground: 'paper', composition: 'two shapes', motion: 'turn', input: 'none' },
+    tips: [
+      { at: 'ao', text: 'Reach: low darkens only the seams, high whole corners.' },
+      { at: 'ol', text: 'Outline from the depth, crease from the normal. Its "lines" output gives the lines alone.' },
+    ],
+    graph: {
+      format: 2, ground: '#f3efe6',
+      nodes: {
+        a: { type: 'shape3d', x: 40, y: 80, params: { shape: 'torus', x: 44, y: 52, width: 46, height: 46, depth: 46, tilt: 60, colour: [0.96, 0.94, 0.9] },
+          keys: { turn: [{ f: 0, v: 0, to: 'linear' }, { f: 1440, v: 360 }] }, after: { turn: 'loop' } },
+        b: { type: 'shape3d', x: 40, y: 320, params: { shape: 'sphere', x: 56, y: 50, width: 30, height: 30, depth: 30, colour: [0.96, 0.94, 0.9] } },
+        j: { type: 'volumecombine', x: 300, y: 80, params: { mode: 'smooth', smooth: 6 } },
+        c1: { type: 'cameraview', x: 300, y: 320, params: { tilt: -14, distance: 230, fog: 0 } },
+        s: { type: 'volumesurface', x: 560, y: 80 },
+        l1: { type: 'lightsrc', x: 560, y: 320, params: { kind: 'sun', angle: -120, elevation: 50, intensity: 1.4, softness: 0.3 } },
+        sh: { type: 'shade', x: 820, y: 80, params: { tone: 'film', environment: [0.95, 0.93, 0.9], ambient: 0.35 } },
+        ao: { type: 'screenao', x: 1080, y: 80, params: { strength: 1.2, reach: 24 } },
+        ol: { type: 'outline', x: 1340, y: 80, params: { width: 2.5, colour: [0.1, 0.09, 0.08] } },
+        o: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('a', 'out', 'j', 'a'), w('b', 'out', 'j', 'b'), w('j', 'out', 's', 'volume'), w('c1', 'out', 's', 'camera'),
+        w('s', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'ao', 'source'), w('s', 'depth', 'ao', 'depth'),
+        w('ao', 'out', 'ol', 'source'), w('s', 'depth', 'ol', 'depth'), w('s', 'normal', 'ol', 'normal'), w('ol', 'out', 'o', 'source')],
     },
   },
   patternon: {
@@ -248,7 +308,7 @@ export const EXAMPLES = {
         floor: { type: 'shape3d', x: 1860, y: 360, params: { shape: 'box', x: 50, y: 66, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.3, 0.31, 0.34], zero: 'nothing' } },
         mm: { type: 'meshmerge', x: 2120, y: 80 },
         c1: { type: 'cameraview', x: 2120, y: 360, params: { turn: 0, tilt: -28, distance: 210, fog: 0 }, drives: { turn: { source: 'time', shape: 'spin', every: 40, from: 0, to: 360 } } },
-        rm: { type: 'rendermesh', x: 2380, y: 80, params: { facets: 'flat' } },
+        rm: { type: 'rendermesh', x: 2380, y: 80, params: { bake: 'auto', facets: 'flat' } },
         l1: { type: 'lightsrc', x: 2380, y: 360, params: { kind: 'sun', angle: -130, elevation: 50, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
         sh: { type: 'shade', x: 2640, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
         o: { type: 'output', x: 2900, y: 80 },
@@ -257,6 +317,86 @@ export const EXAMPLES = {
         w('p3', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mm', 'a'), w('floor', 'mesh', 'mm', 'b'),
         w('mm', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },
+  },
+  building: {
+    title: 'A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit',
+    short: 'Building', added: '2027-01-01',
+    // One box of twelve triangles. A Mesh Group takes its walls (the faces that do not face up or down); Poly Divide cuts
+    // every wall into "rows" by "columns" cells that stand level on each wall (rows are floors) and names them (firstrow,
+    // lastrow, evenrows, firstcol, lastcol, evencols). A Poly Extrude pushes every cell in a little ("distance" below 0)
+    // and smaller ("inset"): a window in a frame. A Mesh Group takes some of those windows at random and deletes their
+    // pane, so you look into the building, where a second box glows: those are the lit windows. The ground floor
+    // (firstrow) is darker glass. Drag to turn the building.
+    ledger: { technique: 'poly divide, poly extrude, mesh groups, glow', ground: 'dusk', composition: 'one building on a floor', motion: 'slow turn', input: 'pointer' },
+    tips: [
+      { at: 'pd', text: 'Poly Divide: rows are floors, columns the windows on a floor, level on every wall. Only on the group "walls", so roof and floor stay one face.' },
+      { at: 'pe', text: 'Poly Extrude below 0: every cell goes in, and "inset" leaves a frame. Its "top" is the pane of each window.' },
+      { at: 'gl', text: 'Some panes at random ("part", "seed") are deleted: behind them the glowing core shows, a lit window.' },
+      { at: 'mc', text: 'Mesh Color on "firstrow": the ground floor darker. Try "evenrows" or "lastcol".' },
+    ],
+    graph: panelOn({
+      format: 2, ground: '#2a2740', detail: 'fine',
+      nodes: {
+        bx: { type: 'shape3d', x: 40, y: 80, params: { shape: 'box', x: 50, y: 58, z: 0, width: 34, height: 56, depth: 24, columns: 1, rows: 1, colour: [0.86, 0.83, 0.88], zero: 'nothing' } },
+        gw: { type: 'meshgroup', x: 300, y: 80, params: { by: 'code', code: 'abs(N.y) < 0.5', called: 'walls', mode: 'replace' } },
+        pd: { type: 'polydivide', x: 560, y: 80, params: { rows: 12, columns: 6, only: 'name', named: 'walls' } },
+        pe: { type: 'polyextrude', x: 820, y: 80, params: { distance: -0.9, inset: 0.3, only: 'name', named: 'walls', numbers: 'kept' } },
+        mc: { type: 'meshcolor', x: 1080, y: 80, params: { colour: [0.36, 0.34, 0.42], only: 'name', named: 'firstrow' } },
+        mg: { type: 'meshcolor', x: 1340, y: 80, params: { colour: [0.2, 0.2, 0.28], only: 'name', named: 'top' } },
+        gl: { type: 'meshgroup', x: 1600, y: 80, params: { by: 'random', part: 0.3, seed: 4, within: 'top', then: 'delete', called: 'lit', mode: 'replace' } },
+        core: { type: 'shape3d', x: 1600, y: 320, params: { shape: 'box', x: 50, y: 58, z: 0, width: 31, height: 54, depth: 21, columns: 1, rows: 1, colour: [0.78, 1.0, 0.24], glow: 1.5, zero: 'nothing' } },
+        floor: { type: 'shape3d', x: 1600, y: 540, params: { shape: 'box', x: 50, y: 87, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.2, 0.2, 0.26], zero: 'nothing' } },
+        mm: { type: 'meshmerge', x: 1860, y: 80 },
+        mm2: { type: 'meshmerge', x: 2120, y: 80 },
+        c1: { type: 'cameraview', x: 2120, y: 360, params: { turn: 35, tilt: -16, distance: 190, fog: 0, hand: 'orbit' }, drives: { turn: { source: 'time', shape: 'spin', every: 60, from: 35, to: 395 } } },
+        rm: { type: 'rendermesh', x: 2380, y: 80, params: { bake: 'auto', facets: 'flat' } },
+        l1: { type: 'lightsrc', x: 2380, y: 360, params: { kind: 'sun', angle: -140, elevation: 22, colour: [1.0, 0.74, 0.62], intensity: 0.9, softness: 0.2 } },
+        sh: { type: 'shade', x: 2640, y: 80, params: { tone: 'film', environment: [0.42, 0.4, 0.6], ambient: 0.3, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', rayLook: 'surface', bounceFilter: 'edges', bounceSteps: 'every 4th step', glowLamps: 'asked', glowRays: 'asked', smokeLight: 'map', fieldat: 'each' } },
+        o: { type: 'output', x: 2900, y: 80, params: { denoise: 'on' } },
+      },
+      wires: [w('bx', 'mesh', 'gw', 'mesh'), w('gw', 'mesh', 'pd', 'mesh'), w('pd', 'mesh', 'pe', 'mesh'), w('pe', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mg', 'mesh'), w('mg', 'mesh', 'gl', 'mesh'),
+        w('gl', 'mesh', 'mm', 'a'), w('core', 'mesh', 'mm', 'b'), w('mm', 'mesh', 'mm2', 'a'), w('floor', 'mesh', 'mm2', 'b'),
+        w('mm2', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    }, [['pd', 'rows', { label: 'floors', tab: 'Building' }], ['pd', 'columns', { tab: 'Building' }], ['gl', 'seed', { label: 'lit windows', tab: 'Building' }], ['gl', 'part', { label: 'how many lit', tab: 'Building' }]]),
+  },
+  tree: {
+    title: 'A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind',
+    short: 'Tree', added: '2027-01-01',
+    // Branches grows a trunk that forks "levels" times (the preset Tree), as real tubes: groups stem, limbs and tips, a
+    // colour from the trunk to the tips. Its "points" are the leaves: a place, a way and a size each. Copy to Points puts
+    // a small flat oval on every one of them, as large as its point ("by size") and in its colour ("tint"). Mesh Compact
+    // keeps only the real triangles (the copies are counted for every row of the cook), so the tree fits the Web, and a
+    // Mesh Deform with a slow noise is the wind, more at the top (a Falloff in space). Drag to turn the tree.
+    ledger: { technique: 'branches, copy to points, mesh compact, mesh deform', ground: 'lavender studio', composition: 'one tree on a floor', motion: 'wind', input: 'pointer' },
+    tips: [
+      { at: 'br', text: 'Branches: "seed" is another tree, "levels" and "count" how it forks. Its presets make coral, roots, lightning and veins of the same block.' },
+      { at: 'cp', text: 'A leaf on every leaf point: "by size" makes it as large as the point ("leaf size" of Branches), "tint" gives it the leaf colour.' },
+      { at: 'mk', text: 'Mesh Compact: of the room of all copies it keeps the real ones, so the wind after it moves only those. Branches has room for 65 536 rows on the Web ("triangles", tab Advanced): enough for 6 levels of 3 with the leaves, 7 on Desktop.' },
+      { at: 'md', text: 'The wind: a slow noise, masked by the Falloff so the trunk stands still and the crown sways.' },
+    ],
+    graph: panelOn({
+      format: 2, ground: '#e7dcea', detail: 'fine',
+      nodes: {
+        br: { type: 'branches', x: 40, y: 80, params: { levels: 5, count: 3, angle: 36, gravity: 0.15, taper: 0.55, length: 30, scale: 0.66, radius: 2.2, wander: 0.25, leaves: 7, leafsize: 7, y: 86, seed: 3,
+          colour: [0.29, 0.22, 0.27], tipcolour: [0.55, 0.45, 0.6], leafcolour: [0.78, 1.0, 0.24] } },
+        lf: { type: 'shape3d', x: 40, y: 320, params: { shape: 'sphere', width: 1.8, height: 3.2, depth: 0.4, columns: 6, rows: 4, colour: [1, 1, 1], zero: 'nothing' } },
+        cp: { type: 'copytopoints', x: 300, y: 200, params: { align: 'normal', spin: 180, bysize: 'yes', base: 7, tint: 1 } },
+        mm: { type: 'meshmerge', x: 560, y: 80 },
+        mk: { type: 'meshcompact', x: 820, y: 80 },
+        fo: { type: 'falloff', x: 820, y: 320, params: { in: 'space', solid: 'sphere', x: 50, y: 30, z: 0, width: 70, height: 50, depth: 70, reach: 40, ease: 'smooth', fieldat: 'each' } },
+        md: { type: 'meshdeform', x: 1080, y: 80, params: { mode: 'noise', amount: 1.2, size: 30, speed: 0.35 } },
+        floor: { type: 'shape3d', x: 1080, y: 320, params: { shape: 'box', x: 50, y: 87, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.86, 0.8, 0.88], zero: 'nothing' } },
+        mm2: { type: 'meshmerge', x: 1340, y: 80 },
+        c1: { type: 'cameraview', x: 1340, y: 360, params: { turn: 0, tilt: -8, distance: 165, fog: 0, hand: 'orbit' } },
+        rm: { type: 'rendermesh', x: 1600, y: 80, params: { bake: 'auto', facets: 'smooth' } },
+        l1: { type: 'lightsrc', x: 1600, y: 360, params: { kind: 'sun', angle: -120, elevation: 45, colour: [1.0, 0.96, 0.9], intensity: 1.5, softness: 0.25 } },
+        sh: { type: 'shade', x: 1860, y: 80, params: { tone: 'film', environment: [0.8, 0.74, 0.85], ambient: 0.5, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', rayLook: 'surface', bounceFilter: 'edges', bounceSteps: 'every 4th step', glowLamps: 'asked', glowRays: 'asked', smokeLight: 'map', fieldat: 'each' } },
+        o: { type: 'output', x: 2120, y: 80, params: { denoise: 'on' } },
+      },
+      wires: [w('br', 'points', 'cp', 'points'), w('lf', 'mesh', 'cp', 'mesh'), w('br', 'mesh', 'mm', 'a'), w('cp', 'mesh', 'mm', 'b'), w('mm', 'mesh', 'mk', 'mesh'),
+        w('mk', 'mesh', 'md', 'mesh'), w('fo', 'out', 'md', 'mask'), w('md', 'mesh', 'mm2', 'a'), w('floor', 'mesh', 'mm2', 'b'),
+        w('mm2', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    }, [['br', 'seed', { tab: 'Tree' }], ['br', 'leaves', { tab: 'Tree' }], ['br', 'levels', { tab: 'Tree' }], ['br', 'gravity', { tab: 'Tree' }], ['md', 'amount', { label: 'wind', tab: 'Tree' }]]),
   },
   mirrored: {
     title: 'One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes; the roofs coloured by their group "top"',
@@ -283,7 +423,7 @@ export const EXAMPLES = {
         floor: { type: 'shape3d', x: 820, y: 360, params: { shape: 'box', x: 50, y: 63, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.3, 0.31, 0.34], zero: 'nothing' } },
         mm: { type: 'meshmerge', x: 1080, y: 80 },
         c1: { type: 'cameraview', x: 1080, y: 360, params: { turn: 0, tilt: -32, distance: 95, fog: 0 }, drives: { turn: { source: 'time', shape: 'spin', every: 40, from: 0, to: 360 } } },
-        rm: { type: 'rendermesh', x: 1340, y: 80, params: { facets: 'flat' } },
+        rm: { type: 'rendermesh', x: 1340, y: 80, params: { bake: 'auto', facets: 'flat' } },
         l1: { type: 'lightsrc', x: 1340, y: 360, params: { kind: 'sun', angle: -130, elevation: 50, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
         sh: { type: 'shade', x: 1600, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
         o: { type: 'output', x: 1860, y: 80 },
@@ -311,7 +451,7 @@ export const EXAMPLES = {
         d1: { type: 'meshdeform', x: 560, y: 80, params: { mode: 'twist', axis: 'x', amount: 1.2 },
           keys: { amount: [{ f: 0, v: -3, to: 'smooth' }, { f: 300, v: 3, to: 'smooth' }, { f: 600, v: -3 }] }, after: { amount: 'loop' } },
         c1: { type: 'cameraview', x: 560, y: 320, params: { turn: 18, tilt: -14, distance: 230, fog: 0 } },
-        rm: { type: 'rendermesh', x: 820, y: 80, params: { facets: 'as made' } },
+        rm: { type: 'rendermesh', x: 820, y: 80, params: { bake: 'auto', facets: 'as made' } },
         l1: { type: 'lightsrc', x: 820, y: 320, params: { x: 30, y: 10, height: 70, radius: 160, colour: [1.0, 1.0, 1.0], intensity: 2.2, softness: 0.3 } },
         sh: { type: 'shade', x: 1080, y: 80, params: { tone: 'film', environment: [0.85, 0.95, 0.6], ambient: 0.45, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
         o: { type: 'output', x: 1340, y: 80 },
@@ -500,7 +640,7 @@ export const EXAMPLES = {
         vp: { type: 'volumetopoints', x: 560, y: 560, params: { count: 260, on: 'surface', size: 5, colours: 'own', colour: [0.78, 0.94, 0.24], seed: 4, width: 110, height: 50, depth: 30 } },
         pv: { type: 'pointstovolume', x: 820, y: 560, params: { as: 'goop', scale: 1, smooth: 10, tint: 'points', material: 'soft plastic' }, drives: { scale: { source: 'time', shape: 'pingpong', from: 0, to: 1.4, every: 8 } } },
         c1: { type: 'cameraview', x: 1340, y: 320, params: { turn: 18, tilt: -14, distance: 200, fog: 0 }, drives: { turn: { source: 'time', shape: 'pingpong', from: 20, to: -20, every: 14 } } },
-        rm: { type: 'rendermesh', x: 1860, y: 80, params: { facets: 'as made' } },
+        rm: { type: 'rendermesh', x: 1860, y: 80, params: { bake: 'auto', facets: 'as made' } },
         vs: { type: 'volumesurface', x: 1080, y: 560, params: { grid: 'picture', grain: 'blue', rays: 'walk', stop: 'skin' } },
         l1: { type: 'lightsrc', x: 1860, y: 320, params: { x: 28, y: 8, height: 80, radius: 160, colour: [1, 1, 1], intensity: 2.2, softness: 0.3 } },
         sh: { type: 'shade', x: 2120, y: 80, params: { tone: 'film', ambient: 0.4, edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', bounceFilter: 'edges', glowLamps: 'asked', fieldat: 'each' } },

@@ -41,5 +41,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - Honey: {"viscosity":0.85,"cohesion":0.5,"gravity":300,"pressure":0.6}
 - Mercury: {"rest":1.8,"cohesion":0.8,"pressure":1.5,"viscosity":0.05}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink"

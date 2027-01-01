@@ -23,9 +23,9 @@ Shows another comp of this project, as it is there: change that comp and every n
 - min = 0 (0 to 4000): the lowest it gets, in pixels, whatever the mask; its proportions stay
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 
-## Used in
-- example "Posters: a photo and a title of its own on every poster, and new ones keep coming in"
+## Used in (5, the recipes and the smallest first)
 - example "Cards: one designed card, and every copy has its own title, number, colours and drawing"
-- example "Living space: planes that make room for each other and for the mouse"
+- example "Posters: a photo and a title of its own on every poster, and new ones keep coming in"
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
 - example "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them"
+- example "Living space: planes that make room for each other and for the mouse"

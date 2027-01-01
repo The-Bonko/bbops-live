@@ -25,6 +25,6 @@ Finds the islands of a mask: every patch that hangs together, across and up and 
 - rounds = "6" (one of 1 | 2 | 3 | 4 | 6 | 8 | 12): how often it goes over the islands: each round reaches around one more bend of a shape. 6 is enough for letters and the islands of a noise, a spiral or a maze needs more
 - grid = "half" (one of full | half | quarter): how fine it looks: "half" has a cell for every 2 by 2 pixels of the grid. Islands that are closer than a cell may join; the edges of "out" stay as sharp as the mask
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Colour that spreads from shapes"
 - example "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own"

@@ -31,6 +31,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - fade = 0.4 (0 to 10): for "on": in how many seconds it goes from off to on and back
 - still = 2 (0 to 50): how far the pointer may move between press and release for a click, in % of the canvas height
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "A low-poly island: turn it with the mouse, the lighthouse answers the pointer"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

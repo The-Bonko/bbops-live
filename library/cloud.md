@@ -18,7 +18,7 @@ Fills a volume with smoke that stands still: thick inside, with a soft edge that
 - layers = "4" (one of 1 | 2 | 3 | 4 | 5 | 6): how many noises on top of each other, each half as large: more gives finer wisps and costs more
 - seed = 0 (0 to 1000): another number is another cloud
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Sparks in smoke"
-- example "Volumes: a glowing ball inside a dark cloud"
 - example "Fog and smoke: a cloud that drifts through the beams and cuts them"
+- example "Volumes: a glowing ball inside a dark cloud"

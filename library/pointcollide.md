@@ -29,15 +29,15 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - maskat = "place" (one of place | home | its number | the rest of its number): where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
 
-## Used in
+## Used in (11, the recipes and the smallest first)
 - recipe "Flock"
 - recipe "Particle life"
 - recipe "Letters that bounce off a shape"
 - recipe "Letters that break where you click"
+- example "A photo that cracks and falls in a heap of shards"
 - example "Points with memory: a crowd that makes room"
+- example "A word that falls apart into letters"
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"
 - example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"
-- example "A photo that cracks and falls in a heap of shards"
-- example "A word that falls apart into letters"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"
 - example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

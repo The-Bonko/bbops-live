@@ -11,5 +11,5 @@ Shelf: Input
 - wheel (value)
 - speed (value)
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Scroll turns it"

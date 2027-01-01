@@ -39,7 +39,7 @@ Copies curves in a grid, a ring, a line, or along another curve. The middle of t
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"change":"per copy"}
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Words along a shape that you pull"
-- example "Rubber: rings of words that you pull open"
 - example "Type rays: words that stream out from the middle"
+- example "Rubber: rings of words that you pull open"

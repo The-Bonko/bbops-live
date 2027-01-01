@@ -23,5 +23,5 @@ Gives a picture only a few values per channel and hides the steps with a pattern
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "A picture in two colours"

@@ -23,8 +23,8 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - drive = 1 (-2 to 2): how strongly the input "drive" steers "fade": 0 is off, 1 is "fade" times drive, negative turns it around
 - between = "straight" (one of straight | smooth): how it is read between its cells: "straight" (each cell to the next, the cells can show as diamonds when it is made larger) or "smooth", round and a little softer; with a Sharp Edge after it a soft mask becomes sharp again
 
-## Used in
-- recipe "A skeleton of light"
+## Used in (4, the recipes and the smallest first)
 - recipe "A trail behind the mouse"
-- example "Kinetic type: three arrangements of one word, without keys"
+- recipe "A skeleton of light"
 - example "Veins: points that follow their own trail into veins"
+- example "Kinetic type: three arrangements of one word, without keys"

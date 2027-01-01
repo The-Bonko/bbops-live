@@ -52,16 +52,17 @@ Joins volumes, two or up to twelve in one node (a new input shows when the last 
 - opl = "as mode" (one of as mode | union | subtract | intersect | push | avoid | emboss | groove): how "l" joins what comes before it: "as mode" as "mode" says, or an op of its own. "union" adds it, "subtract" cuts it out, "intersect" keeps only where both are, "push" presses it in as a dent with a rim, "avoid" lets the rest make way around it, "emboss" raises its outline out of the surface, "groove" cuts its outline in
 - blendl = 20 (0 to 400) [only when opl is union or subtract or intersect or push or avoid or emboss or groove]: for "op l": how soft that join is, in pixels; 0 is a sharp edge. For "push" how wide the dent is, for "avoid" the gap, for "emboss" how high and for "groove" how deep
 
-## Used in
+## Used in (37, the recipes and the smallest first)
 - recipe "A morph that wipes through"
 - recipe "One solid, two letters"
-- example "Rays: a gold ring in a photo studio"
-- example "Displace: a ball becomes a rock, in three steps"
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
+- example "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"
+- example "Meltdown: a word runs out into a puddle"
+- example "Volume Fold: a ball and a ring folded into a crystal that slowly unfolds"
+- example "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"
+- example "Word morph: one word becomes another"
 - example "Mesh In: a model of your own in the light"
-- example "Damage: painted letters with broken edges"
 - example "Deform: a word that is wrung, slowly"
-- example "Masks: worn paint and dust on a gear"
-- example "Glass: a glass b in front of an ink b, on lime"
-- example "Caustics: the light that one glass ring bends together, on orange"
-- example "Water: clear water that splashes into a blue dish, with the light it bends"
-- example "Volumes: a glowing ball inside a dark cloud"
+- example "Cloth: a striped cloth that falls over a ball, on lilac"
+- example "Outline and Screen AO: soft shapes in ink, their folds darkened from the depth alone"
+- and 25 more

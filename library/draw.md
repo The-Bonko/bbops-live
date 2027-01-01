@@ -15,5 +15,5 @@ Curves you draw yourself. Select the node and draw on the canvas: a click adds a
 - colour = [1,1,1] (a list of 3): what closed paths are filled with, and the colour of the line of open ones
 - width = 3 (0 to 100): how thick an open path is drawn, in pixels of the canvas. A Curve Style after this gives closed paths a line as well
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Drawn line: words that run along a line drawn with the pen"

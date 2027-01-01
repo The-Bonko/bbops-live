@@ -14,16 +14,17 @@ One colour, the same everywhere.
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"colour":[0.9255,0.8863,0.9216]}
 
-## Used in
+## Used in (50, the recipes and the smallest first)
+- recipe "A text that visitors type"
 - recipe "Text that glows"
-- recipe "Cracks that grow where you click"
-- recipe "An ink trail"
-- recipe "Tiles that turn over"
 - recipe "A poster you can pull off"
 - recipe "Ice that grows over a logo"
+- recipe "Cracks that grow where you click"
+- recipe "Tiles that turn over"
+- recipe "An ink trail"
 - recipe "Glass that breaks and falls"
-- recipe "A text that visitors type"
-- example "Rubber: rings of words that you pull open"
-- example "Routes: the shortest ways over the hills"
-- example "Menu: a bar that goes to three scenes"
-- example "Style: a whole page goes from day to night"
+- example "Balls in a round maze that turns"
+- example "Boxes that fall, tumble and stack up"
+- example "A mobile: discs that hang from one hook"
+- example "Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone"
+- and 38 more

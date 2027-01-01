@@ -9,9 +9,9 @@ A graph inside a node. Enter or I dives in, U comes back out. Inside, the Input 
 ## Out
 - the picture
 
-## Used in
-- example "Pop: orange letters of liquid that fall into a glass, on lavender"
+## Used in (5, the recipes and the smallest first)
 - example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
+- example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"
 - example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"
-- example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"

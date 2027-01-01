@@ -32,5 +32,5 @@ Rust that starts at the edges of a shape and runs down it in streaks, lit. Wire 
 - Washed down: {"from":"top","length":300,"speed":80,"amount":0.5,"spots":8,"soft":2}
 - In the corners: {"from":"hollows","length":120,"speed":50,"amount":0.7,"spots":40,"soft":8}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Weathering: iron letters that rust while you look"

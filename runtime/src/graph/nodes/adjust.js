@@ -107,6 +107,7 @@ function EDGES(c, at) {
 export const ADJUST = {
   math: {
     perPoint: {},
+    movesIf: (p) => p.op === 'expression' && /(^|[^.\w])(t|time)(?!\w)/.test(String(p.expr ?? '')), // (an expression that reads the seconds: stillness.js)
     group: 'Adjust', title: 'Math', also: ['Modulo', 'Mod', 'Remainder', 'Arithmetic', 'Multiply', 'Add', 'Subtract', 'Divide', 'Min', 'Max', 'Pow', 'Power', 'Minimum', 'Maximum'],
     help: 'Combines two fields. With nothing wired into b it uses the number. "brighten" is a × (1 + b), "cut" is a × (1 − b), "mod" is what is left of a after the whole times b: with b = 3 a count runs 0, 1, 2, 0, 1, 2. Wire into c and d as well and the same operation goes on with them, so three Adds in a row are one.',
     in: [{ name: 'a', help: 'the first number or picture' }, { name: 'b', default: (c) => `vec4f(${c.u('value')})`, help: 'the number below when nothing is wired in' },

@@ -25,5 +25,5 @@ Folds space into itself before the shape is asked: mirrored, moved, turned and m
 - y = 50 (-100 to 200): the middle, in % of the canvas height
 - z = 0 (-400 to 400): the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Volume Fold: a ball and a ring folded into a crystal that slowly unfolds"

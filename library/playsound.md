@@ -21,7 +21,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - seed = 1 (0 to 1000): another row of pitches for "vary"
 - mode = "event" (one of event | level): "event": every click on "source" plays. "level": when the number on "source" rises past 0.5
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "A sound on a click"
 - example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"

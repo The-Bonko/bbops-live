@@ -22,6 +22,6 @@ Turns a height into a normal: which way every place of a relief faces. White is 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
 - example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"

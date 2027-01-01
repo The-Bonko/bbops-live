@@ -27,5 +27,5 @@ Puts the pixels along a line in order of brightness, in every stretch that lies 
 - Short: {"length":60,"from":0.2,"to":0.85}
 - Shadows: {"angle":-90,"from":0,"to":0.45,"order":"dark last"}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Pixel sort along the picture"

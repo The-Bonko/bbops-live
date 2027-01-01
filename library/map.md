@@ -31,6 +31,6 @@ Lays a texture on a surface, so it stays in place when the camera moves. Wire a 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"filter":"pixel"}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Displace: a ball becomes a rock, in three steps"
 - example "Masks: worn paint and dust on a gear"

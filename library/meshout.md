@@ -17,6 +17,6 @@ Saves the mesh that comes in as a file for another program: GLB (glTF, with colo
 - groups = "parts" (one of parts | one): "parts": every named group of the mesh (the front, back, bevel and side of a Bevel Extrude, the cut of a Boolean, what a Mesh Group calls) is a part of its own in the file, with a material of that name, so another program can give each its own look. A triangle in several groups goes with the first name in the order of the alphabet. "one": all one part
 - facets = "as made" (one of as made | smooth): the normals in the file: "as made" (hard edges sharp), or "smooth" everywhere (as Render Mesh says it)
 
-## Used in
-- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
+## Used in (2, the recipes and the smallest first)
 - example "A rock of distances made polygons with sharp facets, ready to save as a GLB"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

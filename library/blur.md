@@ -20,13 +20,13 @@ Softens the input. It keeps its result in a grid of its own, so it asks the inpu
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"grid":"auto","fieldat":"each"}
 
-## Used in
+## Used in (9, the recipes and the smallest first)
 - recipe "Highpass"
-- recipe "Letters that melt together"
 - recipe "Dry mud"
-- example "Light: cut shapes under a lamp that follows the pointer"
+- recipe "Letters that melt together"
 - example "The music as a landscape of lines"
 - example "HTML: an info panel of your own HTML and CSS, on a living ground"
 - example "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow"
-- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
+- example "Light: cut shapes under a lamp that follows the pointer"
 - example "Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink"
+- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"

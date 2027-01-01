@@ -30,6 +30,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"gives":"the whole sheet","radius":34,"time":1.1,"bounce":0.7,"most":45}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Words along a shape that you pull"
 - example "Rubber: rings of words that you pull open"

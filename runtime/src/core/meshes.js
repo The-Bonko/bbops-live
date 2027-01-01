@@ -129,10 +129,15 @@ export function createMeshes(list, { backend, opt, changed, picks = [], relook =
   for (const m of items) load(m, m.src);
   // The pictures of the triangles of every Mesh In together, in the slots of one grid ("meshtex"): each model from where
   // the one before it ends (the slots of its materials are counted from there: matsFrom).
+  // After those of the models: the pictures of the frozen meshes (core/cooks.js claims them: tex holds its pictures one
+  // after another, moved() is called when they get other slots).
   let pictured = true;
+  const extras = new Map();
+  const firstFree = () => items.reduce((s, m) => s + (m.kind === 'tris' && m.got ? m.got.pictures || 0 : 0), 0);
+  function place(tell) { let base = firstFree(); for (const e of extras.values()) { if (e.base !== base) { const was = e.base; e.base = base; if (tell && was >= 0) e.moved(); } base += e.pictures; } }
   function sendPictures() {
     const side = TEX_SLOT * TEX_SIDE, all = new Uint16Array(side * side * 4);
-    let base = 0, grid = '';
+    let base = 0, grid = extras.size ? 'meshtex' : '';
     for (const m of items) {
       if (m.kind !== 'tris' || !m.got) continue;
       grid = m.pics; if (m.base !== base) { m.base = base; if (m.sent) backend.writeRows(m.mats, 1, matsFrom(m.got.mat, base)); }
@@ -143,10 +148,17 @@ export function createMeshes(list, { backend, opt, changed, picks = [], relook =
       }
       base += own;
     }
+    place(true);
+    for (const e of extras.values()) for (let k = 0; k < e.pictures && e.base + k < TEX_SLOTS; k++) {
+      const to = [((e.base + k) % TEX_SIDE) * TEX_SLOT, ((e.base + k) / TEX_SIDE | 0) * TEX_SLOT];
+      for (let y = 0; y < TEX_SLOT; y++) all.set(e.tex.subarray((k * TEX_SLOT + y) * TEX_SLOT * 4, (k * TEX_SLOT + y + 1) * TEX_SLOT * 4), ((to[1] + y) * side + to[0]) * 4);
+    }
     if (grid) backend.writeRows(grid, side, all);
     pictured = true;
   }
   return {
+    // The pictures of a frozen mesh: where they start among all pictures.
+    claim(id, tex, pictures, moved) { const e = extras.get(id); if (!e || e.tex !== tex) { extras.set(id, { tex, pictures, base: -1, moved }); pictured = false; } else e.moved = moved; place(false); return extras.get(id).base; },
     has: (k) => items.some((m) => k === m.id + '_src') || asked.some((p) => k === p.id + '_' + (p.key || 'object')),
     load(k, src) { for (const p of asked) if (k === p.id + '_' + (p.key || 'object')) { p.object = src; resolve(p); } for (const m of items) if (k === m.id + '_src' && src !== m.src) load(m, src); }, // (a Mesh In can give its volume and its triangles)
     // Before a picture: a model that is there goes into its grid (again, after the grids were emptied).
@@ -170,7 +182,7 @@ export function createMeshes(list, { backend, opt, changed, picks = [], relook =
       if (!pictured && backend.allocW) sendPictures();
       for (const p of asked) resolve(p);
     },
-    forget() { for (const m of items) { m.sent = false; m.glowSent = false; } pictured = !items.some((m) => m.kind === 'tris' && m.got?.tex); },
+    forget() { for (const m of items) { m.sent = false; m.glowSent = false; } pictured = !items.some((m) => m.kind === 'tris' && m.got?.tex) && !extras.size; },
     // The names of the objects of a Mesh In, and of their parents, once its model is read (Object Pick, the studio).
     objectsOf: (id) => { const m = items.find((x) => x.id === id && x.kind === 'tris' && x.got); return m ? { names: m.got.names, parents: m.got.parents, paths: m.got.paths } : null; },
     get problems() { return items.filter((m) => m.wrong).map((m) => [m.id, m.wrong]); },

@@ -28,7 +28,7 @@ Makes a volume out of points, kept in a box of cells. With "as: shape" every poi
 - height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
 - depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
-## Used in
-- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
-- example "Goop: balls that melt into each other"
+## Used in (3, the recipes and the smallest first)
 - example "Lava lamp: a word in goop"
+- example "Goop: balls that melt into each other"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

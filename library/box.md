@@ -31,6 +31,6 @@ A filled rectangle with a line around it and round corners: a panel, a card or a
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- example "Menu: a bar that goes to three scenes"
+## Used in (2, the recipes and the smallest first)
 - example "Style: a whole page goes from day to night"
+- example "Menu: a bar that goes to three scenes"

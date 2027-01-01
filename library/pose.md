@@ -23,3 +23,6 @@ Bends a solid as rubber by pins: the mode Move of a Model (5 in its workspace) p
 - pin4x = 0 (-40 to 40): how far pin 4 (in the order they were put) moves along x, in % of the canvas height, on top of where it is and what it plays. Takes a wire: a Keys, an Oscillator, a Wander or a Pointer drives the pin
 - pin4y = 0 (-40 to 40): how far pin 4 (in the order they were put) moves along y, in % of the canvas height, on top of where it is and what it plays. Takes a wire: a Keys, an Oscillator, a Wander or a Pointer drives the pin
 - pin4z = 0 (-40 to 40): how far pin 4 (in the order they were put) moves along z, in % of the canvas height, on top of where it is and what it plays. Takes a wire: a Keys, an Oscillator, a Wander or a Pointer drives the pin
+
+## Used in (1, the recipes and the smallest first)
+- example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"

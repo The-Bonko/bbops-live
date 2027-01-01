@@ -2,7 +2,7 @@
   "about": "What bbops.live publishes, one list for the publish and for serve.py (what another device on the network may open). A path that ends in / is a folder. node tools/public.mjs <part> prints a part, one path a line.",
   "master": ["studio/", "runtime/", "home/", "relay/", "index.html", "README.md", "sw.js", "404.html",
     "tools/test.mjs", "tools/record.mjs", "tools/gpulock.mjs", "tools/copycheck.js", "tools/own.mjs", "tools/public.json",
-    "tools/phone/homes.html", "tools/phone/camera.html", "tools/phone/vectors.html", "tools/phone/vectorcost.js", "tools/phone/all.html",
+    "tools/phone/homes.html", "tools/phone/camera.html", "tools/phone/vectors.html", "tools/phone/vectorcost.js", "tools/phone/bake.html", "tools/phone/bakecost.js", "tools/phone/all.html",
     "tools/phone/balloons-collide.live.json", "tools/graph.html", "tools/camstand.js", "tools/phone/first.html", "tools/phone/handles.html",
     "tools/phone/upscale.html", "tools/phone/sculpt.html", "tools/phone/splats.html"],
   "public": ["CNAME", ".nojekyll", "LICENSE", "fase1/", "serve.py", ".gitignore", "CHANGELOG.md", "blind/"],

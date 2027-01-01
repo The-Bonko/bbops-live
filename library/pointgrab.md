@@ -24,7 +24,7 @@ Takes hold of the points under the pointer when it goes down, between Points Beg
 - viewy = 0 (-1000 to 1000): the "y" of that Transform, in % of the canvas height
 - lift = 0 (-200 to 200): how far towards you what you hold comes, in % of the canvas height. Until this is set or wired it keeps its depth
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "Cards you can grab and throw"
 - example "A word that falls apart into letters"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"

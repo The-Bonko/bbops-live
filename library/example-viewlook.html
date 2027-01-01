@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group · bbops live library</title>
+<meta name="description" content="Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group: an example made in bbops live, with Shape 3D, Mesh Group, Poly Extrude, Camera.">
+<link rel="canonical" href="https://bbops.live/library/example-viewlook.html">
+<link rel="alternate" type="text/markdown" href="example-viewlook.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group">
+<meta property="og:description" content="Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group: an example made in bbops live, with Shape 3D, Mesh Group, Poly Extrude, Camera.">
+<meta property="og:url" content="https://bbops.live/library/example-viewlook.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-viewlook.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group","item":"https://bbops.live/library/example-viewlook.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a></p>
+<h1>Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group</h1>
+<p class="lead">A tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group. A demo of 6 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-viewlook.json">
+  <img src="pics/example-viewlook.webp" alt="Viewport Look: a tower of extruded panels in the Technical look, its faces drawn as wire and coloured by group" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=example%2Fviewlook">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Viewport Look</b> Its presets: Solid, Clay, Studio, Technical and Ink. &quot;lines&quot; 0 leaves the lines out.</li><li><b>Render Mesh</b> wire: faces or triangles; colours: by group, by object, or those of the file.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -38 1512 418" style="width:max(100%, 937px)" role="img" aria-label="The graph: 7 nodes"><g class="wires"><path data-a="block" data-b="g1" d="M212 100C256 100 256 100 300 100" stroke="#9a929c"/><path data-a="g1" data-b="pe" d="M472 100C516 100 516 100 560 100" stroke="#9a929c"/><path data-a="pe" data-b="rm" d="M732 100C776 100 776 100 820 100" stroke="#9a929c"/><path data-a="c1" data-b="rm" d="M732 340C776 340 776 100 820 100" stroke="#B9A3FF"/><path data-a="rm" data-b="vl" d="M992 100C1036 100 1036 100 1080 100" stroke="#E8C9A0"/><path data-a="rm" data-b="vl" d="M992 100C1036 100 1036 100 1080 100" stroke="#F08AD2"/><path data-a="rm" data-b="vl" d="M992 100C1036 100 1036 100 1080 100" stroke="#B8BEC9"/><path data-a="vl" data-b="o" d="M1252 100C1296 100 1296 100 1340 100" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="block" transform="translate(40 80)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="meshgroup.html"><g class="gn" data-id="g1" transform="translate(300 80)"><title>Mesh Group: Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Group</text></g></a><a href="polyextrude.html"><g class="gn" data-id="pe" transform="translate(560 80)"><title>Poly Extrude: Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Poly Extrude</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(560 320)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="rendermesh.html"><g class="gn" data-id="rm" transform="translate(820 80)"><title>Render Mesh: Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Mesh</text></g></a><a href="viewportlook.html"><g class="gn" data-id="vl" transform="translate(1080 80)"><title>Viewport Look: A fast light to work in: lamps that go with the view, darker folds and seams from the depth, and lines on the outline…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Viewport Look</text></g></a><g class="gn" data-id="o" transform="translate(1340 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(1066 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Its presets: Solid, Clay,</text><text x="10" y="39">Studio, Technical and Ink.</text><text x="10" y="56">&quot;lines&quot; 0 leaves the lines</text><text x="10" y="73">out.</text></g><g class="note" transform="translate(806 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">wire: faces or triangles;</text><text x="10" y="39">colours: by group, by object,</text><text x="10" y="56">or those of the file.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="meshgroup.html">Mesh Group</a><span>Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them.</span></li><li><a href="polyextrude.html">Poly Extrude</a><span>Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a…</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="rendermesh.html">Render Mesh</a><span>Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.</span></li><li><a href="viewportlook.html">Viewport Look</a><span>A fast light to work in: lamps that go with the view, darker folds and seams from the depth, and lines on the outline and the creases.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-viewlook.json">graphs/example-viewlook.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-viewlook.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

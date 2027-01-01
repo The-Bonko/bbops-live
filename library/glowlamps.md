@@ -13,5 +13,5 @@ The parts of a model that glow, as points: one at the middle of every part whose
 ## Sliders (name = start value, range)
 - least = 0 (0 to 100): leaves out a part whose light is weaker than this (emission times its strength), so only real lamps light the rest
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

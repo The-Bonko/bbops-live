@@ -39,7 +39,7 @@ A canvas that never stands still: a swarm of brushes paints on it, and so does t
 - Ink: {"size":34,"count":4,"wet":1,"spread":0.8,"dry":6,"fade":16,"thick":0,"grows":"off","colours":"only the last"}
 - Growing: {"size":80,"count":3,"wet":0.9,"colours":"four","spread":0.6,"dry":4,"fade":14,"thick":0,"grows":"veins","growing":0.45}
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Paint with your hand in front of the camera"
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"

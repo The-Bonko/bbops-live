@@ -24,6 +24,6 @@ Blurs what is out of focus, as a camera lens does: "focus" says which distance i
 - far = 1.6 (0.1 to 20): only for a depth in pixels: the distance that counts as nearness 0. 1 is in the canvas
 - samples = "48" (one of 24 | 48 | 96): how many places it looks at for every pixel. The gaps between them are filled in afterwards; more gives rounder discs with a sharper rim, and costs more
 
-## Used in
-- example "Depth of Field: a focus that travels down a row"
+## Used in (2, the recipes and the smallest first)
 - example "Exact shapes: seven solids, each with a material of its own, under one lamp"
+- example "Depth of Field: a focus that travels down a row"

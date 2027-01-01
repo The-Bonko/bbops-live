@@ -44,7 +44,7 @@ Air you can see, between the camera and what stands in the picture. Wire the pic
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","beamShadows":"map"}
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - example "Fog: beams of light between letters"
 - example "Fog and smoke: a cloud that drifts through the beams and cuts them"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

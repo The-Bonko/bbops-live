@@ -87,7 +87,7 @@ export const ELSEWHERE = [
   ['Level TOP', 'TouchDesigner', 'remap', 'a Remap on levels'],
   ['Attribute Wrangle', 'Houdini', 'pointcode', 'a Point Code'],
   ['Attribute Randomize', 'Houdini', 'pointattribute', 'a Point Attribute with "from: random"'],
-  ['Copy to Points', 'Houdini', 'shapecloner', 'a Shape Cloner, or a Render Points with a stamp'],
+  ['Copy to Points', 'Houdini', 'copytopoints', 'Copy to Points itself: a mesh on every point (for shapes on the canvas: a Shape Cloner)'],
   ['Turbulent Displace', 'After Effects', 'warp', 'a Warp with a Noise in "by" (the recipe "Text that wobbles")'],
   ['Displace TOP', 'TouchDesigner', 'warp', 'a Warp'],
   ['Bound', 'Houdini', 'pointmeasure', 'a Point Measure: the middle, the size and the corners of the points'],
@@ -272,6 +272,8 @@ function rank(e, words, whole, loose) {
   if (e.kind === 'node' || e.kind === 'example') {
     if (e.title.toLowerCase().startsWith(whole)) return 0;
     const all = [e.title, e.type, e.group, ...e.also];
+    // A name that is the question itself goes before one that only holds it ("tree": Branches' "Tree", not "Quadtree").
+    if (e.also.some((s) => s.toLowerCase() === whole)) return 0.5;
     if (all.some((s) => s.toLowerCase().includes(whole)) || words.length && hit((w) => all.some((s) => s.toLowerCase().includes(w))).every(Boolean)) return 1;
     return loose && words.length && hit((w) => slips([e.title, ...e.also], w)).every(Boolean) ? 1 : Infinity;
   }

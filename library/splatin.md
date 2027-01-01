@@ -22,7 +22,7 @@ A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, o
 - points = "target" (one of target | 16384 | 65536 | 262144 | 1048576): how many splats at most. A capture with more is thinned evenly, one with fewer leaves rows empty. "target" follows the target of the project: Web 65536, Desktop 262144, Render 1048576
 - keep = "tidy" (one of tidy | everything): "tidy" leaves out splats you can hardly see and loose specks far from the rest, as a capture has around it; "everything" keeps them all
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "A splat capture that turns into another"
 - example "Splats: a capture that becomes a word"
 - example "Splats: a glazed ring blown to dust"

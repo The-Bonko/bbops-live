@@ -34,16 +34,17 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - cone = 360 (0 to 360): how wide the directions spread, in degrees: 360 is all around
 - seed = 1 (0 to 99): another seed, other chances
 
-## Used in
+## Used in (35, the recipes and the smallest first)
+- recipe "Points that gather round the mouse"
 - recipe "Differential growth"
 - recipe "Flock"
+- recipe "It spreads from point to point"
+- recipe "Trails of light"
 - recipe "Cards you can grab and throw"
+- recipe "Particle life"
 - recipe "It rests, and wakes when touched"
 - recipe "Click and they fall into place"
-- recipe "It spreads from point to point"
-- recipe "Particle life"
-- recipe "A floor that falls where you click"
-- recipe "Burst from the click"
 - recipe "Letters that bounce off a shape"
-- recipe "Letters that break where you click"
-- recipe "Trails of light"
+- recipe "Collect with a hit"
+- recipe "Burst from the click"
+- and 23 more

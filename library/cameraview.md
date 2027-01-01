@@ -33,16 +33,17 @@ A camera to look through, apart from the points: wire it into the "camera" input
 - pivoty = 0 (-1000 to 1000) [only when pan is on]: for orbit with pan: the point it turns around, above the middle
 - pivotz = 0 (-1000 to 1000) [only when pan is on]: for orbit with pan: the point it turns around, towards you from the canvas
 
-## Used in
+## Used in (87, the recipes and the smallest first)
+- recipe "A soft 3D shape on a floor"
+- recipe "Dents on one side only"
+- recipe "A stone that is broken at one end"
 - recipe "Type around a cylinder"
 - recipe "Type on a ribbon in space"
 - recipe "Letters on a helix in space"
 - recipe "Real letters round a drum"
-- recipe "Solid letters in 3D"
 - recipe "A bottle from its outline"
-- recipe "A soft 3D shape on a floor"
-- recipe "Dents on one side only"
-- recipe "A stone that is broken at one end"
-- recipe "A morph that wipes through"
-- recipe "Sparks that light a word"
-- recipe "Sparks in smoke"
+- recipe "Lines that flow"
+- recipe "A landscape of points"
+- recipe "A splat capture that turns into another"
+- recipe "A slow ring of glowing points in 3D"
+- and 75 more

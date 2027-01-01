@@ -35,16 +35,17 @@ What reaches the canvas: the picture as it comes in, colour with its coverage. I
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"denoise":"on"}
 
-## Used in
-- recipe "Letters that drift apart"
-- recipe "Letters one after another"
-- recipe "Delay per letter on the mouse"
-- recipe "Spin, then grow"
-- recipe "Ripple from the click"
-- recipe "Dots that ripple from a click"
-- recipe "Every third line the other way"
-- recipe "Slope blur"
-- recipe "Height blend"
-- recipe "Highpass"
-- recipe "Bevel"
+## Used in (290, the recipes and the smallest first)
 - recipe "Histogram select"
+- recipe "Words that breathe and lean"
+- recipe "Cracks"
+- recipe "Colours that flow"
+- recipe "Something that breathes"
+- recipe "Smoke that rises"
+- recipe "Rings that travel outwards"
+- recipe "Foil balloon letters"
+- recipe "A countdown"
+- recipe "A number in a text"
+- recipe "A picture as letters"
+- recipe "A newspaper print"
+- and 278 more

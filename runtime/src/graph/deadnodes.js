@@ -15,7 +15,7 @@
 // every slider of every node, also the ones no kernel reads)
 import { speakers } from './deadwires.js';
 
-const SKIP = new Set(['graph', 'look', 'limits', 'late', 'afterSim']);
+const SKIP = new Set(['graph', 'flat', 'moves', 'look', 'limits', 'late', 'afterSim']);
 // (the code of the kernels: every long text in what is built)
 const codeOf = (built) => { const out = []; (function walk(o, k) { if (SKIP.has(k)) return; if (typeof o === 'string') { if (o.length > 60) out.push(o); return; } if (o && typeof o === 'object') for (const q in o) walk(o[q], q); })(built, ''); return out.join('\n'); };
 const text = (built) => JSON.stringify(built, (k, v) => (SKIP.has(k) ? undefined : typeof v === 'function' ? String(v) : v instanceof Map ? [...v] : v instanceof Set ? [...v] : ArrayBuffer.isView(v) ? Array.from(v) : v));

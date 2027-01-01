@@ -14,7 +14,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Sliders (name = start value, range)
 - mode = "event" (one of event | level): "event": every click on "source" starts again. "level": when the number on "source" rises past 0.5
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "A game round"
 - example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"
 - example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"

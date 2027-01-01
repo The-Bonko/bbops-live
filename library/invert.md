@@ -21,12 +21,12 @@ One minus the input: what was 1 becomes 0. Of a picture it inverts the colour an
 - toname = "value" (text): for "to: name": the name the number gets; a Point Style or another Adjust node reads it by that name
 - tounit = 100 (-4000 to 4000) [takes no wire] [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
 
-## Used in
+## Used in (8, the recipes and the smallest first)
 - recipe "A floor that falls where you click"
-- recipe "Letters that break where you click"
 - recipe "Glass that breaks and falls"
-- example "Points with memory: a picture that lets go"
-- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
-- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
-- example "Cracks: break through a palette of glass"
+- recipe "Letters that break where you click"
 - example "A photo engraved in lines"
+- example "Points with memory: a picture that lets go"
+- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
+- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Cracks: break through a palette of glass"

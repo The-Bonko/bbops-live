@@ -22,5 +22,5 @@ Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1:
 - soft = 20 (0 to 90): how gradually it ends there, in degrees
 - attach = "world" (one of world | object): "world": above is above, also when the shape turns over. "object": it stays on the side it lies on, and turns with a Shape 3D or an Extrude
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Masks: worn paint and dust on a gear"

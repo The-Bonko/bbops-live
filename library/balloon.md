@@ -43,8 +43,8 @@ Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape
 - Ball: {"finish":"rubber","round":1,"thick":25,"pressure":5,"stretch":0.3,"stiff":0.2,"pieces":"pass"}
 - Letting go: {"stay":3,"wind":2.6,"calm":1.5}
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "Foil balloon letters"
+- example "Heap: balloon letters that fall and lie on each other"
 - example "Letters as foil balloons: pull at them"
 - example "A round balloon that the wind plays with"
-- example "Heap: balloon letters that fall and lie on each other"

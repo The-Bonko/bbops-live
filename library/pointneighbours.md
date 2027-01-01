@@ -29,7 +29,7 @@ Lets every point take something from the points within "reach" of it. Between Po
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"together":60,"align":2,"apart":400}
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "Differential growth"
 - recipe "Flock"
 - recipe "It spreads from point to point"

@@ -17,5 +17,5 @@ Evens points out over their neighbours, like a blur for points: the place, the s
 - amount = 1 (0 to 1): 0 leaves the points, 1 is the full average
 - ends = "open" (one of open | closed): "closed" for a ring: the last point that is there is next to the first; rows that wait behind it (the spare rows of a Points Begin) are no part of the ring
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Differential growth"

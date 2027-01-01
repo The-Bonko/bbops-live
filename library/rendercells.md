@@ -24,9 +24,9 @@ Draws the pieces of a picture on the points of a Cells to Points: every point ca
 - perspective = 0.4 (0 to 1): how strongly the part of a piece that comes near looks larger
 - shade = 0.6 (0 to 1): makes a piece darker as it turns away from you
 
-## Used in
+## Used in (5, the recipes and the smallest first)
 - recipe "A floor that falls where you click"
-- recipe "Letters that break where you click"
 - recipe "Glass that breaks and falls"
-- example "Cracks: break through a palette of glass"
+- recipe "Letters that break where you click"
 - example "A photo that cracks and falls in a heap of shards"
+- example "Cracks: break through a palette of glass"

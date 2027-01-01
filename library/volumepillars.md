@@ -30,5 +30,5 @@ A field of pillars standing on the floor, one per cell of a grid, each as high a
 - clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Volume Pillars: a field of columns that rises and falls with a noise"

@@ -21,5 +21,5 @@ A number that follows keys, as a node: one animation for as many sliders as you 
 - min = -100000 (-100000 to 100000) [takes no wire]: a curve between two keys never goes below this
 - max = 100000 (-100000 to 100000) [takes no wire]: a curve between two keys never goes above this
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "A number in a text"

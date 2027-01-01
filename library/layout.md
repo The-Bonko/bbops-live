@@ -42,9 +42,9 @@ Divides the canvas into masks with a name: rows, columns or a grid, all dragged 
 - pace = 0.1 (0 to 2) [takes no wire]: how fast those waves go, in rounds a second
 - seed = 1 (0 to 99) [takes no wire]: another seed, other sizes for "uneven"
 
-## Used in
-- example "Posters: a photo and a title of its own on every poster, and new ones keep coming in"
+## Used in (5, the recipes and the smallest first)
 - example "Cards: one designed card, and every copy has its own title, number, colours and drawing"
-- example "Living space: planes that make room for each other and for the mouse"
-- example "Blend Space: one word between five styles, with a block that is a joystick"
+- example "Posters: a photo and a title of its own on every poster, and new ones keep coming in"
 - example "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them"
+- example "Blend Space: one word between five styles, with a block that is a joystick"
+- example "Living space: planes that make room for each other and for the mouse"

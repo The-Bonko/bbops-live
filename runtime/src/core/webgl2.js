@@ -97,7 +97,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   const together = outsAsked ? outsAsked === 'together' : !/Direct3D|D3D1/i.test(adapterName);
   const N = prog.N;
   const PH = Math.max(1, Math.ceil(N / PW));
-  const api = { name: 'webgl2', adapterName, together, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, ctxId: (globalThis.__bbopsCtx = (globalThis.__bbopsCtx || 0) + 1), coarse: added.size > 0 && !exact };
+  const api = { name: 'webgl2', adapterName, together, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, buildSpan: {}, ctxId: (globalThis.__bbopsCtx = (globalThis.__bbopsCtx || 0) + 1), coarse: added.size > 0 && !exact };
   let destroyed = false;
   // readLater: the readings of this turn (batch), and the buffers they go into, kept for the next ones.
   let batch = null;
@@ -156,7 +156,9 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     gl.linkProgram(p);
     const b = { p, shaders, label, reads };
     // (how long the driver took over each, for tools/buildtime.mjs: seen from here, so side by side they overlap)
-    if (beside) { const at = performance.now(), log = globalThis.__bbopsBuilds, e = Array.isArray(log) ? { label, at: Date.now(), ctx: api.ctxId } : null; if (e) log.push(e); whenDone(b).then(() => { api.buildMs[label] = Math.round(performance.now() - at); if (e) e.done = Date.now(); }, () => {}); }
+    // (and when it was handed over and was done, for the Perf panel of the studio: buildSpan)
+    // (on Date.now: in a headless Chrome under load performance.now() was seen to step back some 100 ms, webgpu.js)
+    if (beside) { const at = performance.now(), atNow = Date.now(), log = globalThis.__bbopsBuilds, e = Array.isArray(log) ? { label, at: Date.now(), ctx: api.ctxId } : null; if (e) log.push(e); whenDone(b).then(() => { const done = performance.now(); api.buildMs[label] = Math.round(done - at); api.buildSpan[label] = { at: atNow, done: Date.now() }; if (e) e.done = Date.now(); }, () => {}); }
     return b;
   }
   let making = true; // (until create is done: only then can it be overtaken, see stale)
@@ -168,7 +170,8 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // about programs stood still)
   api.counts = { passes: 0, targets: 0, asked: 0, programs: 0 };
   let countedPasses = 0, countedTargets = 0;
-  function finished(b) { const t = performance.now(); try { return finishedNow(b); } finally { api.counts.asked += performance.now() - t; } }
+  // (without KHR_parallel_shader_compile the first question waits until the driver is done: that wait is its build)
+  function finished(b) { const t = performance.now(); try { return finishedNow(b); } finally { const done = performance.now(); api.counts.asked += done - t; if (!beside && b.label && !api.buildSpan[b.label]) api.buildSpan[b.label] = { at: Date.now() - (done - t), done: Date.now() }; } }
   function finishedNow({ p, shaders, label, reads }) {
     // (how the link went first: every question waits for the browser, and a shader that did not build never links, so
     // the shaders are only asked when the link failed)
@@ -249,7 +252,11 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // only once the passes of the picture are built, the resting ones too: else they share its threads with the work
   // light and the Shade behind it (plan/model-webgl2-build-30-dec-2026.md). Until then such a pass holds what it would build.
   let released = !later;
-  const hand = (vs, fs, label, reads) => (released || !prog.passes[label.split('/')[0]]?.extra ? begun(vs, fs, label, reads) : { held: [vs, fs, label, reads] });
+  // In the studio the passes that rest at the start (the full Shade behind its viewport twin, the real light behind a Work
+  // Light: worklight.js workRest) go to the driver only once the passes of the first picture are built: handed over
+  // with them, they shared the threads of the Direct3D compiler, and the first picture of rock waited for all of it
+  // (24 s in place of 17; plan/viewport-1-jan-2027.md). One that is asked for before then is built at that moment.
+  const hand = (vs, fs, label, reads) => (later && rest && resting(label) ? { held: [vs, fs, label, reads], rest: true } : released || !prog.passes[label.split('/')[0]]?.extra ? begun(vs, fs, label, reads) : { held: [vs, fs, label, reads] });
   for (const [name, p] of Object.entries(prog.passes).sort((a, b) => order(a[0]) - order(b[0]))) {
     if (gently && programs) await breath();
     if (spread) { await keepUp(); if (performance.now() - turnAt > SPREAD) { await breath(); api.waited++; turnAt = performance.now(); } }
@@ -316,11 +323,20 @@ out vec4 o0;
 void main() { o0 = vAdd; }`, name, p.reads);
     } else if (p.kind === 'splat' && p.free) {
       // Points without a pool: the kernel works each one out from its row number.
-      const shared = p.more ? withMore(common, p.more) : common;
-      pr = hand(decl + shared + body + `
+      // also: more grids the same pass draws into (a Render Mesh): its fragment sets more1, more2, … for them. One
+      // program that writes them all where the card takes that many at once (MAX_DRAW_BUFFERS), else in groups, each a
+      // program with the same text and the outputs of its group, drawn one after the other. (?outs=apart: one each)
+      const shared = p.more ? withMore(common, p.more) : common, outs = [p.to, ...(p.also || [])], fours = Array.from({ length: p.vary || 0 }, (_, k) => k + 1);
+      const mores = (p.also || []).map((_, k) => `vec4 more${k + 1};\n`).join('') + fours.map((v) => `vec4 vary${v};\n`).join('');
+      // (the fours of a corner beside "more" are globals the kernel sets, vary1, vary2, …, not fields of its Splat: with
+      // them in the struct Direct3D built a program that read the wrong numbers, plan/viewport-1-jan-2027.md, J)
+      // (group: the outputs a program writes; it carries only the fours those are made of, "needs", so a program for
+      // some of the grids works out what those need and no more)
+      const carried = (group) => (p.needs && group.length < outs.length ? fours.filter((v) => group.some((g) => p.needs[g]?.includes(v))) : fours);
+      const vsOf = (group) => decl + mores + shared + body + `
 out vec2 vUv;
 out vec4 vCol;
-out float vFw;${p.more ? `\nout vec${p.more === 4 ? 4 : 2} vMore;` : ''}
+out float vFw;${p.more ? `\nout vec${p.more === 4 ? 4 : 2} vMore;` : ''}${carried(group).map((v) => `\nout vec4 vV${v};`).join('')}
 ${p.cols ? `vec2 patchCorner(int vi) { // rows of squares in one strip (as in webgpu.js)
   int k = clamp(vi % ${p.cols[0] * 2 + 4} - 1, 0, ${p.cols[0] * 2 + 1});
   return vec2(float(k >> 1) / ${p.cols[0]}.0, (float(vi / ${p.cols[0] * 2 + 4}) + float(k & 1)) / ${p.cols[1]}.0);
@@ -330,16 +346,34 @@ ${p.cols ? `vec2 patchCorner(int vi) { // rows of squares in one strip (as in we
   Splat s = ${p.fn}(uint(gl_InstanceID), corner);
   vUv = corner;
   vCol = s.col;
-  vFw = s.fw;${p.more ? '\n  vMore = s.more;' : ''}${p.tri ? `
+  vFw = s.fw;${p.more ? '\n  vMore = s.more;' : ''}${carried(group).map((v) => `\n  vV${v} = vary${v};`).join('')}${p.tri ? `
   gl_Position = vec4(s.pos.x, -s.pos.y, 2.0 * s.pos.z - s.pos.w, s.pos.w); // a triangle, as in webgpu.js (rows of a grid go upwards here, depth from -1)` : `
   gl_Position = vec4(s.pos.x * 2.0 - 1.0, s.pos.y * 2.0 - 1.0, ${p.blend === 'depth' || (p.blend === 'nearest' && !p.z) ? 'clamp(s.pos.w, 0.0, 1.0) * 2.0 - 1.0' : '0.0'}, 1.0);
   if (s.pos.z < 0.5) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); }`}
-}`, decl + shared + body + `
+}`;
+      const fsOf = (group) => { const has = carried(group), args = `vUv, vCol, vFw${p.more ? ', vMore' : ''}${fours.map((v) => (has.includes(v) ? `, vV${v}` : ', vec4(0.0)')).join('')}`; return decl + mores + shared + body + `
 in vec2 vUv;
 in vec4 vCol;
-in float vFw;${p.more ? `\nin vec${p.more === 4 ? 4 : 2} vMore;` : ''}
-out vec4 o0;
-void main() { o0 = ${p.frag}(vUv, vCol, vFw${p.more ? ', vMore' : ''});${isDeep(p) ? ' if (o0.a < 0.0) { discard; }' : ''}${p.z ? ` gl_FragDepth = clamp(${p.z}(vUv, vCol, vFw${p.more ? ', vMore' : ''}), 0.0, 1.0);` : ''} }`, name, p.reads);
+in float vFw;${p.more ? `\nin vec${p.more === 4 ? 4 : 2} vMore;` : ''}${has.map((v) => `\nin vec4 vV${v};`).join('')}
+${outs.length > 1 ? group.map((g, k) => `layout(location = ${k}) out vec4 o${k};`).join('\n') + `
+void main() { vec4 c = ${p.frag}(${args});${isDeep(p) ? ' if (c.a < 0.0) { discard; }' : ''}${group.map((g, k) => ` o${k} = ${g ? `more${g}` : 'c'};`).join('')} }` : `out vec4 o0;
+void main() { o0 = ${p.frag}(${args});${isDeep(p) ? ' if (o0.a < 0.0) { discard; }' : ''}${p.z ? ` gl_FragDepth = clamp(${p.z}(${args}), 0.0, 1.0);` : ''} }`}`; };
+      if (outs.length > 1) {
+        const most = outsAsked === 'apart' ? 1 : Math.min(gl.getParameter(gl.MAX_DRAW_BUFFERS), gl.getParameter(gl.MAX_COLOR_ATTACHMENTS)), groups = [];
+        outs.forEach((_, k) => { if (k % most === 0) groups.push([]); groups[groups.length - 1].push(k); });
+        if (groups.length > 1) {
+          p.split = groups.map((group, k) => {
+            const part = `${name}/${k}`;
+            passes[part] = { ...p, name: part, also: undefined, split: undefined, outs: group.map((g) => outs[g]), pr: null, begun: hand(vsOf(group), fsOf(group), part, p.reads) };
+            return part;
+          });
+          passes[name] = { ...p, name, pr: null };
+          continue;
+        }
+        passes[name] = { ...p, name, pr: null, begun: hand(vsOf(groups[0]), fsOf(groups[0]), name, p.reads), outs };
+        continue;
+      }
+      pr = hand(vsOf([0]), fsOf([0]), name, p.reads);
     } else if (p.kind === 'splat') {
       const y = p.to === 'image' ? '1.0 - v.y * 2.0' : 'v.y * 2.0 - 1.0';
       pr = hand(decl + common + PARTS + body + `
@@ -374,7 +408,7 @@ void main() {
   }
   // A pass that is built the first time it runs (make), or one that is still on its way (later).
   // In the studio (later) it is made beside the picture; else at once, as a page or a test that reads it right after the step needs it.
-  const begin = (p) => { if (p.begun?.held) { if (!released) return; p.begun = begun(...p.begun.held); } return beginNow(p); };
+  const begin = (p) => { if (p.begun?.held) { if (!released && !p.begun.rest) return; p.begun = begun(...p.begun.held); } return beginNow(p); };
   const beginNow = (p) => (p.busy ||= !later && p.make ? (p.begun = p.make(), settle(p), Promise.resolve()) : (async () => {
     p.begun ||= p.make();
     await whenDone(p.begun);
@@ -385,9 +419,17 @@ void main() {
   if (!shown && !beside && !guest && programs) await firstPainted();
   for (const p of Object.values(passes)) if (p.begun) {
     if (later && p.extra) begin(p);
-    else if (resting(p.name)) { p.rests = true; whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) { try { settle(p); } catch { p.failed = true; /* it says so when it is asked for */ } api.onReady?.(); } }, () => {}); }
+    else if (resting(p.name)) { p.rests = true; if (!p.begun.held) whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) { try { settle(p); } catch { p.failed = true; /* it says so when it is asked for */ } api.onReady?.(); } }, () => {}); }
     else { await whenDone(p.begun); settle(p); }
   }
+  // (the resting ones held back above: after the first picture has had its turn)
+  if (Object.values(passes).some((p) => p.begun?.rest)) (async () => {
+    await painted();
+    for (const p of Object.values(passes)) if (p.begun?.rest && !api.lost && !gl.isContextLost()) {
+      p.begun = begun(...p.begun.held);
+      whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) { try { settle(p); } catch { p.failed = true; /* it says so when it is asked for */ } api.onReady?.(); } }, () => {});
+    }
+  })();
   // (the studio's own kernels once the picture's are there, resting ones included)
   if (!released) (async () => {
     while (!api.lost && !gl.isContextLost() && Object.values(passes).some((p) => p.rests && p.begun && !p.failed)) await new Promise((r) => setTimeout(r, 50));
@@ -893,27 +935,30 @@ void main() {
           gl.disable(gl.BLEND);
         } else if (p.kind === 'splat') {
           const toImage = p.to === 'image';
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-          const u = use(p, U);
-          if (!p.free) { bind(u, partsT[cur].a, p.pr.partA); bind(u + 1, partsT[cur].b, p.pr.partB); }
-          gl.bindFramebuffer(gl.FRAMEBUFFER, toImage ? sumF : grids[p.to].fbo[grids[p.to].cur]);
-          if (toImage || prog.grids[p.to].full) gl.viewport(0, 0, ...(toImage ? [f.rw, f.rh] : fullOf(prog.grids[p.to], f.rw, f.rh))); else if (prog.grids[p.to].size) gl.viewport(0, 0, grids[p.to].w, grids[p.to].h); else gl.viewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH));
+          const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
           // "depth": the nearest point covers, whatever the order of the rows.
           const deep = p.free && isDeep(p) ? grids[p.to] : null;
-          if (deep) {
-            if (!deep.depth) { deep.depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, deep.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, deep.w, deep.h); }
-            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep.depth);
-            gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.clearDepth(1);
+          // (a pass that draws into more grids: one program for all of them, or one for each group the card takes; see create)
+          for (const q of p.split ? p.split.map((name) => passes[name]) : [p]) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            const u = use(q, U);
+            if (!p.free) { bind(u, partsT[cur].a, p.pr.partA); bind(u + 1, partsT[cur].b, p.pr.partB); }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, toImage ? sumF : q.outs ? together4(q.outs.map((g) => grids[g].tex[grids[g].cur])) : grids[p.to].fbo[grids[p.to].cur]); if (q !== p && q.name !== p.split[0]) countedPasses++;
+            if (toImage || prog.grids[p.to].full) gl.viewport(0, 0, ...(toImage ? [f.rw, f.rh] : fullOf(prog.grids[p.to], f.rw, f.rh))); else if (prog.grids[p.to].size) gl.viewport(0, 0, grids[p.to].w, grids[p.to].h); else gl.viewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH));
+            if (deep) {
+              if (!deep.depth) { deep.depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, deep.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, deep.w, deep.h); }
+              gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep.depth);
+              gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.clearDepth(1);
+            }
+            gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | (deep ? gl.DEPTH_BUFFER_BIT : 0));
+            if (p.blend !== 'nearest') gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, p.blend === 'over' || p.blend === 'depth' ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+            if (p.blend === 'max') gl.blendEquation(gl.MAX); // the largest stays (the slices of a volume)
+            if (many) gl.drawArraysInstanced(p.tri ? gl.TRIANGLES : gl.TRIANGLE_STRIP, 0, splatCorners(p), many);
+            gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
+            if (deep) { gl.disable(gl.DEPTH_TEST); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); // (nobody reads it: a phone need not write it to its memory)
+              gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); }
           }
-          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | (deep ? gl.DEPTH_BUFFER_BIT : 0));
-          const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
-          if (p.blend !== 'nearest') gl.enable(gl.BLEND);
-          gl.blendFunc(gl.ONE, p.blend === 'over' || p.blend === 'depth' ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
-          if (p.blend === 'max') gl.blendEquation(gl.MAX); // the largest stays (the slices of a volume)
-          if (many) gl.drawArraysInstanced(p.tri ? gl.TRIANGLES : gl.TRIANGLE_STRIP, 0, splatCorners(p), many);
-          gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
-          if (deep) { gl.disable(gl.DEPTH_TEST); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); // (nobody reads it: a phone need not write it to its memory)
-            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); }
         } else {
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           const u = use(p, U);

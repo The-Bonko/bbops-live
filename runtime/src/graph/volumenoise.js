@@ -211,6 +211,7 @@ const bothFn = (c) => c.fn('vdist2', 'vec2f', () => distance(c, true), ', w3: ve
 const COLOUR = { tab: 'Look', wakes: true, late: true, label: 'color', v: [0.8, 0.8, 0.8], help: 'the colour of the solid. A Volume Surface gives it in "surface" and "color"' };
 
 export const volumeNoise = {
+  moves: 'speed',
   group: 'Volume', title: 'Volume Noise', gizmo: { kind: 'space' }, fresh: { bound: 'tight', range: 'full' },
   also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Sea sponge', 'Sculpture', 'Lattice', 'Porous', 'Foam', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane', 'Cells', 'Bubbles', 'Froth', 'Swiss cheese', 'Pumice', 'Spray'],
   help: 'A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends. ' +

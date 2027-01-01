@@ -24,15 +24,15 @@ Shapes the seconds since something happened into a pulse: it rises in "attack" s
 - base = 0 (-100 to 100): the number before and after
 - peak = 1 (-100 to 100): the number at the top
 
-## Used in
+## Used in (11, the recipes and the smallest first)
+- recipe "A sound on a click"
 - recipe "It rests, and wakes when touched"
 - recipe "Cracks that grow where you click"
 - recipe "Burst from the click"
-- recipe "Glass that breaks and falls"
 - recipe "The camera follows and shakes"
-- recipe "A sound on a click"
+- recipe "Glass that breaks and falls"
+- example "Loose words: they rest, wake when touched, can be thrown and fall into order"
+- example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"
 - example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
 - example "Cracks: break through a palette of glass"
-- example "Loose words: they rest, wake when touched, can be thrown and fall into order"
-- example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

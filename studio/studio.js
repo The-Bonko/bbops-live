@@ -70,6 +70,7 @@ try {
 import { arrangeExamples } from '../runtime/src/graph/tidy.js';
 import { ADDED } from './added.js';
 import { starts, recipeGraphs } from './recipes.js';
+import { usedIn } from '../runtime/src/graph/contents.js';
 import { learn, learnMine, declareAfter } from './follow.js';
 import { declareIcons } from './icons.js';
 import { LEAST_RANGE, playRange } from '../runtime/src/graph/tracks.js';
@@ -108,6 +109,7 @@ import { createTrack, drawTracks } from './trackpanel.js';
 import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { settingsOf, isStill, jobsOf, memoryOf, openStage } from './render.js';
 import { isModel, modelFileGraph } from '../runtime/src/graph/model.js';
+import { freezeGraph, frozenFile, frozenSig } from '../runtime/src/graph/freeze.js';
 import { createKeys } from './keys.js';
 import { createThumbs, graphAround } from './thumbs.js';
 import { createEvolve } from './evolve.js';
@@ -251,7 +253,7 @@ let costTimer = 0, costBytes = 0; // (the cost of the destination: drawCost, fur
 // held up whatever came next, a workspace of 15 s (plan/model-webgl2-build-30-dec-2026.md).
 const VIEW_FIRST = !/[?&]viewfirst=0\b/.test(location.search);
 let viewFirstSent = null; // (what was asked when the studio put the switch into a first build: built again without it if that fails)
-const say = (type, data) => { if (type === 'mount' && data?.graph && (data.graph === S.graph || data.graph === viewedPlain)) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined, work: workId() } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; if (m.bbopsLive === 'mount' && m.graph && !m.gently) { if (!m.graph.viewLive && VIEW_FIRST && !viewRefused && !viewCam?.active && hasType(m.graph, VIEW_CAMS) && !m.graph.nodes?.[VIEW_ID]) { m.graph = { ...m.graph, viewLive: viewNumbers(null) }; viewUpgraded = true; } if (m.graph.viewLive && VIEW_FIRST && !viewCam?.active) { const { viewLive, ...plain } = m.graph; viewFirstSent = { ...data, graph: plain }; } else viewFirstSent = null; } /* the switch of the view camera in the first build (VIEW_FIRST) */  if (m.bbopsLive === 'mount' && m.graph) { clearTimeout(viewLater); if (!m.graph.viewLive) viewUpgraded = false; if (!m.gently) { S.viewUpgrading = false; S.lookQuiet = false; } if (!sendingGraph && !m.gently) looksSent = { at: null, looks: '' }; } /* a graph sent without the switch of the view camera gets it again later (viewSoon) */ frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+const say = (type, data) => { if (type === 'mount' && data?.graph && (data.graph === S.graph || data.graph === viewedPlain)) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined, work: workId() } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; if (m.bbopsLive === 'mount' && m.graph && !m.gently) { if (!m.graph.viewLive && VIEW_FIRST && !viewRefused && !viewCam?.active && hasType(m.graph, VIEW_CAMS) && !m.graph.nodes?.[VIEW_ID]) { m.graph = { ...m.graph, viewLive: viewNumbers(null) }; viewUpgraded = true; } if (m.graph.viewLive && VIEW_FIRST && !viewCam?.active) { const { viewLive, ...plain } = m.graph; viewFirstSent = { ...data, graph: plain }; } else viewFirstSent = null; } /* the switch of the view camera in the first build (VIEW_FIRST) */  if (m.bbopsLive === 'mount' && m.graph) { clearTimeout(viewLater); if (!m.graph.viewLive) viewUpgraded = false; if (!m.gently) { S.viewUpgrading = false; S.lookQuiet = false; } if (!sendingGraph && !m.gently) looksSent = { at: null, looks: '' }; } /* a graph sent without the switch of the view camera gets it again later (viewSoon) */ if (m.bbopsLive === 'mount' && m.graph && S.mode === 'graph' && !m.graph.viewTwin && !modelOpen()) m.graph = { ...m.graph, viewTwin: true }; /* the layer chosen above the picture, shown as a display flag would (drawLayers) */ if (m.bbopsLive === 'mount' && m.graph && S.mode === 'graph' && S.layer && !m.graph.view && m.graph.nodes?.[S.layer.id] && layerOk(m.graph)) m.graph = { ...m.graph, view: S.layer.id, viewOut: S.layer.out }; /* every Shade with rays gets its viewport twin, for Viewport / Auto / Full (viewport.js; not in the workspace of a Model, which has its Work Light) */ frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
 let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
@@ -522,7 +524,7 @@ function onState(m, origin) {
   // which runs in this same thread, for a moment.
   if (quiet) {
     S.paused = !!m.paused; S.clock = { frame: m.frame || 0, at: performance.now(), paused: !!m.paused }; S.values = { ...m.values };
-    stops.again(); editor?.setMemory(m.memory || null); motion.again(); reader.again();
+    stops.again(); editor?.setMemory(m.memory || null); editor?.setMoves(m.moves || null, m.built); motion.again(); reader.again();
     queueMicrotask(() => sendView());
     return;
   }
@@ -534,14 +536,14 @@ function onState(m, origin) {
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
   if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: chosen, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); modelVariants.draw(); liveRoom?.redraw(); blankAsk(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
-  stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
+  stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); editor?.setMoves(m.graph ? m.moves || null : null, m.built); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
   if (S.drawer === undefined || (S.mode === 'graph') !== wasGraph) S.drawer = S.mode !== 'graph'; // a built-in feature has its parameters in the drawer
   syncLayout();
   $('timeline').hidden = false; $('topbar').hidden = false; dockShown();
   say('previews', { on: S.mode === 'graph' && UI.thumbs && UI.graph });
-  say('lighter', { on: UI.lighter !== false }); drawLighter();
+  say('viewport', { mode: lightMode() }); drawLightMode();
   motion.again();
   say('timing', { on: !!UI.load }); if (masksAsked) say('masks', { on: true }); reader.again();
   if (S.mode === 'graph' && (S.fresh || !S.graph || !wasGraph)) {
@@ -644,6 +646,8 @@ function drawLoad(m) {
   }
   const card = m.load?.measured ? m.load.total : 0; // ms per picture on the video card, where the browser can say it
   editor?.setLoad(shares, card);
+  editor?.setBuild(on ? m.built?.nodes || null : null);
+  editor?.setCooks(m.cooks || [], !!on); // (the cooked mesh nodes and the bakes: cooking now, how many triangles, live or baked)
   if (!on) return;
   const budget = BUDGET[m.quality] ?? null, ms = m.ms;
   const running = m.fps > 0;
@@ -651,6 +655,9 @@ function drawLoad(m) {
   $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms${m.warm ? ' (warm)' : running ? ' (resting between frames)' : ''}` : '')
     // Past realtime (graph/live.js): on Web they are held at the bound, on Screen they run in full and may not keep up, on Render they play fast.
     + (S.page?.beyond ? ` · ${S.page.beyond.nodes.length} past realtime (amber): ${m.quality === 'low' ? 'held at their live bound' : m.quality === 'ultra' ? (S.page.beyond.proxied ? 'played fast at their bound, rendered in full' : 'played in full') : 'played in full, it may not keep up'}` : '');
+  // How long the kernels took to build (cost.js built): the wait before the first picture, on this backend.
+  const bt = m.built;
+  if (bt?.total >= 1) $('l-budget').textContent += ` · built in ${buildSaid(bt.wait || bt.total)} on ${m.backend === 'webgl2' ? 'WebGL2' : 'WebGPU'}` + (bt.kept ? ` (${bt.kept} of ${bt.count} kernels kept from before)` : '');
   $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. The list says the heaviest passes, with the node and its part.' + (m.warm ? ` Measured warm: ${m.warm} steps back to back while paused, then back to this step.` : ' While it plays a fast card rests between frames and starts each at a lower clock, so these times are higher than the work itself. Pause: a moment later they are measured warm.') : 'The shares of the nodes are a guess from their kernels.';
   const fill = $('l-fill');
   fill.style.width = budget && running ? Math.min(100, (ms / (budget * 2)) * 100) + '%' : '0';
@@ -667,7 +674,7 @@ function drawLoad(m) {
       b.firstElementChild.style.setProperty('--hue', String(210 - 210 * (x.ms / most)));
       if (owner) b.onclick = () => editor?.focus(x.node);
       return b;
-    }));
+    }), ...buildRow(bt));
     return;
   }
   const max = top[0]?.[1] || 1;
@@ -676,7 +683,18 @@ function drawLoad(m) {
     b.firstElementChild.style.setProperty('--hue', String(210 - 210 * (v / max)));
     b.onclick = () => editor?.focus(id);
     return b;
-  }));
+  }), ...buildRow(m.built));
+}
+const buildSaid = (ms) => (ms >= 1000 ? (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + ' s' : Math.round(ms) + ' ms');
+// The kernel that took longest to build, beside the heaviest nodes: with its node, and the nodes it holds as well.
+function buildRow(bt) {
+  const x = bt?.top?.[0];
+  if (!x || !(x.ms >= 50)) return [];
+  const owner = x.node ? driveOwner(x.node) : null;
+  const b = el('button', { type: 'button', className: 'lbuild', title: `Longest to build: what this kernel added to the wait before the first picture (the browser builds several side by side; these times add up to the whole wait).${x.inside?.length ? ' One kernel holds the nodes named in it.' : ''}${owner ? ' Click to select the node.' : ''}` },
+    'Slowest to build: ' + (owner ? nodeName(x.node) : 'Output') + (x.part && x.part !== 'the picture' ? ', ' + x.part : '') + (x.inside?.length ? ` (with ${x.inside.map((id) => nodeName(id)).join(', ')} inside)` : ''), el('i', { textContent: buildSaid(x.ms) }));
+  if (owner) b.onclick = () => editor?.focus(x.node);
+  return [b];
 }
 $('b-load').onclick = () => { UI.load = !UI.load; $('b-load').classList.toggle('on', UI.load); keepUI(); say('timing', { on: !!UI.load }); if (S.lastStats) drawLoad(S.lastStats); else $('loadbar').hidden = !UI.load; };
 
@@ -840,11 +858,11 @@ function talkRow(s) {
 // What sits in a menu of the bar is found by its name in the Tab search too (graph.js, "In the studio"): the button
 // itself is pressed, so it does what a click there does.
 function studioCommands() {
-  const WHERE = { 'd-more': 'More', 'd-cam': 'View', 'd-full': 'Full screen' };
+  const WHERE = { 'd-more': 'More', 'd-file': 'File', 'd-cam': 'View', 'd-full': 'Full screen' };
   return [['b-style', 'Style of the project', 'style colours colors type fonts space theme brand palette'], ['b-renders', 'Renders', 'render export film movie video picture sequence'],
-    ['b-library', 'Library', 'library nodes browse'], ['g-share', 'Share a link', 'share link send url'], ['g-kept', 'Versions kept in this browser', 'versions history kept restore backup'],
+    ['g-library', 'Library', 'library nodes browse'], ['g-projects', 'Projects', 'projects my work open recent'], ['g-saveas', 'Save as', 'save as new file download'], ['layouts', 'Picture beside the graph', 'layout split side by side beside picture graph'], ['b-keys', 'Keys and mouse', 'keys shortcuts hotkeys mouse help keyboard'], ['g-share', 'Share a link', 'share link send url'], ['g-kept', 'Versions kept in this browser', 'versions history kept restore backup'],
     ['g-perpixel', 'Read fields per pixel', 'field per pixel map mapping falloff middle one number each'], ['g-assets', 'Files of the project', 'files package zip assets missing collect'], ['b-compare', 'Compare with a held picture', 'compare hold'], ['b-pick', 'Colour under the mouse', 'colour color pick picker eyedropper'],
-    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-lighter', 'Lighter while moving', 'lighter fast faster light hand moving drag orbit quality pixels'], ['b-full', 'Present', 'full screen fullscreen presentation present picture only canvas only'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
+    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-vp-viewport', 'Viewport light', 'viewport fast light workbench solid matcap clay preview shading'], ['b-vp-auto', 'Auto light', 'auto viewport lighter fast faster light hand moving drag orbit quality pixels'], ['b-vp-full', 'Full light', 'full light rays render quality shading'], ['b-full', 'Present', 'full screen fullscreen presentation present picture only canvas only'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
     ['b-player', 'Open in Player', 'player window show'], ['b-web', 'Export for web', 'export web zip site embed']]
     .map(([id, title, words]) => { const b = $(id); return b && { title, words, help: b.title, where: WHERE[b.closest('.drop2')?.id] || 'studio', off: b.hidden || b.disabled, run: () => b.click() }; }).filter(Boolean);
 }
@@ -884,8 +902,29 @@ async function modelFile(n, extra = {}) {
     return file && { ...file, w, h };
   } finally { stage.close(); }
 }
+// Freeze a mesh node (runtime/src/graph/freeze.js): the node with the nodes before it, built off screen at the target
+// of now, its mesh read back and kept as a file in this browser (a package takes it along). level: the graph the node
+// is in. Gives what the node keeps of it: { src, tris, bytes, sig }. At the start of the timeline: what moves before
+// it is frozen as it is there.
+async function freezeMesh(level, id, port) {
+  const { graph, out, full } = freezeGraph(level, id, port, S.graph), [w, h] = canvasSize(), q = S.lastStats?.quality;
+  const stage = await openStage({ graph, w, h, ratio: 1, quality: ['low', 'high', 'ultra'].includes(q) ? q : 'high', backend: !S.page || S.page.backend === 'none' ? 'auto' : S.page.backend });
+  try {
+    const l = stage.live;
+    await l.loaded?.(); // (a model that is still being read)
+    await l.run(2); // (a step that is exact waits for every cook before it)
+    const got = await l.meshFile(out, { raw: true }), wrong = (l.problems?.() || []).map((p) => p[1] || p.message || '').filter(Boolean)[0];
+    if (!got) throw new Error('its mesh was not made');
+    const made = frozenFile(got.soup, got.n, full ? got.tex : null);
+    if (!made.n) throw new Error(wrong || 'its mesh has no triangles now');
+    const file = new File([made.bytes], `${(level.nodes[id].title || id).trim().replace(/[^\w-]+/g, '-') || id}.bbmesh`, { type: 'application/octet-stream' });
+    return { src: await keepFile(file), tris: made.n, bytes: file.size, sig: frozenSig(level, id), ...(made.full ? { full: true } : null), ...(wrong ? { note: wrong } : null) };
+  } finally { stage.close(); }
+}
 // What only the studio can do, for the menus of a right click in the graph (graph.js, contextOf).
 const editorTools = {
+  freeze: (level, id, port) => freezeMesh(level, id, port),
+  tell: (text) => alert(text),
   saveMesh: (id, extra) => askMeshFile(id, extra),
   canvasSize: () => canvasSize(), // (the canvas drawn on now: Convert to cm on a Model keeps it where it is there)
   pin: (id) => togglePin(id), pinned: (id) => id === pinHere(),
@@ -941,9 +980,10 @@ function onStats(m) {
   { const t = screenNow(); if (tallWas !== null && t !== tallWas && editor?.selected) drawNodePanel(); tallWas = t; }
   const was = S.lastStats;
   S.lastStats = m;
+  if (m.shownAs !== was?.shownAs) drawLightMode();
   if (S.mode === 'graph' && JSON.stringify(m.models || []) !== JSON.stringify(was?.models || [])) { drawModels(); drawTracks(); if (editor?.selected && editor.def(editor.selected)?.gizmo?.kind === 'places' && !gizmos.busy) gizmos.draw(); }
   if (S.mode === 'graph' && JSON.stringify(m.problems || []) !== JSON.stringify(S.problems || [])) { S.problems = m.problems || []; showErrors(); }
-  else if (S.mode === 'graph' && JSON.stringify(m.keepable || []) !== JSON.stringify(was?.keepable || [])) showErrors(); // (a chain slow to build: compile.js keepable)
+  else if (S.mode === 'graph' && (JSON.stringify(m.keepable || []) !== JSON.stringify(was?.keepable || []) || JSON.stringify(m.often || []) !== JSON.stringify(was?.often || []))) showErrors(); // (a chain slow to build, or run many times: compile.js keepable, often)
   const bits = [`<b>${escapeHtml(m.backend)}</b>`, escapeHtml(m.quality)];
   if (m.still) bits.push(`<span class="warn">still image${m.stillWhy && m.stillWhy !== 'requested' ? ` (${escapeHtml(m.stillWhy)})` : ''}</span>`);
   else bits.push(m.fps ? `<b>${m.fps.toFixed(0)}</b> fps` : 'no frames');
@@ -1363,8 +1403,9 @@ function syncLayout() {
   $('stylepanel').hidden = !graph || !S.styling; $('b-style').hidden = !graph; $('b-style').classList.toggle('on', graph && !!S.styling); styles.draw(); drawSeed();
   $('layouts').classList.toggle('on', UI.layout === 'split');
   $('b-graph').classList.toggle('on', UI.graph);
-  $('b-library').classList.toggle('on', UI.library && UI.view === 'browse'); $('g-library').classList.toggle('on', UI.library && UI.view === 'browse'); $('b-thumbs').classList.toggle('on', UI.thumbs); $('b-map').classList.toggle('on', UI.map); work.classList.toggle('mapped', UI.map); $('b-project').classList.toggle('on', !!S.drawer);
-  for (const id of ['b-graph', 'b-thumbs', 'b-map', 'layouts', 'b-play', 'b-renders', 'b-library']) $(id).hidden = !graph;
+  $('g-library').classList.toggle('on', UI.library && UI.view === 'browse'); $('b-thumbs').classList.toggle('on', UI.thumbs); $('b-map').classList.toggle('on', UI.map); work.classList.toggle('mapped', UI.map); $('b-project').classList.toggle('on', !!S.drawer);
+  for (const id of ['b-graph', 'b-thumbs', 'b-map', 'layouts', 'b-play', 'b-renders']) $(id).hidden = !graph;
+  placeViewing();
   { const view = graph && UI.graph && UI.library ? UI.view : null; context.show(view, graph && UI.graph); shelves.show(view === 'browse'); }
   if (!graph && renders.isOpen) renders.open(false);
   $('b-play').hidden = !graph || split;
@@ -1392,9 +1433,55 @@ $('b-quiet').onclick = () => flip('quiet');
 $('b-corner').onclick = () => flip('corner');
 // The floor grid (runtime/src/graph/floor.js): there while a Camera is displayed, and never in a render.
 const camShown = () => S.mode === 'graph' && !!S.graph && !!S.page?.library && isCamShown(S.graph, S.page.library);
-// Lighter while moving (runtime/src/index.js handLight): on unless turned off here; the choice of this browser.
-const drawLighter = () => { const b = $('b-lighter'); if (b) { b.hidden = S.mode !== 'graph'; b.classList.toggle('on', UI.lighter !== false); } };
-$('b-lighter').onclick = () => { UI.lighter = UI.lighter === false; keepUI(); drawLighter(); say('lighter', { on: UI.lighter }); };
+// How the light of a Shade is worked out, above the picture: Viewport, Auto or Full (runtime/src/graph/viewport.js, the page
+// switches: index.js viewMode). The choice of this browser; Auto unless chosen. It took the place of "Lighter while moving"
+// (31 Dec 2026), whose lighter picture of a hand goes on in Auto and Viewport; an "off" there is Full now.
+const LIGHT_MODES = ['auto', 'viewport', 'full'];
+const lightMode = () => (LIGHT_MODES.includes(UI.lightMode) ? UI.lightMode : UI.lighter === false ? 'full' : 'auto');
+function drawLightMode() {
+  drawLayers();
+  const seg = $('lightmode'); if (!seg) return;
+  seg.hidden = S.mode !== 'graph';
+  const shown = S.lastStats?.shownAs;
+  for (const b of seg.querySelectorAll('button')) { b.classList.toggle('on', b.dataset.mode === lightMode()); b.classList.toggle('now', b.dataset.mode === 'auto' && lightMode() === 'auto' && shown === 'viewport'); }
+}
+// A layer of the picture (plan/viewport-1-jan-2027.md, "Render layers"): Beauty, or one output of a node that draws a
+// surface on the way to the Output (its depth, normal, id, …), shown on the canvas as the display flag shows an output.
+// Not saved with the graph, and only what is shown is worked out (compile.js isAsked). Left out while a node is displayed.
+const LAYER_OUTS = ['depth', 'normal', 'id', 'position', 'albedo', 'color', 'emission', 'glow', 'diffuse', 'specular', 'shadow', 'motion', 'thickness', 'mask', 'material'];
+function layerChoices(g = S.graph) {
+  const lib = S.page?.library || {}, out = Object.keys(g?.nodes || {}).find((id) => lib[g.nodes[id].type]?.sink);
+  if (!out) return [];
+  const seen = new Set([out]), todo = [out], list = [];
+  while (todo.length) {
+    const at = todo.shift();
+    for (const w of g.wires || []) if (w.to[0] === at && g.nodes[w.from[0]] && !seen.has(w.from[0])) { seen.add(w.from[0]); todo.push(w.from[0]); }
+  }
+  for (const id of seen) {
+    const d = lib[g.nodes[id].type]; if (!d || id === out) continue;
+    for (const k of LAYER_OUTS) if (d.outs?.[k] && k !== d.out?.[0]) list.push({ id, out: k, name: `${g.nodes[id].title || d.title} · ${d.outs[k].label || k}` });
+  }
+  return list;
+}
+const layerOk = (g = S.graph) => !!S.layer && layerChoices(g).some((l) => l.id === S.layer.id && l.out === S.layer.out);
+function drawLayers() {
+  const sel = $('layerpick'); if (!sel) return;
+  const list = S.mode === 'graph' ? layerChoices() : [];
+  if (S.layer && !layerOk()) S.layer = null;
+  sel.hidden = !list.length;
+  const sig = JSON.stringify(list) + (S.layer ? S.layer.id + '.' + S.layer.out : '');
+  if (sel.dataset.sig === sig) return; sel.dataset.sig = sig;
+  sel.replaceChildren(el('option', { value: '', textContent: 'Beauty' }), ...list.map((l) => el('option', { value: l.id + '.' + l.out, textContent: l.name })));
+  sel.value = S.layer ? S.layer.id + '.' + S.layer.out : '';
+  sel.classList.toggle('on', !!S.layer);
+}
+$('layerpick').onchange = (e) => { const [id, out] = e.target.value.split('.'); S.layer = id ? { id, out } : null; drawLayers(); sendGraph(); };
+function setLightMode(mode) { UI.lightMode = mode; delete UI.lighter; keepUI(); drawLightMode(); say('viewport', { mode }); }
+for (const b of $('lightmode').querySelectorAll('button')) b.onclick = () => setLightMode(b.dataset.mode);
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'z' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || S.mode !== 'graph' || typing(e.target)) return;
+  e.preventDefault(); setLightMode(LIGHT_MODES[(LIGHT_MODES.indexOf(lightMode()) + 1) % 3]);
+});
 function flipFloor() { UI.floor = !UI.floor; keepUI(); drawFloor(); if (camShown()) sendGraph(); gizmos.draw(); }
 function drawFloor() {
   const b = $('b-floor'), on = camShown();
@@ -1572,10 +1659,24 @@ function showViewing() {
     names.push(defOf(n, S.page.library)?.title || part);
     g = insideOf(n, S.page.library);
   }
-  $('viewing').hidden = !names.length;
+  const v = $('viewing');
+  v.hidden = !names.length;
   drawCams(); drawFloor();
-  if (names.length) $('viewing').innerHTML = cam ? `Looking through <b>${names.map(escapeHtml).join(' › ')}</b> (${escapeHtml(cam)}) · click to let go`
-    : `Showing <b>${names.map(escapeHtml).join(' › ')}</b> instead of the Output · click to show the Output`;
+  // (a quiet status beside the path, not a warning: a blue dot for the display flag, the name, and ↩ back to the Output;
+  // the whole sentence is its tooltip)
+  if (names.length) {
+    const said = names.join(' › ');
+    v.innerHTML = `<i class="sdot"></i>${cam ? '<span>through</span> ' : ''}<b>${names.map(escapeHtml).join(' › ')}</b><span class="sback">↩</span>`;
+    v.title = cam ? `Looking through ${said} (${cam}). Click to let go: the Output is shown again` : `Showing ${said} instead of the Output (its display flag is on). Click to show the Output`;
+    v.setAttribute('aria-label', v.title);
+  }
+  placeViewing();
+}
+// It sits at the end of the path of the graph; where the path is not there (the nodes hidden), in the place of the path.
+function placeViewing() {
+  const v = $('viewing'), path = $('g-path'), into = !path.hidden && path.offsetParent ? path : $('playing').parentElement; // (at home beside Playing)
+  if (v.parentElement !== into) into.append(v);
+  v.classList.toggle('alone', into !== path);
 }
 // Where you are, on the upper edge of the graph: <the project> › Glow, and behind it the networks you can dive into from
 // here, the largest first. Every crumb goes back to its level. It is the one place the name of the project stands; at the
@@ -1613,7 +1714,7 @@ const modelVariants = createVariants({ host: $('g-variants'), thumbs: { sheet: (
 const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library, { set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } }, changed: () => { pushHistory(); drawExport(); editor.draw(); }, agent: () => agentStep });
 function drawPath() {
   const host = $('g-path');
-  if (!editor || S.mode !== 'graph') { host.hidden = true; pathNow = ''; return; }
+  if (!editor || S.mode !== 'graph') { host.hidden = true; pathNow = ''; placeViewing(); return; }
   const { titles, path, locked } = editor.level, nets = editor.networks, name = sceneName(), key = JSON.stringify([name, titles, path, locked, nets, allNets]);
   if (key === pathNow) return; // (this runs at every draw)
   if (path.join(PATH) !== host.dataset.at) { host.dataset.at = path.join(PATH); allNets = false; }
@@ -1621,8 +1722,9 @@ function drawPath() {
   host.hidden = false;
   host.classList.toggle('plain', !titles.length && !nets.length);
   const next = () => el('i', { textContent: '›' }), shown = allNets || nets.length <= 4 ? nets : nets.slice(0, 3);
+  { const v = $('viewing'); if (v?.parentElement === host) $('playing').parentElement.append(v); } // (the sign of what is shown lives at its end: out of the way first)
   host.replaceChildren(...[name, ...titles].flatMap((t, i, all) => {
-    if (!i && !titles.length) return [el('span', { id: 'scene', className: 'here', role: 'button', tabIndex: 0, textContent: t, title: t + ' (click to rename)', onclick: renameScene, onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); e.stopPropagation(); renameScene(); } } })];
+    if (!i && !titles.length) return [el('span', { id: 'scene', className: 'here', role: 'button', tabIndex: 0, textContent: t, title: longName(t) + ' (click to rename)', onclick: renameScene, onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); e.stopPropagation(); renameScene(); } } })];
     const b = el('button', { type: 'button', textContent: t, disabled: i === all.length - 1, title: i === all.length - 1 ? t + ': you are here' : i === 0 ? 'Back to the top level of ' + t : 'Back to ' + t + (i === all.length - 2 ? ' (U)' : ''), onclick: () => editor.leave(i) });
     return i ? [next(), b] : [b];
   }), ...(nets.length ? [next()] : []), ...shown.map((n) => el('button', { type: 'button', className: 'dive', title: `Dive into ${n.title}: ${n.count} nodes are inside`, onclick: () => editor.enter(n.id) }, n.title, el('small', { textContent: n.count }))),
@@ -1630,6 +1732,7 @@ function drawPath() {
   if (titles.length && locked) host.append(
     el('span', { className: 'lock', textContent: 'from the library, to look at' }),
     el('button', { type: 'button', className: 'make', textContent: 'Make editable', title: 'Make this your own copy, to change. It no longer follows the library after that.', onclick: () => editor.makeEditable() }));
+  placeViewing();
 }
 // Behind the nodes the graph lies over the picture: Alt + drag and Alt + wheel there are for the picture too, not for the graph.
 {
@@ -1755,7 +1858,10 @@ function placeFloat() {
   // Not over the arrows of what stands in space either: else beside the node, or at a side of the work.
   // … nor over the project or the style, while one of them is open.
   const side = ['panel', 'stylepanel'].map((id) => $(id)).find((e) => !e.hidden && !e.classList.contains('floated')), right = side ? side.getBoundingClientRect().left : w.right;
-  const keep = (px, py) => [Math.max(w.left + 8, Math.min(px, right - fw - 8)), Math.max(w.top + 8, Math.min(py, floor - fh - 8))];
+  // … nor under the bars at the top: the bar of the graph, its path and the bar of the studio (they lie above it).
+  const bars = [document.querySelector('.gbar'), $('g-path'), $('topbar')].map((e) => e && !e.hidden && e.getBoundingClientRect()).filter((b) => b?.width);
+  const under = (px) => Math.max(w.top + 8, ...bars.filter((b) => px < b.right + 8 && px + fw > b.left - 8).map((b) => b.bottom + 8));
+  const keep = (px, py) => { const kx = Math.max(w.left + 8, Math.min(px, right - fw - 8)); return [kx, Math.max(under(kx), Math.min(py, floor - fh - 8))]; };
   // The handles of a shape (gizmos.reach) and the arrows of what stands in space (gizmos.middle): the panel goes to the
   // spot beside the node that covers least of them, the middle of the arrows above all.
   const c = !UI.float && gizmos.middle(), hb = !UI.float && gizmos.reach?.();
@@ -1776,6 +1882,7 @@ function placeFloat() {
     [x, y] = spots[floatSide.k];
   }
   [x, y] = keep(x, y);
+  f.style.maxHeight = Math.round(Math.max(160, floor - under(x) - 8)) + 'px'; // (below the bars it is shorter, and scrolls)
   // Beside the pinned panel, on the nearest side with room, and not over it (while you drag it, it goes where you go).
   if (p && x < p.right + 10 && x + fw > p.left - 10 && y < p.bottom + 10 && y + fh > p.top - 10) {
     const sides = [p.right + 10, p.left - fw - 10].filter((q) => q >= w.left + 8 && q + fw <= right - 8).sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
@@ -2222,7 +2329,7 @@ let infoFor = null; // the node chosen when it was opened
 function chosen() { const now = editor?.selected ?? null; if (now !== infoFor) { infoOpen.clear(); infoFor = now; } drawNodePanel(); }
 function nodeInfo(type, d) {
   const text = el('div', { className: 'nodeinfo' }, el('p', { textContent: d.help }),
-    d.in.length ? el('ul', { className: 'inputs' }, ...d.in.map((i) => el('li', { innerHTML: `<b>${escapeHtml(i.name)}</b>${i.help ? ' · ' + escapeHtml(i.help) : ''}` }))) : '');
+    d.in.length ? el('ul', { className: 'inputs' }, ...d.in.map((i) => el('li', { innerHTML: `<b>${escapeHtml(i.name)}</b>${i.help ? ' · ' + escapeHtml(i.help) : ''}` }))) : '', usedLine(type));
   const button = el('button', { type: 'button', className: 'infobtn', textContent: 'i', title: 'What this node does (click to keep it open)' });
   const show = () => { const open = infoOpen.has(type); text.classList.toggle('pinned', open); button.classList.toggle('on', open); };
   button.onclick = () => { infoOpen.has(type) ? infoOpen.delete(type) : infoOpen.add(type); show(); placeFloat(); };
@@ -2230,6 +2337,25 @@ function nodeInfo(type, d) {
   button.onmouseleave = () => text.classList.remove('peek');
   show();
   return { text, button };
+}
+
+// Where the node is used: the recipes and examples with it (contents.js usedIn, counted from the library), the recipes and
+// the smallest first. A name opens it, as the menu of examples does.
+const USED_SHOWN = 6;
+function usedLine(type) {
+  const used = usedIn(type, startsAll());
+  if (!used.length) return '';
+  const all = used.every((e) => e.kind === used[0].kind) ? `${used[0].kind}${used.length > 1 ? 's' : ''}` : 'recipes and examples';
+  const go = (e) => el('a', { href: '#', textContent: e.short || e.title, title: `${e.title}. Click to open it as a project (in place of this one)`, onclick: (ev) => {
+    ev.preventDefault();
+    const key = e.kind === 'example' ? e.id.slice(8) : '';
+    window.bbCount?.(e.kind === 'example' ? e.id : 'open/' + e.id);
+    openStart(openingOf(e.id, S.page?.library), key);
+  } });
+  const kids = [`Used in ${used.length} ${all}: `];
+  used.slice(0, USED_SHOWN).forEach((e, i) => kids.push(...(i ? [', '] : []), go(e)));
+  if (used.length > USED_SHOWN) kids.push(` and ${used.length - USED_SHOWN} more`);
+  return el('p', { className: 'usedin' }, ...kids);
 }
 
 const openGroups = new Map(); // which groups are open, remembered across redraws
@@ -2340,7 +2466,7 @@ const tinted = (g, tint) => (tint == null ? g : { ...g, tint });
 function retint() { if (S.page && editor && tintNow() !== tintSent) sendGraph(); }
 // now: at once, not 120 ms later (the first graph the studio opens: openStart).
 function sendGraph(now = false) {
-  clearTimeout(graphTimer);
+  clearTimeout(graphTimer); drawLayers(); // (the layers there are to show: those of this graph)
   S.stuck = ''; S.stuckNodes = []; // what was wrong was wrong with the graph before
   // The clock carries on from where it is: a new wire does not send time back to 0.
   // building: until the page answers, a number goes along even when the page did not know its node yet.
@@ -2384,7 +2510,10 @@ function showErrors() {
   const soft = S.mode === 'graph' && S.graph && m.library ? advise(S.graph, m.library).filter((a) => !list.some((w) => w.node === a.flat)) : [];
   // A Slope or an Edge Detect behind a chain that is slow to build (compile.js keepable): orange too, with the way out.
   const keep = S.mode === 'graph' ? (S.lastStats?.keepable || []).filter((k) => !list.some((w) => w.node === k.node)).map(keptHint) : [];
-  const spots = editor.flag([...list, ...soft.map((a) => ({ node: a.flat, message: a.message, soft: true })), ...keep]).filter((s) => !s.soft), bar = $('g-error');
+  // A node that reads a chain at many places for every pixel (compile.js often): the whole chain runs that many times. Orange
+  // on the node that reads, as the cost it multiplies (the node read says it quietly in its panel).
+  const many = S.mode === 'graph' ? (S.lastStats?.often || []).filter((x) => !list.some((w) => w.node === x.by) && !keep.some((k) => k.node === x.by)).map(oftenHint) : [];
+  const spots = editor.flag([...list, ...soft.map((a) => ({ node: a.flat, message: a.message, soft: true, ...(a.fix ? { fix: a.fix } : null) })), ...keep, ...many]).filter((s) => !s.soft), bar = $('g-error');
   bar.hidden = !text;
   // One quiet line. What does not fit on it opens with a click; the node itself says it in full as well.
   if (bar.dataset.said !== text) { bar.dataset.said = text; bar.classList.remove('open'); }
@@ -2420,6 +2549,9 @@ function drawWrong() {
   drawWrongIn('pinpanel', pinHere()); drawWrongIn('nodepanel', editor?.selected);
   placeFloat();
 }
+// The hint of compile.js often, on the node that multiplies what comes before it.
+const oftenHint = (x) => ({ node: x.by, soft: true,
+  message: `It reads ${nodeName(x.node)}, and everything before it, at ${x.times} places for every pixel: that chain runs ${x.times} times. A Cache right before this node works it out once` });
 // The hint of compile.js keepable, with its way out: "kept" on fine.
 const keptHint = (k) => ({ node: k.node, soft: true, fix: { label: 'Keep input: fine', key: 'kept', value: 'fine' },
   message: `It reads the chain in front of it ${k.reads} times at every place, ${(k.size / 1e6).toFixed(1)} million characters of kernel written out: slow to build, above all on WebGL2. "kept" on fine works the chain out once into a grid twice as sharp as the canvas (a little softer)` });
@@ -4532,12 +4664,15 @@ function drawPanel(id, host, float) {
 // The examples that read the roles of a page are only listed when there is such a page. The newest is first, and what came
 // in the last day says so (a help while testing; one without a date in added.js is newer than all). Empty stays on top.
 function drawExamples() {
-  $('g-example').replaceChildren(el('option', { value: '', textContent: 'Start from…' }),
+  $('g-example').replaceChildren(el('option', { value: '', textContent: 'Choose an example…' }),
     ...Object.entries(SHOWN).filter(([, e]) => !e.page || S.roles?.length).map(([k, e]) => ({ k, e, at: k === 'empty' ? Infinity : ADDED[k] || e.added ? Date.parse(ADDED[k] || e.added) : Date.now() }))
       .sort((a, b) => (a.at === b.at ? 0 : b.at - a.at)).map(({ k, e, at }) => el('option', { value: k, title: e.title, textContent: shortOf(k) + (k !== 'empty' && Date.now() - at < 864e5 ? '  ·  new' : '') })));
 }
 drawExamples();
-$('g-example').onpointerdown = drawExamples; // (what is new changes while the studio is open)
+$('g-example').onpointerdown = drawExamples;
+$('g-example').addEventListener('change', () => $('d-file').classList.remove('open')); // (a choice in the File menu closes it, like its buttons)
+// Keys and mouse (View ▾): the list of every key, under the bar of the graph.
+$('b-keys').onclick = () => { document.querySelector('details.keys').open = true; }; // (what is new changes while the studio is open)
 $('g-example').onchange = () => {
   const pick = EXAMPLES[$('g-example').value];
   if (pick) window.bbCount?.('example/' + $('g-example').value);
@@ -4564,7 +4699,8 @@ function openStart(pick, key = '', first = false) {
   S.pin = null; context.clear(); motion?.clear();
   if (first) { editor.prepare(S.graph); sendGraph(true); editorLate(); } // (the page builds it while the editor waits: the graph comes in after the picture)
   else editor.set(S.graph);
-  setScene(pick.title); setStart(pick.title);
+  const named = key && EXAMPLES[key] ? shortOf(key) : pick.title; // (an example by its short name: the sentence that says what it is, is on hover; B, 1 Jan 2027)
+  setScene(named); setStart(named);
   pushHistory(); if (!first) sendGraph(); drawExport();
 }
 // What the address asks to open (?open=…, from a page of the Library on the web): 'example/<key>', 'recipe/<title>', or
@@ -4766,7 +4902,9 @@ function freshDoc(kind) { return `${kind}:${Date.now().toString(36)}`; }
 const START = 'bbops-live-studio:start';
 try { S.startTitle = localStorage.getItem(START) || ''; } catch { S.startTitle = ''; }
 function setStart(title) { S.startTitle = title || ''; try { localStorage.setItem(START, S.startTitle); } catch { /* no storage */ } }
-const startTitle = () => S.startTitle || EXAMPLES[S.exampleId]?.title || '';
+const startTitle = () => S.startTitle || (EXAMPLES[S.exampleId] ? shortOf(S.exampleId) : '');
+// What a name says on hover: an example named by its short name says the whole sentence of its title.
+const longName = (name) => (S.exampleId && EXAMPLES[S.exampleId] && name === shortOf(S.exampleId) ? EXAMPLES[S.exampleId].title : name);
 // A canvas emptied of its nodes (Ctrl A, Delete) is no longer the example it was opened as: it is new work, without
 // that name. The mark is in the graph (ui.untitled), so Ctrl Z, which brings the nodes back, brings the name back too,
 // and a name typed after it shows. A name typed before it is not the title of the example, and stays.
@@ -4780,7 +4918,7 @@ let drawnName = '';
 function drawScene() {
   const name = S.mode !== 'graph' ? '' : sceneName();
   if (name && name !== drawnName) { drawnName = name; floats?.sync(); } // (its panels stand where this project had them)
-  $('scene2').textContent = name; if (name) $('scene2').title = name;
+  $('scene2').textContent = name; if (name) $('scene2').title = longName(name);
   if (editor) drawPath(editor.level.titles);
 }
 // Click the name to rename it: Enter keeps it, Escape leaves it, an empty name goes back to the file's name.
@@ -5208,9 +5346,11 @@ function outputLabel(id) {
   const ids = outputIds(), name = String(S.graph.nodes[id]?.params?.name || '').trim();
   return name || (ids.length > 1 ? 'Output ' + (ids.indexOf(id) + 1) : 'Output');
 }
-// The recipes and examples that can be placed in a graph, for Tab and the library. (One with comps is a project of its own.)
-let begins = null;
-function startsHere() { return S.page?.library ? (begins ||= starts(S.page.library, SHOWN).filter((e) => !e.comps)) : []; }
+// The recipes and examples to begin from. The library opens an example as a project, so it lists them all; Tab places
+// one as a chain in the graph, so there an example with comps (a project of its own, like Chips) is left out.
+let begins = null, placeable = null;
+function startsAll() { return S.page?.library ? (begins ||= starts(S.page.library, SHOWN).map((e) => (e.kind === 'example' ? { ...e, short: shortOf(e.id.slice(8)) } : e))) : []; }
+function startsHere() { return S.page?.library ? (placeable ||= startsAll().filter((e) => !e.comps)) : []; }
 // The library panel, and its small pictures: made once per entry, off screen, and never while a render runs.
 const thumbs = createThumbs({ library: () => S.page?.library, backend: () => (!S.page || S.page.backend === 'none' ? 'auto' : S.page.backend), busy: () => renders.running, ready: () => shelves.pictures() });
 // The contact sheet (evolve.js): twelve variants of a node, rendered small, off screen.
@@ -5270,13 +5410,13 @@ const evolve = createEvolve({ host: $('evolve'), thumbs, io: {
 } });
 const ask = createAsk({ editor: () => editor, library: () => S.page?.library || {}, thumbs, examples: () => SHOWN, undo: () => travel(-1), redraw: () => shelves.fill(), ground: () => S.graph?.ground || null });
 const shelves = createLibrary({
-  host: $('library'), thumbs, ask, starts: startsHere, editor: () => editor, back: () => $('graph').focus({ preventScroll: true }),
+  host: $('library'), thumbs, ask, starts: startsAll, editor: () => editor, back: () => $('graph').focus({ preventScroll: true }),
   onOpen(on) { context.pick(on ? 'browse' : null); }, said: () => context.now.next,
   openDemo: (id) => openStart(EXAMPLES[id.replace(/^example\//, '')], id.replace(/^example\//, '')),
   // (a texture dragged onto a part in the workspace of a Model lies on that part: modelspace.js)
   ontoPart: (e, at) => modelOpen() && !!modelSpace.mapOnto?.(e, at),
 });
-$('b-library').onclick = $('g-library').onclick = () => shelves.toggle();
+$('g-library').onclick = () => shelves.toggle();
 // An agent looks through this canvas (serve.py /see, tools/agent.mjs studio --shot): only in a studio that follows a file by
 // its address. Once a second it asks whether somebody wants to see it; then it hands in the picture as it stands here now
 // (at most 1280 wide) and what is selected, shown and playing. Nothing is sent when nobody asks.

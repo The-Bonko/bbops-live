@@ -40,6 +40,6 @@ Lights points as real grains: every point is a little ball with a lit side, that
 - Beads: {"size":2.4,"heap":0,"shine":2,"low":45,"sky":0.45,"blur":8}
 - Gold: {"size":1.3,"heap":0.3,"metal":1,"shine":2,"sky":0.7,"strength":6,"rim":1.2,"low":30}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Beads in the light"
 - example "Sand, gold and glass on music"

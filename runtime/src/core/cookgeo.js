@@ -18,6 +18,44 @@ import { toLight } from './colour.js';
 
 export const COOK_CELLS = 10, COOK_ACROSS = 512, F = COOK_CELLS * 4;
 export const cookRows = (most) => Math.ceil((most + 1) / COOK_ACROSS);
+// A smart bake that is only drawn (graph/smartbake.js, "keeps") holds less of a triangle than that, in fewer texels: its
+// corners, its colour, rough and metal, and whether it is there, in four; and only what its takers read beside that.
+// keeps: a letter for each (n: the normals as made, s: the smooth ones, u: its uv, k: the colours of its corners, e: its
+// edge bits, g: its group, f: its face, p: its pictures, its object and the light it gives of itself). The numbers are
+// the numbers of the ten texels, as they are: only their place is another. Gives how many texels a triangle takes
+// (cells), where the number "there" stands among its floats, and for every name [texel, first number, how many].
+export function slimOf(keeps) {
+  const has = (k) => keeps.includes(k), at = {};
+  const one = [...(has('k') ? ['ka', 'kb', 'kc'] : []), 'rough', 'metal', 'there', ...(has('e') ? ['edge'] : []), ...(has('g') ? ['group'] : []), ...(has('f') ? ['face'] : []), ...(has('p') ? ['picture', 'lookz', 'lookw', 'obj'] : [])];
+  let cell = 0, k = 0;
+  for (const p of ['a', 'b', 'c']) { at[p] = [cell, 0, 3]; at[one.shift()] = [cell, 3, 1]; cell++; } // (a corner, and one number beside it)
+  at.col = [cell++, 0, 4];
+  if (has('p')) at.glow = [cell++, 0, 4];
+  const rest = [...(has('n') ? ['na', 'nb', 'nc'] : []), ...(has('s') ? ['sa', 'sb', 'sc'] : []), ...(has('u') ? ['ta', 'tb', 'tc'] : [])].map((name) => [name, 2]).concat(one.map((name) => [name, 1]));
+  for (const [name, size] of rest) { if (k + size > 4) { cell++; k = 0; } at[name] = [cell, k, size]; k += size; }
+  const cells = cell + (k ? 1 : 0);
+  return { cells, F: cells * 4, there: at.there[0] * 4 + at.there[1], at };
+}
+// Everything of a triangle, in twelve texels: a frozen mesh with pictures or a glow (graph/freeze.js).
+export const FULL = 'dnsukegfp';
+// The slots of the pictures in a copy of whole triangles (FULL) counted on from where its pictures start among all
+// pictures of the graph (core/meshes.js): the picture of its colour, of its glow, and of its normal map (the low five
+// bits of a code). What has no room there any more has no picture.
+export function rebase(data, n, base) {
+  const lay = slimOf(FULL), at = (name, plus = 0) => lay.at[name][0] * 4 + lay.at[name][1] + plus, P = at('picture'), G = at('glow', 3), Z = at('lookz');
+  if (!base) return data;
+  for (let i = 1; i <= n; i++) {
+    const o = i * lay.F;
+    for (const k of [P, G]) if (data[o + k] > -0.5) data[o + k] = data[o + k] + base < 16 ? data[o + k] + base : -1;
+    if (data[o + Z] > -0.5) { const code = Math.round(data[o + Z]); data[o + Z] = (code % 32) + base < 16 ? code + base : -1; }
+  }
+  return data;
+}
+
+// The texels of a triangle in a bake, by the parameters of its node: a table of real triangles is one number, "all"
+// the ten texels of every cooked node.
+export const bakeLayout = (mode, keeps) => (mode === 'slots' ? { cells: 1, F: 4, there: 3, at: null } : !keeps || keeps === 'all' ? { cells: COOK_CELLS, F, there: F - 1, at: null } : slimOf(keeps));
+
 // A still copy of a volume: one texel (distance, r, g, b) a place, FIELD_ACROSS a row.
 export const FIELD_ACROSS = 2048;
 
@@ -121,6 +159,30 @@ function edgesOf(m) {
 // A mesh as a soup for the GPU: its edge bits from its faces and the angle between them (above `hardDeg` an edge is
 // hard), the normal of every corner as made (over the faces around it that no hard edge parts from it) and smooth (over
 // all faces around it). most: how many triangles there is room for; more are left out and counted in "left".
+// A still copy with only the triangles that are there, packed tight and otherwise as they are (a smart bake,
+// graph/smartbake.js): no corner is joined and no normal made anew, so it draws as the live chain does. left: how many
+// did not fit in "most"; from: the room it came in.
+// (F: how many numbers a triangle has in this copy, and there: which of them says it is there; slimOf)
+export function packSoup(s, most = Infinity, F = COOK_CELLS * 4, there = F - 1) {
+  const room = Math.max(0, Math.min(Math.floor(s[0] || 0), Math.floor(s.length / F) - 1));
+  let real = 0;
+  for (let i = 1; i <= room; i++) if (s[i * F + there] >= 0.5) real++;
+  const n = Math.min(real, most), soup = new Float32Array((n + 1) * F);
+  for (let i = 1, k = 0; i <= room && k < n; i++) if (s[i * F + there] >= 0.5) soup.set(s.subarray(i * F, i * F + F), ++k * F);
+  soup[0] = n;
+  return { soup, n, left: real - n, corners: new Float32Array(0), from: room };
+}
+// A table of the triangles that are there in a still copy (a smart bake in "slots", graph/smartbake.js): place k of the
+// grid holds the number of the k-th real triangle of the live chain.
+export function packSlots(s, most = Infinity, F = COOK_CELLS * 4, there = F - 1) {
+  const room = Math.max(0, Math.min(Math.floor(s[0] || 0), Math.floor(s.length / F) - 1));
+  let real = 0;
+  for (let i = 1; i <= room; i++) if (s[i * F + there] >= 0.5) real++;
+  const n = Math.min(real, most), soup = new Float32Array((n + 1) * F);
+  for (let i = 1, k = 0; i <= room && k < n; i++) if (s[i * F + there] >= 0.5) soup[++k * F] = i - 1;
+  soup[0] = n;
+  return { soup, n, left: real - n, corners: new Float32Array(0), from: room };
+}
 export function soupOf(m, { hardDeg = 30, most = Infinity } = {}) {
   // (in flat arrays and plain sums: the same numbers in the same order as with small vectors, a third of the time)
   const N = triCount(m), T = Math.min(N, most), out = new Float32Array((T + 1) * F), cosHard = Math.cos(hardDeg * Math.PI / 180);
@@ -173,7 +235,7 @@ export function soupOf(m, { hardDeg = 30, most = Infinity } = {}) {
     out[o + 30] = m.look[2 * t]; out[o + 31] = m.look[2 * t + 1];
     for (let k = 0; k < 4; k++) out[o + 32 + k] = m.col[4 * t + k];
     out[o + 36] = rgb(m.kc, 9 * t); out[o + 37] = rgb(m.kc, 9 * t + 3); out[o + 38] = rgb(m.kc, 9 * t + 6);
-    out[o + 39] = 1;
+    out[o + 39] = m.hide?.[t] ? 0 : 1; // (a row that is no triangle: the leaves of a Branches, read as points)
   }
   // corners: which corner of the mesh every corner of the soup is, so a cook after this one has the mesh as it was, also
   // where two corners lie on the same place without being one (two letters that touch)

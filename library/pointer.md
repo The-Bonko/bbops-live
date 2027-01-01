@@ -36,16 +36,17 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - viewx = 0 (-1000 to 1000): the "x" of that Transform, in % of the canvas width: wire the "x" of a View in, for a view that is moved
 - viewy = 0 (-1000 to 1000): the "y" of that Transform, in % of the canvas height
 
-## Used in
-- recipe "Delay per letter on the mouse"
-- recipe "Ripple from the click"
-- recipe "Dots that ripple from a click"
-- recipe "It rests, and wakes when touched"
-- recipe "Click and they fall into place"
-- recipe "Cracks that grow where you click"
+## Used in (60, the recipes and the smallest first)
 - recipe "Something that follows the mouse"
 - recipe "A trail behind the mouse"
-- recipe "A floor that falls where you click"
-- recipe "Burst from the click"
-- recipe "Letters that bounce off a shape"
 - recipe "Sand on a plate"
+- recipe "Letters on cords"
+- recipe "Smoke from the mouse"
+- recipe "Letters pushed by the mouse"
+- recipe "A grid that makes way for the mouse"
+- recipe "The next text at every click"
+- recipe "A click that changes it"
+- recipe "A sound on a click"
+- recipe "Delay per letter on the mouse"
+- recipe "Ripple from the click"
+- and 48 more

@@ -23,5 +23,5 @@ Snaps every place to the nearest pair of colours of a palette, so a blur between
 - colour5 = [0.075,0.639,0.42] (a list of 3): colour 5
 - colour6 = [0.086,0.086,0.102] (a list of 3): colour 6
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Marbling: drops of ink that push each other into rings, combed by hand"

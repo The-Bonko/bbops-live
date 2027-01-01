@@ -32,5 +32,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - speed = "as it came" (one of as it came | of the spring) [only when follow is spring]: for "spring": the speed the points carry on. "of the spring" is how fast each one flies now, for a Render Type with "squash" or for streaks behind it
 - vary = 0 (0 to 1): how much every point has a character of its own: its own tempo, its own start (and its own spring), the same every time for the same "seed"
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Delay per letter on the mouse"

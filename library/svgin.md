@@ -21,6 +21,6 @@ An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 - fit = "fill" (one of fill | size): "fill" is as large as fits in the mask. "size" uses "size", in % of the height of the mask
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"

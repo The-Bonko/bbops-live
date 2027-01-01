@@ -76,6 +76,7 @@ const NEAR = '0.5'; // (how near the lamp a triangle is still drawn, in cells)
 
 export const meshShadows = {
   hidden: true, group: 'Utility', title: 'Mesh Shadows', help: 'The meshes as every lamp sees them, in one map.',
+  takes: () => '', // (of a triangle it reads its corners and no more: smartbake.js)
   params: { kinds: { v: '', hidden: true, text: true, help: 'which lamp is a sun (s) and which a lamp (p), one letter each: filled in by resolvePointShadows' } },
   in: [...Array.from({ length: MESH_SLOTS }, (_, k) => ({ name: `mesh${k}`, type: 'mesh' })), { name: 'room' },
     ...Array.from({ length: MOST_LAMPS }, (_, k) => ['a', 'b', 'c'].map((s) => ({ name: `l${k}${s}` }))).flat()],

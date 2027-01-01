@@ -19,10 +19,10 @@ Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.p
 - k2 = 0.5 (-10 to 10): a second number
 - names = "" (text): names for the two pictures, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(place) what A(place) is; the name stands on the port
 
-## Used in
-- example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
-- example "Veins: points that follow their own trail into veins"
-- example "Face Tracker: fire from your eyes, and from your mouth when you open it"
-- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
+## Used in (6, the recipes and the smallest first)
 - example "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes"
+- example "Veins: points that follow their own trail into veins"
 - example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"
+- example "Face Tracker: fire from your eyes, and from your mouth when you open it"
+- example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
+- example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

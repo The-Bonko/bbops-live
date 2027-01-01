@@ -19,5 +19,5 @@ The beat of the music. "phase" goes from 0 to 1 within a beat, "beat" and "bar" 
 - nudge = 0 (-2 to 2) [takes no wire]: moves every beat by so many seconds
 - bar = 4 (1 to 32) [takes no wire]: beats in a bar
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"

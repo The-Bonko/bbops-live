@@ -349,7 +349,7 @@ export const SOP = { sop: true, rule: 'verb', added: '2026-12-28', topics: ['3D'
 const turnBy = (v, w) => `meshTurn(${v}, radians(TURN.x) * ${w}, radians(TURN.y) * ${w}, radians(TURN.z) * ${w})`;
 
 export const meshTransform = {
-  ...SOP, group: 'Points', title: 'Mesh Transform',
+  ...SOP, group: 'Points', title: 'Mesh Transform', shapeOnly: true,
   also: ['Transform', 'Move mesh', 'Rotate mesh', 'Scale mesh', 'Xform', 'Translate', 'Per piece', 'Explode', 'Shatter apart'],
   help: 'Moves, turns and scales a mesh, around a point or every piece around its own middle. ' +
     'Wire a Falloff (or any mask) into "mask" and only what lies inside it moves, fading out with it: with "around" on "each piece" the faces near the Falloff fly apart while the rest stays, with "a point" the mesh bends softly where the mask fades.',
@@ -527,14 +527,15 @@ export const polyExtrude = {
     'Wire a Falloff, a Noise or any mask into "amount" for more where it is light (read at the middle of every face), or a sound into "distance" itself. With "only" on name it works on the faces of one group alone. A quad (two triangles) goes out as one face, and its roof is a quad again. ' +
     'The faces it makes are groups of their own: "top" (the roofs) and "side" (the walls), so a second Poly Extrude on group "top" goes on from the roofs, and a third from those: a tower, a greeble. Their names are under Writes groups: rename them ("top2" for a second one) or empty one to write none.',
   uses: ['the faces of a sphere that push out on the beat of a sound', 'panels of a box that rise where a Falloff passes'],
-  in: [MESH_IN, { name: 'amount', type: 'mono', label: 'mask', help: 'how far each face goes, as a part of "distance": read at its middle (1 fully, 0 not). It also scales inset and twist' },
-    { name: 'insets', type: 'mono', label: 'mask', aside: true, help: 'how much of "inset" each face gets, read at its middle: a Falloff, a Noise, a Falloff in space with a volume' },
-    { name: 'twists', type: 'mono', label: 'mask', aside: true, help: 'how much of "twist" each face gets, read at its middle' }],
+  // (shape: it changes where the triangles are, never which ones are there: smartbake.js, the table of real triangles)
+  in: [MESH_IN, { name: 'amount', type: 'mono', label: 'mask', shape: true, help: 'how far each face goes, as a part of "distance": read at its middle (1 fully, 0 not). It also scales inset and twist' },
+    { name: 'insets', type: 'mono', label: 'mask', aside: true, shape: true, help: 'how much of "inset" each face gets, read at its middle: a Falloff, a Noise, a Falloff in space with a volume' },
+    { name: 'twists', type: 'mono', label: 'mask', aside: true, shape: true, help: 'how much of "twist" each face gets, read at its middle' }],
   types: { mesh: 'mesh' },
   params: {
-    distance: { v: 5, min: -100, max: 100, soft: [-20, 20], help: 'how far the faces go out, in % of the canvas height; below 0 they go in' },
-    inset: { v: 0, min: 0, max: 1, help: 'how much smaller the face gets towards its middle before it goes out: 0 as large, 1 a point' },
-    twist: { v: 0, min: -360, max: 360, soft: [-90, 90], help: 'how far the face turns around the way it faces, in degrees' },
+    distance: { v: 5, min: -100, max: 100, soft: [-20, 20], shape: true, help: 'how far the faces go out, in % of the canvas height; below 0 they go in' },
+    inset: { v: 0, min: 0, max: 1, shape: true, help: 'how much smaller the face gets towards its middle before it goes out: 0 as large, 1 a point' },
+    twist: { v: 0, min: -360, max: 360, soft: [-90, 90], shape: true, help: 'how far the face turns around the way it faces, in degrees' },
     ...GROUP_PARAMS,
     ...madeParams('polyextrude'),
     numbers: { v: 'times four', choice: ['times four', 'kept'], hidden: true, help: 'how the faces it makes are numbered: "kept" (a new node) gives a roof the number of the face it came from and the walls numbers after all those, so the numbers stay as many as the triangles (for "index" of a Mesh Group); "times four" is that of before' },
@@ -628,7 +629,7 @@ const DEFORMS = {
   return ctr + ax * along + (r - ax * along) * f;`,
 };
 export const meshDeform = {
-  ...SOP, group: 'Points', title: 'Mesh Deform',
+  ...SOP, group: 'Points', title: 'Mesh Deform', moves: 'speed', shapeOnly: true,
   also: ['Deform', 'Bend', 'Twist', 'Taper', 'Noise deform', 'Displace mesh', 'Mountain', 'Wobble', 'Warp mesh', 'Push along normal'],
   help: 'Bends a mesh as space bends: "noise" wobbles it, "bend" curves it along "axis", "twist" turns it more the further along, "taper" makes it narrower towards one end, "along normal" pushes every corner out along the way it faces by a field (wire a Noise into "field"). ' +
     'The way the faces face follows the bending, so the light falls right. Wire a Falloff or any mask into "mask" for only a part. A plain box has too few corners to bend: put a Subdivide before it, or give the Shape 3D more rows and columns.',
@@ -805,7 +806,7 @@ const PROJECT = {
   box: 'select(select(vec2f(0.5 + x.z / U.grid.y, x.y / U.grid.y), vec2f(x.x / U.grid.x, 0.5 + x.z / U.grid.y), abs(nn.y) >= abs(nn.x)), x.xy / U.grid, abs(nn.z) >= max(abs(nn.x), abs(nn.y)))',
 };
 export const meshColor = {
-  ...SOP, group: 'Points', title: 'Mesh Color',
+  ...SOP, group: 'Points', title: 'Mesh Color', shapeOnly: true,
   also: ['Color mesh', 'Vertex color', 'Paint mesh', 'Attribute color', 'UV', 'UV project', 'Projection', 'Texture coordinates', 'Point color'],
   help: 'Colours the corners of a mesh by a picture or a field wired into "color", read where each corner is: on the canvas (front), by the uv of the mesh, or in space (a Falloff in space, a Noise). Between corners the colour blends, so a Subdivide first gives finer colour. ' +
     '"uv" lays a new place on a picture over the mesh: from the front, from the top, from the side, around a sphere or a cylinder, or as a box (every face from the side it faces), for a field or a picture read "by uv" after it. With "only" on group it colours the faces of a Mesh Group alone.',

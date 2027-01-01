@@ -20,7 +20,8 @@ Colours the corners of a mesh by a picture or a field wired into "color", read w
 - bit = 1 (1 to 32) [takes no wire] [only when only is group]: which group, 1 to 32 (as a Mesh Group says it)
 - named = "" (text) [only when only is name]: the name of the group: one a node before it makes (the list) or a Mesh Group wrote
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"
 - example "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"
+- example "A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit"
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

@@ -296,6 +296,13 @@ export const SMALL = {
     { name: 'Slow motion', help: 'the same water at a quarter of the speed', params: { speed: 0.25 } },
     { name: 'Jelly', help: 'keeps the shape of its source, wobbles and springs back', params: { body: 'jelly', firm: 0.75, viscosity: 3, calm: 2 } },
     { name: 'Pudding', help: 'soft, and it sticks to its plate: it sags and shakes for a long time', params: { body: 'jelly', firm: 0.3, grip: 1, viscosity: 2, calm: 0.5 } },
+  ],  // (one node for all that branches: the form, never a colour)
+  branches: [
+    { name: 'Tree', help: 'a trunk that forks five times, drooping a little, with leaves on its twigs', params: { levels: 5, count: 3, angle: 36, gravity: 0.15, taper: 0.55, length: 34, scale: 0.66, radius: 2.4, wander: 0.25, leaves: 6 } },
+    { name: 'Coral', help: 'thick arms that fork in twos and reach up, hardly thinner at their ends', params: { levels: 5, count: 2, angle: 30, gravity: -0.4, taper: 0.2, length: 18, scale: 0.85, radius: 2, wander: 0.35, start: 0.55, leaves: 0 } },
+    { name: 'Roots', help: 'downwards from a point, crooked, spreading and hanging', params: { levels: 5, count: 3, angle: 45, gravity: 0.8, taper: 0.7, length: 24, scale: 0.7, radius: 2.5, wander: 0.6, start: 0.2, direction: 'down', y: 30, leaves: 0 } },
+    { name: 'Lightning', help: 'a jagged bolt down the canvas, forking, flat', params: { levels: 4, count: 2, angle: 30, gravity: 0.3, taper: 0.9, length: 60, scale: 0.5, radius: 0.5, sides: 4, wander: 1.6, start: 0.3, direction: 'down', plane: 'flat', y: 10, leaves: 0 } },
+    { name: 'Veins', help: 'fine lines in the plane of the canvas that fork four times from one stem', params: { levels: 5, count: 4, angle: 50, gravity: 0, taper: 0.8, length: 60, scale: 0.55, radius: 0.6, sides: 4, wander: 0.3, start: 0.1, plane: 'flat', leaves: 0 } },
   ],
 };
 

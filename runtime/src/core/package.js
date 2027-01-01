@@ -38,6 +38,7 @@ export const kindOf = (name) => {
   if (/^(mp4|webm|mov|m4v|ogv)$/.test(x)) return 'video';
   if (/^(mp3|wav|ogg|oga|m4a|aac|flac|opus)$/.test(x)) return 'audio';
   if (/^(woff2?|ttf|otf)$/.test(x)) return 'font';
+  if (x === 'bbmesh') return 'mesh'; // (the mesh of a frozen node, graph/freeze.js)
   if (/^(json|lottie)$/.test(x)) return 'lottie';
   return 'image';
 };

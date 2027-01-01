@@ -26,6 +26,6 @@ Hangs every letter of a Text on a cord. At rest they stand where the Text has th
 - Storm: {"wind":2,"calm":0.4}
 - Balloons: {"length":420,"gravity":0.3,"wind":0.3,"calm":3}
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "Letters on cords"
 - example "Letters on cords, heavy and swinging"

@@ -16,5 +16,5 @@ A moving shape leaves the way it went behind as a solid, in real 3D: wire a shap
 - resolution = "96" (one of 48 | 64 | 96 | 128 | 192): how many cells the box of the trail has each way: more is sharper and heavier
 - room = 90 (10 to 400) [takes no wire]: how large the box is that holds the trail, in % of the canvas height: what goes out of it is cut off
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Trail: a ball that draws a knot in the air"

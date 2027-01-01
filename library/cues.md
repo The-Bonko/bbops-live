@@ -19,5 +19,5 @@ Says which of a set of points is "now", by a time in seconds that each of them c
 - offset = 0 (-3600 to 3600): seconds everything comes later; below 0 earlier
 - last = 4 (0.1 to 600): how many seconds the last row takes, for its "progress": no row comes after it
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Lines on their time"

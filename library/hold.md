@@ -17,10 +17,10 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - mode = "event" (one of event | level | timer): "event": an age starts again. "level": a number rises above 0.5. "timer": every few seconds
 - every = 1 (0.05 to 60): for "timer": seconds between two takes
 
-## Used in
+## Used in (6, the recipes and the smallest first)
 - recipe "Cracks that grow where you click"
-- recipe "A floor that falls where you click"
 - recipe "Burst from the click"
+- recipe "A floor that falls where you click"
 - recipe "Letters that break where you click"
 - example "Tiles: a wall that turns over into another picture"
 - example "Cracks: break through a palette of glass"

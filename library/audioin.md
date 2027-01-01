@@ -19,11 +19,11 @@ A sound file as input. "audio" is the sound itself, for the blocks that make num
 - end = "loop" (one of loop | hold): after the end of the file: start again, or hold: silent, and the numbers stay as they were at its last moment
 - hear = "on" (one of on | off): whether you hear it while the timeline plays; the numbers are the same either way
 
-## Used in
+## Used in (7, the recipes and the smallest first)
 - recipe "Sand on a plate"
+- example "LOUDER: rows of type that swell with the music"
+- example "The music as a landscape of lines"
+- example "Music as the grooves of a record"
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
 - example "Sand, gold and glass on music"
-- example "The music as a landscape of lines"
-- example "LOUDER: rows of type that swell with the music"
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
-- example "Music as the grooves of a record"

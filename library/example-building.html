@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit · bbops live library</title>
+<meta name="description" content="A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit: an example made in bbops live, with Shape 3D, Mesh Group, Poly Divide, Poly Extrude.">
+<link rel="canonical" href="https://bbops.live/library/example-building.html">
+<link rel="alternate" type="text/markdown" href="example-building.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit">
+<meta property="og:description" content="A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit: an example made in bbops live, with Shape 3D, Mesh Group, Poly Divide, Poly Extrude.">
+<meta property="og:url" content="https://bbops.live/library/example-building.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-building.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit","item":"https://bbops.live/library/example-building.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit</h1>
+<p class="lead">Floors and columns by Poly Divide, windows by Poly Extrude, some of them lit. A demo of 16 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-building.json">
+  <img src="pics/example-building.webp" alt="A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=example%2Fbuilding">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Poly Divide</b> Poly Divide: rows are floors, columns the windows on a floor, level on every wall. Only on the group &quot;walls&quot;, so roof and floor stay one face.</li><li><b>Poly Extrude</b> Poly Extrude below 0: every cell goes in, and &quot;inset&quot; leaves a frame. Its &quot;top&quot; is the pane of each window.</li><li><b>Mesh Group</b> Some panes at random (&quot;part&quot;, &quot;seed&quot;) are deleted: behind them the glowing core shows, a lit window.</li><li><b>Mesh Color</b> Mesh Color on &quot;firstrow&quot;: the ground floor darker. Try &quot;evenrows&quot; or &quot;lastcol&quot;.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="-242 -55 3334 655" style="width:max(100%, 2067px)" role="img" aria-label="The graph: 17 nodes"><g class="wires"><path data-a="bx" data-b="gw" d="M212 100C256 100 256 100 300 100" stroke="#9a929c"/><path data-a="gw" data-b="pd" d="M472 100C516 100 516 100 560 100" stroke="#9a929c"/><path data-a="pd" data-b="pe" d="M732 100C776 100 776 100 820 100" stroke="#9a929c"/><path data-a="pe" data-b="mc" d="M992 100C1036 100 1036 100 1080 100" stroke="#9a929c"/><path data-a="mc" data-b="mg" d="M1252 100C1296 100 1296 100 1340 100" stroke="#9a929c"/><path data-a="mg" data-b="gl" d="M1512 100C1556 100 1556 100 1600 100" stroke="#9a929c"/><path data-a="gl" data-b="mm" d="M1772 100C1816 100 1816 100 1860 100" stroke="#9a929c"/><path data-a="core" data-b="mm" d="M1772 340C1816 340 1816 100 1860 100" stroke="#9a929c"/><path data-a="mm" data-b="mm2" d="M2032 100C2076 100 2076 100 2120 100" stroke="#9a929c"/><path data-a="floor" data-b="mm2" d="M1772 560C1946 560 1946 100 2120 100" stroke="#9a929c"/><path data-a="mm2" data-b="rm" d="M2292 100C2336 100 2336 100 2380 100" stroke="#9a929c"/><path data-a="c1" data-b="rm" d="M2292 380C2336 380 2336 100 2380 100" stroke="#B9A3FF"/><path data-a="rm" data-b="sh" d="M2552 100C2596 100 2596 100 2640 100" stroke="#E8C9A0"/><path data-a="l1" data-b="sh" d="M2552 380C2596 380 2596 100 2640 100" stroke="#FFB347"/><path data-a="sh" data-b="o" d="M2812 100C2856 100 2856 100 2900 100" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="bx" transform="translate(40 80)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="meshgroup.html"><g class="gn" data-id="gw" transform="translate(300 80)"><title>Mesh Group: Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Group</text></g></a><a href="polydivide.html"><g class="gn" data-id="pd" transform="translate(560 80)"><title>Poly Divide: Divides every face of a mesh into rows and columns of faces of their own: a wall into floors and bays, a panel into a…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Poly Divide</text></g></a><a href="polyextrude.html"><g class="gn" data-id="pe" transform="translate(820 80)"><title>Poly Extrude: Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Poly Extrude</text></g></a><a href="meshcolor.html"><g class="gn" data-id="mc" transform="translate(1080 80)"><title>Mesh Color: Colours the corners of a mesh by a picture or a field wired into &quot;color&quot;, read where each corner is: on the canvas…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Color</text></g></a><a href="meshcolor.html"><g class="gn" data-id="mg" transform="translate(1340 80)"><title>Mesh Color: Colours the corners of a mesh by a picture or a field wired into &quot;color&quot;, read where each corner is: on the canvas…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Color</text></g></a><a href="meshgroup.html"><g class="gn" data-id="gl" transform="translate(1600 80)"><title>Mesh Group: Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Group</text></g></a><a href="shape3d.html"><g class="gn" data-id="core" transform="translate(1600 320)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="floor" transform="translate(1600 540)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="meshmerge.html"><g class="gn" data-id="mm" transform="translate(1860 80)"><title>Mesh Merge: Up to four meshes as one: first all triangles of &quot;a&quot;, then of &quot;b&quot;, &quot;c&quot; and &quot;d&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Merge</text></g></a><a href="meshmerge.html"><g class="gn" data-id="mm2" transform="translate(2120 80)"><title>Mesh Merge: Up to four meshes as one: first all triangles of &quot;a&quot;, then of &quot;b&quot;, &quot;c&quot; and &quot;d&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Merge</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(2120 360)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="rendermesh.html"><g class="gn" data-id="rm" transform="translate(2380 80)"><title>Render Mesh: Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Mesh</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(2380 360)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="sh" transform="translate(2640 80)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="o" transform="translate(2900 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="gn" data-id="n1" transform="translate(-222 80)"><title>Input: What comes into this subnet from outside.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Input</text></g><g class="note" transform="translate(546 -35)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">Poly Divide: rows are floors,</text><text x="10" y="39">columns the windows on a</text><text x="10" y="56">floor, level on every wall.</text><text x="10" y="73">Only on the group &quot;walls&quot;, so</text><text x="10" y="90">roof and floor stay one face.</text></g><g class="note" transform="translate(806 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Poly Extrude below 0: every</text><text x="10" y="39">cell goes in, and &quot;inset&quot;</text><text x="10" y="56">leaves a frame. Its &quot;top&quot; is</text><text x="10" y="73">the pane of each window.</text></g><g class="note" transform="translate(1586 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Some panes at random (&quot;part&quot;,</text><text x="10" y="39">&quot;seed&quot;) are deleted: behind</text><text x="10" y="56">them the glowing core shows, a</text><text x="10" y="73">lit window.</text></g><g class="note" transform="translate(1066 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Mesh Color on &quot;firstrow&quot;: the</text><text x="10" y="39">ground floor darker. Try</text><text x="10" y="56">&quot;evenrows&quot; or &quot;lastcol&quot;.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a> <small>× 3</small><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="meshgroup.html">Mesh Group</a> <small>× 2</small><span>Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them.</span></li><li><a href="polydivide.html">Poly Divide</a><span>Divides every face of a mesh into rows and columns of faces of their own: a wall into floors and bays, a panel into a grid of tiles.</span></li><li><a href="polyextrude.html">Poly Extrude</a><span>Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a…</span></li><li><a href="meshcolor.html">Mesh Color</a> <small>× 2</small><span>Colours the corners of a mesh by a picture or a field wired into &quot;color&quot;, read where each corner is: on the canvas (front), by the uv of…</span></li><li><a href="meshmerge.html">Mesh Merge</a> <small>× 2</small><span>Up to four meshes as one: first all triangles of &quot;a&quot;, then of &quot;b&quot;, &quot;c&quot; and &quot;d&quot;.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="rendermesh.html">Render Mesh</a><span>Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li><li><a href="#">Input</a><span>What comes into this subnet from outside.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-building.json">graphs/example-building.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-building.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

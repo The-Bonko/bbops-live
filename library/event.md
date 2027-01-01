@@ -23,7 +23,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - n = 2 (1 to 100) [takes no wire] [only when mode is every]: for "every": one of so many gets through, the n-th, the 2n-th and so on
 - delay = 0.5 (0 to 60) [takes no wire] [only when mode is delay]: for "delay": the seconds it waits, in steps of 1/60
 
-## Used in
+## Used in (6, the recipes and the smallest first)
 - recipe "Only the first click, or one later"
 - recipe "A game round"
 - example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"

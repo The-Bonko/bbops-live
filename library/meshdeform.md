@@ -21,3 +21,6 @@ Bends a mesh as space bends: "noise" wobbles it, "bend" curves it along "axis", 
 - cx = 50 (-100 to 200) [takes no wire] [only when mode is bend or twist or taper]: where the middle of the bend is, in % of the canvas width
 - cy = 50 (-100 to 200) [takes no wire] [only when mode is bend or twist or taper]: in % of the canvas height
 - cz = 0 (-400 to 400) [takes no wire] [only when mode is bend or twist or taper]: in % of the canvas height, above 0 towards you
+
+## Used in (1, the recipes and the smallest first)
+- example "A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind"

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poly Divide, a points node · bbops live library</title>
+<meta name="description" content="Divides every face of a mesh into rows and columns of faces of their own: a wall into floors and bays, a panel into a grid of tiles.">
+<link rel="canonical" href="https://bbops.live/library/polydivide.html">
+<link rel="alternate" type="text/markdown" href="polydivide.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Poly Divide, a points node">
+<meta property="og:description" content="Divides every face of a mesh into rows and columns of faces of their own: a wall into floors and bays, a panel into a grid of tiles.">
+<meta property="og:url" content="https://bbops.live/library/polydivide.html">
+<meta property="og:image" content="https://bbops.live/library/share/polydivide.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Poly Divide, a points node","item":"https://bbops.live/library/polydivide.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Poly Divide</h1>
+<p class="lead">Divides every face of a mesh into rows and columns of faces of their own: a wall into floors and bays, a panel into a grid of tiles. The rows lie in the face&#39;s own way up (on a wall they are level, counted from the bottom), the columns go across from the left as seen from outside, so every side of a box is divided alike and the rows meet around its corners. The new faces are real quads: a Poly Extrude after it insets and pushes out each one (windows), a Mesh to Points puts a point on each (details by a Copy to Points). It writes groups (Writes groups): firstrow, lastrow, evenrows, firstcol, lastcol, evencols; any other row or column is a Mesh Group: <code>index</code> every = columns, offset = the column (from 0); <code>code</code> (face / 4u) % 8u == 2u is the third row of 8 rows by 4 columns. With <code>only</code> it divides the faces of one group alone; the rest passes as it is. It makes two triangles per cell of every triangle (a quad uses half of them): a Mesh Compact after it keeps only those that are there. A sharply tapered quad may show hairlines along its diagonal.</p>
+<figure class="live" data-graph="graphs/polydivide.json">
+  <img src="pics/polydivide.webp" alt="What Poly Divide makes" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=polydivide">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small><span>the triangles: the <code>mesh</code> of a Shape 3D, an Extrude, a Mesh In or another mesh node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-rows"><td><code>rows</code></td><td>4</td><td>1 to 64</td><td>how many rows each face gets, stacked from the bottom up (on a wall: the floors)</td></tr>
+<tr id="p-columns"><td><code>columns</code></td><td>4</td><td>1 to 64</td><td>how many columns each face gets, from the left across (on a wall: the bays)</td></tr>
+<tr id="p-only"><td><code>only</code></td><td><code>all</code></td><td><code>all</code> <code>group</code> <code>name</code></td><td><code>all</code>: every face. <code>name</code>: only the faces of the group <code>named</code> (made by a Mesh Group, or by a node itself: <code>top</code> and <code>side</code> of a Poly Extrude, <code>front</code>, <code>back</code>, <code>bevel</code> and <code>side</code> of a Bevel Extrude, <code>cut</code> of a Boolean, <code>caps</code> of a Revolve or Sweep). <code>group</code>: only those of a group by its number, 1 to 32</td></tr>
+<tr id="p-bit"><td><code>bit</code><br><small>group</small></td><td>1</td><td>1 to 32</td><td>which group, 1 to 32 (as a Mesh Group says it) <small>(only when {&quot;only&quot;:[&quot;group&quot;]})</small></td></tr>
+<tr id="p-named"><td><code>named</code></td><td><code></code></td><td></td><td>the name of the group: one a node before it makes (the list) or a Mesh Group wrote <small>(only when {&quot;only&quot;:[&quot;name&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-firstrow"><td><code>writes_firstrow</code><br><small>firstrow</small></td><td><code>firstrow</code></td><td></td><td>the name of the group of the lowest row of cells of every face, for the nodes after it (<code>only</code> on name). Rename it (say <code>firstrow2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-lastrow"><td><code>writes_lastrow</code><br><small>lastrow</small></td><td><code>lastrow</code></td><td></td><td>the name of the group of the highest row of cells, for the nodes after it (<code>only</code> on name). Rename it (say <code>lastrow2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-evenrows"><td><code>writes_evenrows</code><br><small>evenrows</small></td><td><code>evenrows</code></td><td></td><td>the name of the group of every second row (the 2nd, 4th… from the bottom), for the nodes after it (<code>only</code> on name). Rename it (say <code>evenrows2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-firstcol"><td><code>writes_firstcol</code><br><small>firstcol</small></td><td><code>firstcol</code></td><td></td><td>the name of the group of the column of cells on the left of every face, for the nodes after it (<code>only</code> on name). Rename it (say <code>firstcol2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-lastcol"><td><code>writes_lastcol</code><br><small>lastcol</small></td><td><code>lastcol</code></td><td></td><td>the name of the group of the column on the right, for the nodes after it (<code>only</code> on name). Rename it (say <code>lastcol2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-evencols"><td><code>writes_evencols</code><br><small>evencols</small></td><td><code>evencols</code></td><td></td><td>the name of the group of every second column (the 2nd, 4th… from the left), for the nodes after it (<code>only</code> on name). Rename it (say <code>evencols2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
+
+<h2>Used in <small>1 example</small></h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/building"><a href="example-building.html" title="A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit"><span class="pic"><i></i><img src="pics/example-building.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Building</b><small>Floors and columns by Poly Divide, windows by Poly Extrude, some of them lit</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="screenao.html">Screen AO</a> <a href="outline.html">Outline</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="polydivide.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

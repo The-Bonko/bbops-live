@@ -948,8 +948,9 @@ export function resolveLampSum(graph, level = 'high') {
   // In the workspace of a Model (a Work Light, only in the copy the studio draws) the mean is taken in front of the Work
   // Light: of the real light alone, so it sleeps with it and the backend can build it behind the first pictures (the
   // mean that also held the Model Focus after it held the whole Shade in one kernel: 26 s under WebGL2 for the jar).
-  const work = Object.keys(nodes).find((id) => nodes[id].type === 'worklight' && !nodes[id].bypass && into(id, 'source'));
-  for (const id of work ? [work] : Object.keys(nodes)) {
+  // (the same in front of every Viewport Switch of the studio's copy, viewport.js: the mean is of the full light alone)
+  const works = Object.keys(nodes).filter((id) => ['worklight', 'viewportswitch'].includes(nodes[id].type) && !nodes[id].bypass && into(id, 'source')), work = works.length > 0;
+  for (const id of work ? works : Object.keys(nodes)) {
     const source = (work || (nodes[id].type === 'output' && !nodes[id].bypass)) && into(id, 'source');
     if (!source) continue;
     const whole = `${id}_whole`;

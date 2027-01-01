@@ -27,5 +27,5 @@ Puts a box with words around everything a tracker found. Wire "points" of a Blob
 - Only words: {"boxes":"off","side":"on the point"}
 - Name tags: {"side":"below its box","round":0.4,"line":4,"letters":3.5}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Tracked Labels: a note on everything that moves"

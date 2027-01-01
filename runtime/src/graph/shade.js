@@ -26,6 +26,7 @@ import { FIELD_AT } from './fieldat.js';
 import { smokeRays } from './smokemap.js';
 import { pivoted, PIVOT } from './camerahand.js';
 import { LUMA } from '../core/colour.js';
+import { aoText } from './screenao.js';
 
 export const NOTHING = '1000000000.0';
 
@@ -485,7 +486,45 @@ export const surfaceNode = {
 };
 
 // lampsOf: the lamps of a reader, from nodes.js.
-export const shadeNode = (lampsOf) => ({
+// The viewport mode (plan/viewport-1-jan-2027.md): a Shade on "viewport" sends no rays through the world (no traced shadows,
+// mirrors, glass or bounced light: resolveViewport in viewport.js takes its "world" and "smoke" away before it is built),
+// lights with one of a few ready lamps that stay with the eye, or with the Lights of the scene, and darkens its folds from
+// the depth (screenao.js). On "full", the default, everything is as it was.
+const VIEW_LIGHTS = ['scene lights', 'headlight', 'three-point', 'matcap', 'hdri'];
+const viewport = (c) => c.choice('mode') === 'viewport';
+// A lamp that stays with the eye, as the default light of a Shade does: from "angle" around, "elevation" towards you (below
+// 0: from behind, a rim), so much of the "intensity" of the Shade in the colour col.
+const eyeLamp = (c, angle, elevation, much, col = [1, 1, 1], soft = '0.3') => ['vec4f(0.0, 0.0, 0.0, 1.0)',
+  `vec4f(vec3f(${col.map((x) => (x * much).toFixed(3)).join(', ')}) * ${c.u('intensity')}, 1.0)`,
+  `vec4f(${soft}, 1.0, ${(angle * Math.PI / 180).toFixed(5)}, ${(elevation * Math.PI / 180).toFixed(5)})`];
+const VIEW_LAMPS = {
+  headlight: (c) => [eyeLamp(c, -120, 65, 0.95)],
+  'three-point': (c) => [eyeLamp(c, -135, 40, 0.9, [1, 0.96, 0.9]), eyeLamp(c, -20, 20, 0.35, [0.85, 0.9, 1]), eyeLamp(c, -75, -30, 0.8)],
+  matcap: (c) => [eyeLamp(c, -110, 55, 0.85, [1, 0.98, 0.95], '0.6'), eyeLamp(c, 35, 25, 0.25, [0.9, 0.93, 1], '0.6'), eyeLamp(c, -90, -35, 0.9)],
+  hdri: (c) => [eyeLamp(c, -120, 65, 0)], // (the panorama in "around" lights it: viewport.js sets "ambient from" on around)
+};
+const lampsIn = (lampsOf) => (c, ...rest) => {
+  const preset = viewport(c) && VIEW_LAMPS[c.choice('viewLight')];
+  return preset ? preset(c) : lampsOf(c, ...rest);
+};
+// The picture of the viewport mode: the light of the Shade, darkened in its folds from the depth of its surfaces.
+function viewOut(c, body) {
+  const lit = c.fn('vlit', 'vec4f', () => body(c));
+  // (the occlusion worked out and blurred in passes of its own, viewport.js: calm; else in this pass, with its grain)
+  if (c.wired('viewaoIn')) return `  let col: vec4f = ${lit}(p);
+  if (col.a <= 0.0 || ${c.u('viewAO')} <= 0.0) { return col; }
+  return vec4f(col.rgb / (1.0 + max(${c.u('viewAO')}, 0.0) * ${c.in('viewaoIn')}.x), col.a);`;
+  const all = [...wiredOf(c).filter((k) => c.wired(`s${k}depth`)).map((k) => `s${k}depth`), ...(c.wired('depth') ? ['depth'] : [])];
+  if (!all.length) return `  return ${lit}(p);`;
+  const vd = c.fn('vdepth', 'f32', () => `  var d: f32 = ${GONE};
+${all.map((name) => `  d = min(d, ${c.in(name)}.x / U.cell);
+`).join('')}  return d;`);
+  const ao = c.fn('vao', 'f32', () => aoText((q) => `${vd}(${q})`, c.u('viewAO'), c.u('viewAOReach')));
+  return `  let col: vec4f = ${lit}(p);
+  if (col.a <= 0.0 || ${c.u('viewAO')} <= 0.0) { return col; }
+  return vec4f(col.rgb * ${ao}(p), col.a);`;
+}
+export const shadeNode = (lampsOf0) => { const lampsOf = lampsIn(lampsOf0); return ({
   group: 'Light', title: 'Shade', also: ['Lighting', 'Material', 'Relight', 'Phong', 'Fresnel', 'Refraction', 'Glass', '3D light', 'Renderer', 'Raytracing', 'Ray tracing', 'Shadow', 'Reflection', 'Mirror', 'Metal', 'Gold', 'Exposure', 'Ambient occlusion', 'AO'], gizmo: { kind: 'sun' }, mask: true,
   help: 'Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface into it, and more of them into the inputs that appear: one light for all of them, and the nearest covers the rest. Use the same Camera for all. ' +
     'Or wire the out, depth and normal of a Render Points into source, depth and normal. ' +
@@ -506,8 +545,11 @@ export const shadeNode = (lampsOf) => ({
     ...MAPS,
     { name: 'camera', type: 'camera', help: 'the Camera the depth was made with. Nothing wired: the one the Render Points in front of this node looks through' },
     { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' }],
-  grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true },
-  types: { out: 'color', depth: { type: 'mono', label: 'depth' } },
+  grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true, Viewport: true },
+  types: { out: 'color', depth: { type: 'mono', label: 'depth' }, albedo: { type: 'color', label: 'albedo' }, emission: { type: 'color', label: 'emission' }, position: { type: 'color', label: 'position' },
+    // (the light of the lamps alone, as the viewport mode has it. Of a Shade on full that sends rays through a world they are
+    // of the full light: a held copy beside it writes them in the pass that lights it, shadeLit below and viewport.js)
+    diffuse: { type: 'color', label: 'diffuse' }, specular: { type: 'color', label: 'specular' }, shadow: { type: 'color', label: 'shadow' } },
   // What a Shade made in the editor starts with: its mirror goes by "rough", it adds up in light, its glass is real and lets light through its shadow. An older graph keeps what it had.
   fresh: { rayLook: 'surface', matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', bounceSteps: 'every 4th step', glowLamps: 'asked', glowRays: 'asked', smokeLight: 'map', fieldat: 'each' },
   params: {
@@ -566,12 +608,18 @@ export const shadeNode = (lampsOf) => ({
     angle: { ...OWN, v: -135, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left' },
     elevation: { ...OWN, v: 40, min: 1, max: 90, help: 'how far the light stands in front of the canvas, in degrees: 90 shines from where you look' },
     intensity: { ...OWN, v: 1.2, min: 0, max: 10, help: 'how bright' },
+    mode: { tab: 'Viewport', late: true, fixed: true, v: 'full', choice: ['full', 'viewport'], help: 'how much of the light is worked out. "full": everything this Shade is set to, rays through the world included. "viewport": a fast light to work in, as the viewport of a 3D program: no rays through the world (no shadows of the world, mirrors of it, glass or bounced light), the lamps of "viewport light", point and mesh shadows, and the folds darkened from the depth ("viewport AO"). The studio can switch to it by itself while you turn the view or hold a slider (the switch above the picture)' },
+    viewLight: { label: 'viewport light', tab: 'Viewport', late: true, fixed: true, when: { mode: ['viewport'] }, v: 'scene lights', choice: VIEW_LIGHTS, help: 'the lamps of the viewport mode, also when the studio switches to it by itself. "scene lights": the Lights wired into "light" (or the default light). "headlight": one lamp from just above your eye, so whatever you turn to is lit. "three-point": a key light, a soft fill from the other side and a rim from behind, all staying with the eye. "matcap": the even, rounded light of a clay ball, with a bright rim. "hdri": no lamps, only the panorama in "around" as light from all around (without one, a sky). Each goes by "intensity" and "ambient"' },
+    viewAO: { label: 'viewport AO', tab: 'Viewport', late: true, port: true, when: { mode: ['viewport'] }, v: 0.8, min: 0, max: 4, soft: [0, 2], help: 'in the viewport mode: how dark the folds, seams and corners get, worked out from the depth of the surfaces (no rays). 0 is none' },
+    viewAOReach: { label: 'AO reach', tab: 'Viewport', late: true, port: true, when: { mode: ['viewport'] }, v: 24, min: 1, max: 400, soft: [4, 100], px: true, help: 'for "viewport AO": how far around a pixel it looks, in pixels: low darkens only the seams, high whole corners' },
     fieldat: FIELD_AT,
   },
-  out: { out: shadeBody(lampsOf),
+  out: { out: (c) => (viewport(c) ? viewOut(c, shadeBody(lampsOf)) : shadeBody(lampsOf)(c)),
     // How far the nearest of all its surfaces is, in pixels: for a Depth of Field or a Depth Composite behind it.
     depth: (c) => { const all = [...wiredOf(c).filter((k) => c.wired(`s${k}depth`)).map((k) => `s${k}depth`), ...(c.wired('depth') ? ['depth'] : [])];
-      return all.length ? `  var d: f32 = ${NOTHING};\n${all.map((name) => `  d = min(d, ${c.in(name)}.x);\n`).join('')}  return vec4f(d);` : `  let lens: vec4f = ${LENS(c)};\n  return vec4f(lens.x * U.cell);`; } },
+      return all.length ? `  var d: f32 = ${NOTHING};\n${all.map((name) => `  d = min(d, ${c.in(name)}.x);\n`).join('')}  return vec4f(d);` : `  let lens: vec4f = ${LENS(c)};\n  return vec4f(lens.x * U.cell);`; },
+    // (layers of its surfaces, in the full light and on viewport alike: together, above)
+    ...Object.fromEntries(['albedo', 'emission', 'position', 'diffuse', 'specular', 'shadow'].map((k) => [k, (c) => { if (!wiredOf(c).length) return '  return vec4f(0.0);'; c.lib('lights'); c.lib('shading'); return together(c, lampsOf, wiredOf(c), k); }])) },
   // What lies behind the nearest see-through surface, and how much of the most haze it gets there. surfacerig.js leads
   // both through a Blur and wires what comes out into the hidden input "back", which the picture then looks through.
   parts: { room: (c) => `  return vec4f(max(${c.has('shadowRoom') ? c.u('shadowRoom') : '100.0'}, 1.0) * 0.01 * U.grid.y);`, // for pointshadow.js
@@ -594,7 +642,7 @@ export const shadeNode = (lampsOf) => ({
     castFind: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).find(a, cc); },
     quiet: (c) => `  return vec4f(clamp(${c.u('denoise')}, 0.0, 1.0));` }, // "denoise", for the filter in there,
   uses: ['glass letters that mirror', 'a photo with depth, lit again'],
-});
+}); };
 const reachOf = (c) => (c.has('reach') ? c.u('reach') : '(80.0 / U.cell)');
 const FAR = '100000000.0'; // in pixels: from here on there is nothing
 
@@ -1183,6 +1231,39 @@ ${ks.filter((k) => !list[k].has('lit')).map((k) => `  if (which == ${k}) { facin
   let n: vec3f = facing.xyz;
 ${lampDarkText(c, lampsOf, rays, 'away')}`;
   }
+  // Layers of the nearest surface, shown by the Layer above the picture or wired on (plan/viewport-1-jan-2027.md): its
+  // colour before light (albedo), the light it gives of itself (emission), and where it is in space (position: in canvas
+  // heights, x to the right, y down, z towards you, as a volume has it). Only worked out when asked for.
+  // And the light of its lamps alone, as the viewport mode has it (no rays through a world: those are the full light's):
+  // diffuse (the colour times the light that falls on it), specular (the shine of the lamps) and shadow (how much of the
+  // light of the lamps is kept off, by point and mesh shadows: 0 lit, 1 dark).
+  if (part === 'diffuse' || part === 'specular' || part === 'shadow') {
+    const lamps = (veiled) => c.fn(veiled ? 'vlamps' : 'vopen', 'vec4f', () => `  let lens: vec4f = ${LENS(c)};
+  let at: vec3f = ${c.fn('spot', 'vec3f')}(p, s.far);
+  let n: vec3f = s.n;
+  let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
+  var lit: vec3f = vec3f(0.0);
+  var shine: vec3f = vec3f(0.0);
+${lampText(c, lampsOf, () => 's.look.y', null, veiled, '')}  return vec4f(${part === 'specular' ? `shine * s.look.x` : 'lit'}, 1.0);`, ', s: Surf');
+    return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
+  var away: f32 = ${GONE};
+${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < away) { which = ${k}; away = e${k}; }\n`).join('')}  if (which < 0) { return vec4f(0.0); }
+  var s: Surf;
+${ks.map((k) => `  if (which == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, away); }\n`).join('')}  if (s.col.a <= 0.0 || ${ks.filter((k) => list[k].has('lit')).map((k) => `which == ${k}`).join(' || ') || 'false'}) { return vec4f(0.0); }
+  let got: vec4f = ${lamps(true)}(p, s);
+${part === 'shadow' ? `  let open: vec4f = ${lamps(false)}(p, s);
+  let all: f32 = dot(open.rgb, ${LUMA});
+  if (all <= 0.0001) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  let dark: f32 = clamp(1.0 - dot(got.rgb, ${LUMA}) / all, 0.0, 1.0);
+  return vec4f(dark, dark, dark, 1.0);` : part === 'diffuse' ? `  return vec4f(${lightOf(c, 's.col.rgb / max(s.col.a, 0.0001)')} * got.rgb * ${c.u('diffuse')}, 1.0);` : '  return got;'}`;
+  }
+  if (part === 'albedo' || part === 'emission' || part === 'position') return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
+  var away: f32 = ${GONE};
+${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < away) { which = ${k}; away = e${k}; }\n`).join('')}  if (which < 0) { return vec4f(0.0); }
+${part === 'position' ? `  let far: f32 = away;
+  return vec4f(${world()} / U.grid.y, 1.0);` : `  var s: Surf;
+${ks.map((k) => `  if (which == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, away); }\n`).join('')}  if (s.col.a <= 0.0) { return vec4f(0.0); }
+  return ${part === 'albedo' ? 'vec4f(s.col.rgb / max(s.col.a, 0.0001), 1.0)' : glows ? 'vec4f(s.glow, 1.0)' : 'vec4f(0.0, 0.0, 0.0, 1.0)'};`}`;
   // The nearest surface, for a denoiser after a Render (renderdenoise.js): how it faces and how far it is, or its colour.
   if (part === 'guideN' || part === 'guideA') return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
   var away: f32 = ${GONE};
@@ -1212,7 +1293,7 @@ ${ks.slice(1).map((k) => `    if (d${k} < d) { k = ${k}; d = d${k}; }\n`).join('
     var s: Surf;
 ${ks.map((k) => `    if (k == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, d); d${k} = ${GONE}; }\n`).join('')}    if (s.col.a <= 0.0) { continue; }
 ${litOf(c, ks, list, 'acc = acc + s.col * left; left = left * (1.0 - clamp(s.col.a, 0.0, 1.0)); continue;')}`;
-  if (part === 'out' && rays) return rounds(c, { rays, list, ks, ores, films, deepens });
+  if (part === 'out' && rays) return unlitSeen(rounds(c, { rays, list, ks, ores, films, deepens, lampsOf }));
   // One surface in the light. through: what is seen through it, clear: how much of that.
   const LIT = () => c.fn('lit', 'vec4f', () => `  let lens: vec4f = ${LENS(c)};
   let at: vec3f = ${c.fn('spot', 'vec3f')}(p, s.far);
@@ -1280,7 +1361,36 @@ ${c.wired('softGlass') ? '    }\n' : ''}` : ''}${c.wired('behind') ? '' : `     
 // loop: every costly part stands in the kernel once. The sums are the ones of "lit", "under" and "look", in the same
 // order, so the picture is the same to the bit. (A number of rounds the compiler does not know keeps it from writing a
 // loop out: "many" is 16 at least, so min(n, many) is n.)
-function rounds(c, { rays, list, ks, ores, films, deepens }) {
+// The light of a Shade apart, in the full light: the layers "diffuse", "specular" and "shadow" of a Shade that sends rays
+// through a world are written by the pass that lights it, beside the picture (plan/viewport-1-jan-2027.md, J): the
+// hidden node shadelit below holds the picture and them in grids of their own. LAYERS: which of them that pass writes, while
+// its text is made (more1, more2, …, in this order); LAID: the text set them.
+// They are of the nearest surface, as the layers of the viewport light are: the colour times the light of the lamps that
+// falls on it (with the shadows its rays find), the shine of the lamps, and how much of the light of the lamps is kept off.
+export const LIGHT_LAYERS = ['diffuse', 'specular', 'shadow'];
+let LAYERS = null, LAID = false;
+const layersText = (c, lampsOf) => {
+  if (!LAYERS) return '';
+  LAID = true; c.lib('litparts');
+  const at = (k) => LAYERS.indexOf(k) + 1;
+  const open = () => c.fn('openlit', 'vec4f', () => `  let lens: vec4f = ${LENS(c)};
+  let at: vec3f = ${c.fn('spot', 'vec3f')}(p, s.far);
+  let n: vec3f = s.n;
+  let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
+  var lit: vec3f = vec3f(0.0);
+  var shine: vec3f = vec3f(0.0);
+${lampText(c, lampsOf, () => 's.look.y', null, false, '')}  return vec4f(lit, 1.0);`, ', s: Surf');
+  return `  if (litSeen < 0.5 && litUnder < 0.5) { // (the nearest surface: the layers of its light)
+    litSeen = 1.0;
+${at('diffuse') ? `    more${at('diffuse')} = vec4f(alb * lit * ${c.u('diffuse')}, 1.0);\n` : ''}${at('specular') ? `    more${at('specular')} = vec4f(shine * s.look.x, 1.0);\n` : ''}${at('shadow') ? `    let unshaded: f32 = dot(${open()}(p, s).rgb, ${LUMA});
+    let dark: f32 = select(0.0, clamp(1.0 - dot(lit, ${LUMA}) / max(unshaded, 0.0001), 0.0, 1.0), unshaded > 0.0001);
+    more${at('shadow')} = vec4f(dark, dark, dark, 1.0);\n` : ''}  }
+`;
+};
+// (a surface that is not lit, nearest: it has no light to take apart)
+// (and what lies under a clear surface is lit before that surface is: not the nearest)
+const unlitSeen = (text) => (LAYERS ? text.replace(/acc = acc \+ s\.col \* left;/g, 'litSeen = max(litSeen, 1.0 - litUnder); acc = acc + s.col * left;').replace('    if (stage == 0) {\n', '    litUnder = select(0.0, 1.0, stage == 1);\n    if (stage == 0) {\n') : text);
+function rounds(c, { rays, list, ks, ores, films, deepens, lampsOf }) {
   const many = list.length, R = rays.rounds, metal = ores ? 's.metal' : null, nests = !!R.nests;
   const far = (k) => c.fn(`far${k}`, 'f32');
   // Is there a round for what lies under the clear surface, at the place it bends the view to?
@@ -1390,7 +1500,7 @@ ${metal ? metalText('shine * s.look.x', 'min(rim + mirror, 1.0 + rim)', metal) :
 `, films ? 's.film' : null);
     else b += filmed(c, plainText(c, 's.look.x', metal), films ? 's.film' : null);
     const glows = SURFACE_SLOTS.some((_, k) => c.wired(`s${k}glow`)); // (as together() has it)
-    return b + `  if (clear <= 0.0) { return vec4f((body + over) * s.col.a${glows ? ' + s.glow' : ''}, s.col.a); }
+    return b + layersText(c, lampsOf) + `  if (clear <= 0.0) { return vec4f((body + over) * s.col.a${glows ? ' + s.glow' : ''}, s.col.a); }
   var tint: vec3f = alb;
 ${real(c) ? `${passText(rays.mirrors, ores)}  var cover: f32 = 1.0 - clear * (1.0 - through.a) * gets;
 ${deepens ? `  if (deep >= 0.0) { tint = ${tintText}; }\n` : ''}` : `  var cover: f32 = mix(1.0, through.a, clear);
@@ -1459,6 +1569,23 @@ ${litOf(c, ks, list, 'acc = acc + s.col * left; left = left * (1.0 - clamp(s.col
   }
   return ${onScreen(c, 'acc')};`;
 }
+
+// Internal: a Shade on full that sends rays, of which a layer of the light is read (prepare.js puts it in the place of
+// that Shade, after everything that knows a Shade by its name): one pass lights it and writes the picture and the layers
+// that are asked for, each into a grid, and its outputs read those.
+// (its layers are called lit_diffuse, lit_specular and lit_shadow: a Shade has functions of its own by the plain names)
+export const shadeLit = (shade, lampsOf0) => { const lampsOf = lampsIn(lampsOf0); const held = (k) => (c) => { c.read(`${c.grid}_${k}`); return `  return ${c.grid}_${k}At(p);`; }; return ({
+  ...shade, hidden: true, title: 'Shade', also: [], uses: undefined, topics: undefined, after: undefined, icon: undefined, fresh: undefined,
+  types: { ...shade.types, ...Object.fromEntries(LIGHT_LAYERS.map((k) => ['lit_' + k, shade.types[k]])) },
+  hold: { prec: 'f32', scale: () => 1, steps: (c) => { const parts = LIGHT_LAYERS.filter((k) => c.asked('lit_' + k)); return [{ to: '', full: 'one', also: parts, body: (c2) => {
+    LAYERS = parts; LAID = false;
+    let text; try { text = unlitSeen(shadeBody(lampsOf)(c2)); } finally { LAYERS = null; }
+    // (a Shade whose light has no rounds of rays after all: the light of its lamps is its light, as together() takes it apart)
+    const own = LAID ? '' : parts.map((k, j) => `  more${j + 1} = ${c2.fn('lay_' + k, 'vec4f', () => shade.out[k](c2))}(p);\n`).join('');
+    return parts.map((k, j) => `  more${j + 1} = vec4f(0.0);\n`).join('') + own + text;
+  } }]; } },
+  out: { ...shade.out, out: (c) => `  return ${c.grid}At(p);`, ...Object.fromEntries(LIGHT_LAYERS.map((k) => ['lit_' + k, held(k)])) },
+}); };
 
 // ------------------------------------------------------------------ Depth Composite
 const AWAY = `vec4f(${NOTHING})`;

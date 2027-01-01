@@ -33,16 +33,16 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "A blind that turns to another picture"
-- recipe "A picture engraved in lines"
+## Used in (12, the recipes and the smallest first)
 - recipe "Loops that turn, with light running through"
 - recipe "Woven cloth"
+- recipe "A picture engraved in lines"
 - recipe "Scratches"
+- recipe "A blind that turns to another picture"
+- example "A photo engraved in lines"
+- example "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns"
+- example "Cloth: a striped cloth that falls over a ball, on lilac"
+- example "Music as the grooves of a record"
 - example "Living space: planes that make room for each other and for the mouse"
 - example "Poster wall: pull a poster off, and the next one hangs there"
-- example "Cloth: a striped cloth that falls over a ball, on lilac"
 - example "Tiles: a wall that turns over into another picture"
-- example "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns"
-- example "A photo engraved in lines"
-- example "Music as the grooves of a record"

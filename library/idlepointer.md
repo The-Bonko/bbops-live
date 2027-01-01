@@ -30,6 +30,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - size = 16 (0 to 200): radius of its point while it presses, in pixels
 - colour = [0.1,0.12,0.2] (a list of 3): the colour of its point: the paint, in a Brush
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

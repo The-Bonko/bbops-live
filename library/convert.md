@@ -17,7 +17,7 @@ Turns one type into another. To mono: the brightness of a picture, or x of a dir
 - b = "b" (one of r | g | b | a | 0 | 1) [only when to is shuffle]: where the third channel (blue, or z) comes from
 - a = "a" (one of r | g | b | a | 0 | 1) [only when to is shuffle]: where the fourth channel (coverage, or w) comes from
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "A picture in dots"
-- example "Face Tracker: fire from your eyes, and from your mouth when you open it"
 - example "A photo engraved in lines"
+- example "Face Tracker: fire from your eyes, and from your mouth when you open it"

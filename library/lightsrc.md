@@ -27,16 +27,17 @@ A lamp. It makes no picture: wire "light" into the "light" input of a Light Cast
 - shadows = "on" (one of off | on): does this lamp cast shadows?
 - lamps = "4" (one of 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): with points wired in: how many of them are a lamp, the first ones. Every lamp costs as much as a Light, and a reader takes 8 in all
 
-## Used in
-- recipe "Solid letters in 3D"
-- recipe "Fireflies"
-- recipe "One solid, two letters"
+## Used in (50, the recipes and the smallest first)
+- recipe "A drop of liquid"
 - recipe "Blocks in the light"
 - recipe "Lines that flow"
 - recipe "A landscape of points"
-- recipe "A drop of liquid"
-- example "Light: cut shapes under a lamp that follows the pointer"
-- example "Rays: a gold ring in a photo studio"
-- example "Displace: a ball becomes a rock, in three steps"
-- example "Mesh In: a model of your own in the light"
-- example "Damage: painted letters with broken edges"
+- recipe "Solid letters in 3D"
+- recipe "Fireflies"
+- recipe "One solid, two letters"
+- example "Live Depth: a new lamp in the picture of your camera"
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
+- example "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"
+- example "Volume Pillars: a field of columns that rises and falls with a noise"
+- example "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse"
+- and 38 more

@@ -9,12 +9,15 @@
 // (core/meshtris.js), and a table of objects that says which triangles each draws, moved where. Triangle i is found by a
 // search over that table, so an object that the file shows twice costs its triangles once.
 //
-// Render Mesh draws them with a depth test, three passes as a Render Sheet has them: the colour, the way it faces and its
-// depth, and its material with the number of the object. That is a surface like any other (surfacerig.js): a Shade lights it
-// with everything else. Its corners go to the backend before the division by w (the pass flag "tri" in webgpu.js and
-// webgl2.js), so a triangle is clipped near the eye and what lies on it follows the perspective.
+// Render Mesh draws them with a depth test, once, into every grid that is asked for (plan/viewport-1-jan-2027.md, J): the
+// colour, the way it faces and its depth, and when wired or shown its glow, its wireframe and its material with the number
+// of the object. That is a surface like any other (surfacerig.js): a Shade lights it with everything else. Its corners go
+// to the backend before the division by w (the pass flag "tri" in webgpu.js and webgl2.js), so a triangle is clipped near
+// the eye and what lies on it follows the perspective.
 
 import { cellOf, extOf, lastOf, LENS, nearestOf, sheetOf, surfaceOut } from './shade.js';
+import { STEP } from './step.js';
+import { meshTraceSize } from './meshtrace.js';
 import { UNIT } from './box.js';
 import { WIDE_TAIL } from './sop.js';
 import { PLACE } from './volume.js';
@@ -197,9 +200,10 @@ const ROWS = (c) => ['row0', 'row1', 'row2'].map((k, j) => `  let ${k}: vec4f = 
 // The light of the plain picture "out": one soft lamp from the upper left, as the eye sees it (no Shade needed to look at it).
 const LAMP = 'vec3f(-0.42, -0.58, 0.70)';
 
-// One corner k of triangle i, as the camera sees it. light: the pass that gives the way it faces and the depth.
+// One corner k of triangle i, as the camera sees it, with what every grid of the pass needs of it (parts: PARTS below).
 // Every corner works out the whole triangle (it has to know which way it faces); the GPU throws the rest away.
-const corner = (c, part) => {
+const corner = (c, parts) => {
+  const at = placesOf(parts);
   const tri = c.tris('mesh'), facets = c.choice('facets');
   const pick = (a, b, cc) => `select(${a}, select(${b}, ${cc}, k == 2), k >= 1)`;
   return `  var s: Splat;
@@ -207,7 +211,7 @@ const corner = (c, part) => {
   s.col = vec4f(0.0);
   s.fw = 0.0;
   s.more = vec4f(0.0);
-  let t: Tri = ${tri}(i);
+${Array.from({ length: at.n }, (_, k) => `  vary${k + 1} = vec4f(0.0);\n`).join('')}  let t: Tri = ${tri}(i);
   if (t.obj < 0.5) { return s; }
   let k: i32 = i32(corner.x + 0.5);
   let lens: vec4f = ${LENS(c)};
@@ -243,7 +247,18 @@ ${facets === 'flat' ? `  var nw: vec3f = fn0;
   // plane where z = 0, and a z bent by a max() there cut it in the wrong place or threw it away)
   if (lens.z > 0.5) { z = deep / (deep - near) * (far - near) / lens.x; }
   s.pos = vec4f(sx * 2.0 - w, w - sy * 2.0, z, w);
-${part === 'light' ? `  s.col = vec4f(nw, far);
+  // the colour (the first grid)
+  let uv: vec2f = ${pick('t.ta', 't.tb', 't.tc')};
+  s.col = t.col${c.sop ? ` * ${pick('t.ka', 't.kb', 't.kc')}` : ''};${c.sop ? ' // (a graph of the SOP layer: the colour of every corner)' : ''}
+${colourBy(c)}${c.tint ? `  if ((t.group & ${c.tint}u) != 0u) { s.col = vec4f(mix(s.col.rgb, vec3f(1.0, 0.11, 0.03), 0.75), s.col.a); } // (the group of the node chosen in the studio, tinted orange)
+` : ''}  s.more = vec4f(uv, t.picture, 1.0);
+${at.v ? `  // where it is and where it was one step ago ("v")
+  let traced: vec2i = vec2i(${((w, h) => `i32((i * 3u + u32(k)) % ${w}u), i32((i * 3u + u32(k)) / ${w}u) + ${h}`)(...meshTraceSize(Math.max(c.roomIn('mesh'), 1)))});
+  vary${at.v} = ${c.in('trace', 'vec2f(traced) + 0.5')};
+  vary${at.v + 1} = vec4f(cs.xy * lens.y, w, 1.0);
+` : ''}  // the way it faces and its depth ("s")
+  vary${at.s} = vec4f(nw, far);
+  vary${at.s + 1} = vec4f(-1.0, 0.0, 0.0, 0.0);
   if (t.look.z > -0.5) {
     // the way u runs over the triangle (its tangent) and whether v runs up or down beside it (its hand), as the eye sees them
     let e1: vec3f = cb - ca;
@@ -257,20 +272,47 @@ ${part === 'light' ? `  s.col = vec4f(nw, far);
       let hand: f32 = select(0.0, 32.0, dot(cross(fn0 * turn, tg), up) < 0.0);
       let e: vec2f = octOf(tg);
       let q: vec2f = floor((e * 0.5 + 0.5) * 255.0 + 0.5);
-      s.more = vec4f(${pick('t.ta', 't.tb', 't.tc')}, t.look.z + hand + 64.0 * floor(clamp(t.look.w, 0.0, 4.0) * 100.0 + 0.5), q.x * 256.0 + q.y);
-    } else { s.more = vec4f(0.0, 0.0, -1.0, 0.0); }
-  } else { s.more = vec4f(0.0, 0.0, -1.0, 0.0); }
-` : part === 'glow' ? `  s.col = vec4f(t.glow.rgb, 1.0);
-  s.more = vec4f(${pick('t.ta', 't.tb', 't.tc')}, t.glow.w, 1.0);
-` : part === 'look' ? `  s.col = vec4f(t.look.xy, t.obj, 1.0 + t.copy); // (w: 1, and the number of the copy: Copy to Points)
-` : `  let uv: vec2f = ${pick('t.ta', 't.tb', 't.tc')};
-  s.col = t.col${c.sop ? ` * ${pick('t.ka', 't.kb', 't.kc')}` : ''};${c.sop ? ' // (a graph of the SOP layer: the colour of every corner)' : ''}
-${c.tint ? `  if ((t.group & ${c.tint}u) != 0u) { s.col = vec4f(mix(s.col.rgb, vec3f(1.0, 0.11, 0.03), 0.75), s.col.a); } // (the group of the node chosen in the studio, tinted orange)
-` : ''}  s.fw = 0.35 + 0.65 * max(dot(nw, normalize(${LAMP})), 0.0);
-  s.more = vec4f(uv, t.picture, 1.0);
-`}  return s;`;
+      vary${at.s + 1} = vec4f(t.look.z + hand + 64.0 * floor(clamp(t.look.w, 0.0, 4.0) * 100.0 + 0.5), q.x * 256.0 + q.y, 0.0, 0.0);
+    }
+  }
+${at.g ? `  vary${at.g} = t.glow; // the light it gives of itself ("g"), in w the picture it has
+` : ''}${at.w ? `  // (the wireframe "w", plan/viewport-1-jan-2027.md: every corner says how far it lies from the edge across from it on the
+  // screen, in cells, so at every pixel it is how far it is from each of the three edges; w: which of them are drawn)
+  let wpa: f32 = max((1.0 - lens.z) + lens.z * (lens.x - ca.z) / lens.x, 0.0001);
+  let pa: vec2f = (U.grid * 0.5 * wpa + ca.xy * lens.y) / wpa;
+  let wpb: f32 = max((1.0 - lens.z) + lens.z * (lens.x - cb.z) / lens.x, 0.0001);
+  let pb: vec2f = (U.grid * 0.5 * wpb + cb.xy * lens.y) / wpb;
+  let wpc: f32 = max((1.0 - lens.z) + lens.z * (lens.x - cc.z) / lens.x, 0.0001);
+  let pc: vec2f = (U.grid * 0.5 * wpc + cc.xy * lens.y) / wpc;
+  let twice: f32 = abs((pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x));
+  let h: vec3f = vec3f(twice / max(length(pc - pb), 0.0001), twice / max(length(pa - pc), 0.0001), twice / max(length(pb - pa), 0.0001));
+  vary${at.w} = vec4f(${pick('vec3f(h.x, 0.0, 0.0)', 'vec3f(0.0, h.y, 0.0)', 'vec3f(0.0, 0.0, h.z)')}, ${c.sop && c.choice('wire') === 'faces' ? 'f32(u32(t.edge + 0.5) & 7u)' : '7.0'});
+` : ''}${at.m ? `  vary${at.m} = vec4f(t.look.xy, t.obj, 1.0 + t.copy); // its material ("m"; w: 1, and the number of the copy: Copy to Points)
+` : ''}  return s;`;
 };
 
+// "colours" on groups or objects: every group of faces (the 32 bits of a Mesh Group, as one number), or every object of
+// the file, a colour of its own, to see what is what (plan/viewport-1-jan-2027.md). Faces in no group stay light grey.
+const colourBy = (c) => {
+  const by = c.choice('colours');
+  if (by === 'groups' && !c.sop) return '  s.col = vec4f(0.7, 0.7, 0.7, 1.0);\n';
+  if (by !== 'groups' && by !== 'objects') return '';
+  const h = by === 'groups' ? 't.group' : 'u32(t.obj + 0.5)';
+  return `  { let h: u32 = ${h}; s.col = select(vec4f(0.18 + 0.72 * vec3f(rnd(h, 11u, 3u), rnd(h, 12u, 5u), rnd(h, 13u, 7u)), 1.0), vec4f(0.7, 0.7, 0.7, 1.0), h == 0u); }
+`;
+};
+// The lines of the wireframe where the triangle is: 1 on a drawn edge, fading out over a cell beside it.
+const wiring = (c, v) => `  let f: u32 = u32(${v}.w + 0.5);
+  var d: f32 = 100000.0;
+  if ((f & 2u) != 0u) { d = min(d, ${v}.x); }
+  if ((f & 4u) != 0u) { d = min(d, ${v}.y); }
+  if ((f & 1u) != 0u) { d = min(d, ${v}.z); }
+  let hw: f32 = max(${c.u('wireWidth')}, 0.05) * 0.5;
+  return vec4f(1.0 - smoothstep(hw - 0.5, hw + 0.5, d), 0.0, 0.0, 1.0);`;
+// The lines laid over a colour (the plain picture, and the colour a Shade lights).
+const wiredOver = (c, col) => (c.choice('wire') === 'off' ? col : (c.read(c.grid + '_w'), `${c.fn('wired', 'vec4f', () => `  let col: vec4f = ${col};
+  let l: f32 = clamp(${c.grid}_wAt(p).x, 0.0, 1.0) * col.a;
+  return vec4f(mix(col.rgb, ${c.u('wireColour')} * col.a, l), col.a);`)}(p)`));
 // The colour where the triangle is: its own times its picture (in linear light, as the graph has colours: sRGB).
 const coloured = (c) => {
   c.read('meshtex'); c.lib('meshtex');
@@ -283,15 +325,16 @@ const coloured = (c) => {
 
 // The way it faces where the triangle is: of its corners, bent by its normal map where it has one. A normal map says how
 // far right (its red) and up in the picture (its green) a place faces, against the way the triangle runs in its uv.
-const facing = (c) => {
+// (v: the way it faces and how far it is; w: what its picture is and how it runs, as corner packed them)
+const facing = (c, v, w) => {
   c.read('meshtex'); c.lib('meshtex'); c.lib('tri');
-  return `  var n: vec3f = normalize(col.xyz + vec3f(0.0, 0.0, 0.0000001));
-  if (more.z > -0.5) {
-    let code: f32 = floor(more.z + 0.5);
+  return `  var n: vec3f = normalize(${v}.xyz + vec3f(0.0, 0.0, 0.0000001));
+  if (${w}.x > -0.5) {
+    let code: f32 = floor(${w}.x + 0.5);
     let slot: i32 = i32(code - floor(code / 32.0) * 32.0);
     let hand: f32 = select(1.0, -1.0, code - floor(code / 64.0) * 64.0 >= 32.0);
     let bumps: f32 = floor(code / 64.0) / 100.0;
-    let pk: f32 = floor(more.w + 0.5);
+    let pk: f32 = floor(${w}.y + 0.5);
     let tx: f32 = floor(pk / 256.0);
     var tg: vec3f = octDir(vec2f(tx, pk - tx * 256.0) / 255.0 * 2.0 - 1.0);
     tg = normalize(tg - n * dot(n, tg) + vec3f(0.0000001, 0.0, 0.0));
@@ -300,17 +343,39 @@ const facing = (c) => {
     n = normalize(tg * (m.x * bumps) + bt * (m.y * bumps) + n * max(m.z, 0.0001));
   }
   if (n.z < 0.0) { n = vec3f(n.xy / max(length(n.xy), 0.00001), 0.0); }
-  return vec4f(n.xy, col.w * U.cell, 1.0);`;
+  return vec4f(n.xy, ${v}.w * U.cell, 1.0);`;
 };
 
 // The light it gives of itself where the triangle is, in linear light: of its material, times its picture.
-const glowing = (c) => {
+const glowing = (c, v) => {
   c.read('meshtex'); c.lib('meshtex');
-  return `  var g: vec3f = col.rgb;
-  if (more.z > -0.5) { g = g * meshTexAt(i32(more.z + 0.5), more.xy).rgb; }
+  return `  var g: vec3f = ${v}.rgb;
+  if (${v}.w > -0.5) { g = g * meshTexAt(i32(${v}.w + 0.5), more.xy).rgb; }
   return vec4f(g, 1.0);`;
 };
 
+// How the triangle moves over the screen where it is, in pixels a second (as the "motion" of Render Points): from where
+// it is now and where it was one step ago, both as the camera saw them before the division (so they run straight over a
+// triangle that lies in depth). Nothing where a corner was not there, or was behind the eye.
+const moving = (was, now) => `  var go: vec2f = vec2f(0.0);
+  if (${was}.w > 0.999 && ${was}.z > 0.0001 && ${now}.z > 0.0001) { go = (${now}.xy / ${now}.z - ${was}.xy / ${was}.z) * U.cell / ${STEP}; }
+  return vec4f(go, 0.0, 1.0);`;
+
+// The grids of a Render Mesh beside its colour, in the order they are drawn into: how many fours each needs of a corner
+// (the globals vary1, vary2, …) and how precise it is. "s" is always there (depth, normal and "out" read it), the others when asked.
+// ("v": how it moves over the screen, only while "motion" is read: meshtrace.js keeps where every corner was)
+const PARTS = { s: { prec: 'f32', fours: 2 }, g: { fours: 1 }, w: { fours: 1 }, m: { prec: 'f32', fours: 1 }, v: { prec: 'f32', fours: 2 } };
+const asksMotion = (c) => c.asked('motion') && c.wired('trace');
+const partsOf = (c) => ['s', ...(asksGlow(c) ? ['g'] : []), ...(c.choice('wire') !== 'off' ? ['w'] : []), ...(asksLook(c) ? ['m'] : []), ...(asksMotion(c) ? ['v'] : [])];
+// Which of the fours each part has (from 1), and how many there are.
+const placesOf = (parts) => { const at = { n: 0 }; for (const k of parts) { at[k] = at.n + 1; at.n += PARTS[k].fours; } return at; };
+// Which fours each grid is made of, the colour first (it has none of them: it is made of col and more).
+const needsOf = (parts) => { const at = placesOf(parts); return [[], ...parts.map((k) => Array.from({ length: PARTS[k].fours }, (_, j) => at[k] + j))]; };
+// What is drawn where a triangle is: the colour (what the function gives), and more1, more2, … for the other grids.
+const drawn = (c, parts) => {
+  const at = placesOf(parts), text = { s: () => facing(c, `v${at.s}`, `v${at.s + 1}`), g: () => glowing(c, `v${at.g}`), w: () => wiring(c, `v${at.w}`), m: () => `  return vec4f(v${at.m}.xyz, floor(v${at.m}.w + 0.5));`, v: () => moving(`v${at.v}`, `v${at.v + 1}`) };
+  return parts.map((k, j) => `  {\n${text[k]().replace(/\n  return ([^;]+);$/, (all, v) => `\n  more${j + 1} = ${v};`).replace(/^  return ([^;]+);$/, (all, v) => `  more${j + 1} = ${v};`)}\n  }\n`).join('') + coloured(c);
+};
 const asksLook = (c) => c.asked('look') || c.asked('metal') || c.asked('id');
 const asksGlow = (c) => c.choice('emission') !== 'off' && (c.asked('glow') || c.asked('out'));
 export const renderMesh = {
@@ -324,28 +389,36 @@ export const renderMesh = {
   icon: '<path d="M12 3 4 8v8l8 5 8-5V8z"/><path d="M4 8l8 5 8-5M12 13v8"/>',
   in: [{ name: 'mesh', type: 'mesh', help: 'the triangles to draw: the "mesh" of a Mesh In' },
     { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front, or through the camera of the project' }],
-  types: { out: 'color', surface: 'surface', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, id: { type: 'mono', label: 'id' } },
-  onAsk: ['id'],
+  types: { out: 'color', surface: 'surface', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, id: { type: 'mono', label: 'id' }, albedo: { type: 'color', label: 'albedo' }, motion: { type: 'vector', label: 'flow' } },
+  onAsk: ['id', 'motion'],
+  // What it reads of a triangle beside its corners, its colour, rough and metal and, when it has them, its pictures:
+  // for a bake that is only drawn (smartbake.js, cookgeo.js slimOf). As corner() above reads them.
+  takes: (get, graph) => ({ flat: '', smooth: 's' }[get('facets')] ?? 'n') + (get('wire') === 'faces' ? 'e' : '') + (get('colours') === 'groups' || graph?.tint != null ? 'g' : ''),
+  fresh: { bake: 'auto' }, // (a graph from before keeps its kernels; a Render Mesh added now bakes what stands still)
   params: {
     facets: { v: 'as made', choice: ['as made', 'flat', 'smooth'], help: 'how the light falls on the faces. "as made": as the file says (a low-poly model is mostly made with flat faces). "flat": every triangle one face, sharp edges. "smooth": corners that lie on each other share one way they face, so it is round' },
     cull: { v: 'none', choice: ['none', 'back'], help: '"back" leaves out the faces that turn away from the camera: a little faster, for a closed model. "none" draws both sides, for a model with open sides (a plane, a leaf)' },
     grid: { v: 'picture', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine it is drawn: "picture" goes with the pixels of the picture, two cells along each side of one, so edges are smooth; "fine" is twice as fine as the grid of the canvas' },
     gain: { v: 1, min: 0, max: 10, help: 'brightness of its colours' },
+    bake: { tab: 'Advanced', v: 'off', choice: ['auto', 'off'], help: '"auto": the part of the mesh chain before it that stands still is worked out once and kept, with only the triangles that are really there (a Poly Extrude on a group leaves most of its room empty), instead of again in every corner at every picture. ' +
+      'Where a node of the chain moves, the part before that node is kept; and where the part that moves only moves its triangles without making or losing any (the distance of a Poly Extrude on a sound, a Mesh Deform), that part is worked out live for the triangles that are there alone. While you change a number of the still part the mesh is live, so the picture answers at once, and it is baked again a moment after. "off": the whole chain is worked out at every picture, as before. ' +
+      'Not baked: a mesh with the pictures of a Mesh In, the copies of a Copy to Points, or parts that glow' },
+    colours: { late: true, fixed: true, v: 'file', choice: ['file', 'groups', 'objects'], help: 'the colours it is drawn in. "file": as the file and the nodes before it say. "groups": every group of faces (of a Mesh Group, a Poly Extrude, a Bevel Extrude) a colour of its own, faces in no group light grey, to see what is what. "objects": every object of the file a colour of its own' },
+    wire: { late: true, fixed: true, v: 'off', choice: ['off', 'faces', 'triangles'], help: 'lines on the edges, as a wireframe. "faces": the edges of the faces as they were made (a quad is one face, not two triangles), in a graph of the SOP layer; elsewhere every triangle. "triangles": every triangle. Only the nearest faces show their lines, so what is behind stays hidden' },
+    wireWidth: { label: 'wire width', late: true, when: { wire: ['faces', 'triangles'] }, v: 1.5, min: 0.25, max: 12, soft: [0.5, 4], px: true, help: 'how wide the lines of the wireframe are, in pixels' },
+    wireColour: { label: 'wire colour', late: true, when: { wire: ['faces', 'triangles'] }, v: [0.06, 0.06, 0.07], help: 'the colour of the lines of the wireframe' },
     emission: { v: 'file', choice: ['file', 'off'], help: '"file": what the file says gives light of itself (an emissive material, a lamp, a screen) shines in its colour, also where no lamp reaches; "off": nothing shines of itself' },
   },
   hold: {
     prec: 'f16',
     scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
-    steps: (c) => [
-      { to: '', ...sheetOf(c), count: 'mesh', blend: () => 'nearest', more: 4, tri: true, splat: (k) => corner(k, 'color'), frag: coloured },
-      { to: 's', ...sheetOf(c), prec: 'f32', count: 'mesh', blend: () => 'nearest', more: 4, tri: true, splat: (k) => corner(k, 'light'), frag: facing },
-      ...(asksGlow(c) ? [{ to: 'g', ...sheetOf(c), count: 'mesh', blend: () => 'nearest', more: 4, tri: true, splat: (k) => corner(k, 'glow'), frag: glowing }] : []),
-      ...(asksLook(c) ? [{ to: 'm', ...sheetOf(c), prec: 'f32', count: 'mesh', blend: () => 'nearest', more: 4, tri: true, splat: (k) => corner(k, 'look'), frag: () => '  return vec4f(col.xyz, floor(col.w + 0.5));' }] : []),
-    ],
+    // One pass that draws the triangles into every grid that is asked for (the backend draws it in two where the card
+    // does not take that many at once: core/webgpu.js and core/webgl2.js, "also").
+    steps: (c) => { const parts = partsOf(c); return [{ to: '', ...sheetOf(c), also: parts.map((k) => ({ to: k, ...(PARTS[k].prec ? { prec: PARTS[k].prec } : null) })), count: 'mesh', blend: () => 'nearest', more: 4, vary: placesOf(parts).n, needs: needsOf(parts), tri: true, splat: (k) => corner(k, parts), frag: (k) => drawn(k, parts) }]; },
   },
   out: {
     // With one soft lamp: what the colour is, times how much it faces that lamp.
-    out: (c) => { c.read(c.grid + '_s'); if (asksGlow(c)) { c.read(c.grid + '_g'); c.lib('linear'); } return `  let col: vec4f = ${c.grid}At(p);
+    out: (c) => { c.read(c.grid + '_s'); if (asksGlow(c)) { c.read(c.grid + '_g'); c.lib('linear'); } return `  let col: vec4f = ${wiredOver(c, `${c.grid}At(p)`)};
   let s: vec4f = ${c.grid}_sAt(p);
   let m: vec2f = s.xy / max(s.w, 0.0001);
   let n: vec3f = vec3f(m, sqrt(max(1.0 - dot(m, m), 0.0)));
@@ -354,12 +427,27 @@ export const renderMesh = {
   return vec4f(col.rgb * lit + toScreen(g), col.a);` : `
   return vec4f(col.rgb * lit, col.a);`}`; },
     surface: surfaceOut.surface, depth: surfaceOut.depth, normal: surfaceOut.normal,
+    albedo: (c) => `  return ${c.grid}At(p);`, // (its colour before any light: the Layer above the picture)
+    // how it moves over the screen, in pixels a second: of the nearest of the four cells around a place that holds a triangle
+    motion: (c) => { if (!asksMotion(c)) return '  return vec4f(0.0);'; c.read(c.grid + '_v'); return `  let last: vec2i = ${lastOf(c)};
+  let q: vec2f = p / ${cellOf(c)} - 0.5;
+  let o: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  var best: f32 = -1.0;
+  var got: vec4f = vec4f(0.0);
+  for (var k: i32 = 0; k < 4; k++) {
+    let a: vec2i = vec2i(k & 1, k >> 1u);
+    let s: vec4f = ${c.grid}_vRaw(clamp(o + a, vec2i(0), last));
+    let w: f32 = mix(1.0 - t.x, t.x, f32(a.x)) * mix(1.0 - t.y, t.y, f32(a.y));
+    if (s.w > 0.5 && w > best) { best = w; got = s; }
+  }
+  return vec4f(got.xy, 0.0, got.w);`; },
     // the number of the object, and in y the number of the copy (from 1; 0 when it is not one of Copy to Points)
     id: (c) => nearestOf(c, 'vec4f(got.z, max(got.w - 1.0, 0.0), 0.0, 0.0)'),
   },
   // What surfacerig.js wires into a Shade: the colour without light, and the material of every pixel.
   parts: {
-    plain: (c) => `  return ${c.grid}At(p);`,
+    plain: (c) => `  return ${wiredOver(c, `${c.grid}At(p)`)};`,
     look: (c) => { c.read(c.grid + '_m'); return `  let m: vec4f = ${c.grid}_mAt(p);
   let w: f32 = min(m.w, 1.0);
   let r: f32 = clamp(m.x / max(w, 0.0001), 0.05, 1.0);
@@ -377,6 +465,7 @@ export const renderMesh = {
 // exact in its map; around a lamp only its corners are, which a low-poly world hardly shows.
 export const meshShadow = {
   hidden: true, group: 'Utility', title: 'Mesh Shadow', help: 'A mesh as the lamp sees it.',
+  takes: () => '', // (of a triangle it reads its corners and no more: smartbake.js)
   in: [{ name: 'mesh', type: 'mesh' }, { name: 'room' }, { name: 'la' }, { name: 'lb' }, { name: 'lc' }], types: { out: 'value' }, params: {},
   hold: {
     prec: 'f32', scale: () => 1,

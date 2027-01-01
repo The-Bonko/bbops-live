@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: what a mesh costs live and baked on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  pre { background: #14161a; padding: 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 14px; position: relative; z-index: 2; }
+  #stage { position: fixed; inset: 0; z-index: 1; display: none; }
+  #stage canvas { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<h1>A mesh, live and baked, on this device</h1>
+<p>Draws a sphere with its faces pushed out and twisted, lit, while the camera turns: at three sizes, with one and with three extrudes in a row, each time worked out in every picture ("live") and from a baked copy ("baked"). It writes the ms of a picture. About a minute. Keep the screen on until it says "Done", then press "Copy result" and paste it to Claude.</p>
+<button id="go">Start the measurement</button>
+<button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
+<pre id="out">Not started.</pre>
+<div id="stage"></div>
+<script>
+  // When the module below cannot load (a file that is not on the site), the button would do nothing: say so instead.
+  setTimeout(() => { if (!document.getElementById('go').onclick) document.getElementById('out').textContent = 'The page could not load its scripts (tools/phone/bakecost.js or the runtime). Reload, or tell Claude.'; }, 8000);
+</script>
+<script type="module">
+  // The same graphs as tools/measure/bakebudget.mjs (tools/phone/bakecost.js), mounted one after another in a layer that
+  // fills the screen, with the fixed step (run). ?frames=40 measures longer, ?backend=webgl2 asks for WebGL2, ?q=high the
+  // quality of a computer (the Web level has room for 65 536 places).
+  import { mount } from '../../runtime/src/core/live.js';
+  import { scene, sizeOf, measure, cooked } from './bakecost.js';
+  const q = new URLSearchParams(location.search), FRAMES = +(q.get('frames') || 24), BACKEND = q.get('backend') || 'auto', QUALITY = q.get('q') || 'low';
+  const out = document.getElementById('out'), go = document.getElementById('go'), copy = document.getElementById('copy'), stage = document.getElementById('stage');
+  const lines = [], show = () => { out.textContent = lines.join('\n'); };
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Select and copy by hand'; } };
+  const CASES = []; for (const chain of [1, 3]) for (const places of (QUALITY === 'low' ? [4000, 16000, 65000] : [16000, 65000, 260000])) for (const baked of [false, true]) CASES.push([places, chain, baked]);
+  go.onclick = async () => {
+    go.disabled = true; lines.length = 0;
+    let awake = null; try { awake = await Promise.race([navigator.wakeLock?.request('screen'), new Promise((r) => setTimeout(r, 1000))]); } catch {} // (a browser that waits for a gesture does not hold it up)
+    lines.push(`${navigator.userAgent}`, `screen ${innerWidth} x ${innerHeight} at ${devicePixelRatio}`); show();
+    stage.style.display = 'block';
+    for (const [places, chain, baked] of CASES) {
+      let live = null; const size = sizeOf(places, chain), name = `${size.real} triangles (${size.places} places, ${chain} extrude${chain > 1 ? 's' : ''}) ${baked ? 'baked' : 'live'}`;
+      try {
+        live = await mount({ graph: scene(places, baked, true, false, chain), into: stage, backend: BACKEND, quality: QUALITY, paused: true, governor: false });
+        let B = null; live._feature.observe = ({ backend }) => { B = backend; };
+        await live.loaded?.(); await live.run(3);
+        if (baked) await cooked(live);
+        const ms = await measure(live, B, FRAMES);
+        lines.push(`${name} on ${live.st.backend}: ${ms.toFixed(1)} ms a picture`);
+      } catch (e) { lines.push(`${name}: ${e.message}`); }
+      live?.destroy?.(); show();
+    }
+    stage.style.display = 'none'; lines.push('Done'); show();
+    copy.disabled = false; go.disabled = false; awake?.release?.();
+  };
+</script>
+</body>
+</html>

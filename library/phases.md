@@ -28,5 +28,5 @@ One time becomes a few movements after each other. Write them as "spin 0.6, stre
 - vary = 0 (0 to 1): how much every point has a character of its own: its own tempo, its own start (and its own spring), the same every time for the same "seed"
 - seed = 1 (0 to 99): another seed: another character for every point with "vary"
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Spin, then grow"

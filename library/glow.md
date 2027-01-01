@@ -23,16 +23,17 @@ The glow around bright parts, as a lamp or a screen has it: everything brighter 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "Text that glows"
+## Used in (16, the recipes and the smallest first)
 - recipe "Something that follows the mouse"
-- recipe "Moves to the music"
 - recipe "Outlines"
-- recipe "Trails of light"
 - recipe "A button that reacts"
-- recipe "A slow ring of glowing points in 3D"
 - recipe "A key that lights it up"
-- example "Volumes: a glowing ball inside a dark cloud"
+- recipe "Text that glows"
+- recipe "Moves to the music"
+- recipe "A slow ring of glowing points in 3D"
+- recipe "Trails of light"
+- example "A word in the air as a hologram"
+- example "Face Tracker: lines of light on your face, brighter when you open your mouth"
 - example "Volumes: a fire, and the smoke it leaves"
 - example "Hand Tracker: a light that you hold between your fingers"
-- example "Face Tracker: lines of light on your face, brighter when you open your mouth"
+- and 4 more

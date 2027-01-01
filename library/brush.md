@@ -38,7 +38,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - Chalk: {"size":34,"hairs":0.9,"fine":40,"dry":0.7,"reach":4,"swift":0.1,"tip":0}
 - Wide brush: {"size":120,"hairs":0.8,"fine":22,"dry":0.6,"reach":8}
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Paint with the mouse"
 - recipe "How much is painted"
 - example "A game of the effect itself: paint 80% of the wall in 20 seconds, then click to play again; the best stays"

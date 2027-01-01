@@ -33,16 +33,17 @@ A noise in space, read at the place of each point (x, y and z) without a picture
 - snap = "off" (one of off | 4 ways | 8 ways) [only when type is lines]: for "lines": "off" goes straight to the next place, "4 ways" only across and up or down (first one, then the other), "8 ways" also at 45 degrees
 - readat = "place" (one of place | home): where a point reads the noise: where it is now, or at its home (where it was made or born), so the noise does not slide under a point that moves
 
-## Used in
+## Used in (16, the recipes and the smallest first)
 - recipe "Letters that drift apart"
+- recipe "Beads in the light"
 - recipe "Text made of dust"
-- recipe "Fireflies"
-- recipe "A thousand sparks light a wall"
-- recipe "Sparks that light a word"
-- recipe "Sparks in smoke"
+- recipe "A drop of liquid"
+- recipe "Wandering spots"
 - recipe "Glass that follows its points"
 - recipe "A landscape of points"
-- recipe "Wandering spots"
-- recipe "Beads in the light"
-- recipe "A drop of liquid"
-- example "Tracked Labels: a note on everything that moves"
+- recipe "Fireflies"
+- recipe "A thousand sparks light a wall"
+- recipe "Sparks in smoke"
+- recipe "Sparks that light a word"
+- example "Neighbours: every letter has its own piece of ground"
+- and 4 more

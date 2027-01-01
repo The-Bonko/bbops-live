@@ -36,7 +36,7 @@ One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, 
 - tint = [0.231,0.357,1] (a list of 3): the colour for "vary color"
 - seed = 0 (0 to 1000): another number is another variation
 
-## Used in
+## Used in (3, the recipes and the smallest first)
+- example "Mushrooms: a shape written as code"
 - example "Endless: one block repeated to the horizon, each cell its own size, turn and colour"
 - example "Melting grid: one ball, repeated"
-- example "Mushrooms: a shape written as code"

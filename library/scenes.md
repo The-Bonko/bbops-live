@@ -43,7 +43,7 @@ Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe:
 - back6 = "start again" (one of start again | go on): what scene 6 does when it comes back into view: its simulations start again, or go on where they were
 - back7 = "start again" (one of start again | go on): what scene 7 does when it comes back into view: its simulations start again, or go on where they were
 
-## Used in
-- example "Menu: a bar that goes to three scenes"
+## Used in (3, the recipes and the smallest first)
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
 - example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"
+- example "Menu: a bar that goes to three scenes"

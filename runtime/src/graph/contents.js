@@ -90,15 +90,30 @@ const brief = (chain) => Object.entries(chain.nodes).map(([id, n]) => `  ${id} =
 // One node in short: what it is, what goes in and out, and every slider with where it starts. The whole page (what each
 // slider does, presets, where it is used) is one call away: an agent reads that for the two or three nodes it has to know well.
 const SLIDERS = 14, CHOICES = 8;
+// Where a node is used: the recipes and examples with it in them, also inside a subnet of theirs. Recipes first, then the
+// smallest graphs: the way in is at the top. Worked out from the catalogue, never kept by hand.
+const typesIn = (nodes, into = new Set()) => { for (const n of Object.values(nodes || {})) { if (n?.type) into.add(n.type); if (n?.graph?.nodes) typesIn(n.graph.nodes, into); } return into; };
+const sizeOf = (e) => Object.keys(e.chain.nodes || {}).length;
+export function usedIn(type, entries) {
+  return (entries || []).filter((e) => e.chain && (e.kind === 'recipe' || e.kind === 'example') && (e.types?.includes(type) || typesIn(e.chain.nodes).has(type)))
+    .map((e, i) => [e, i]).sort(([a, i], [b, j]) => (a.kind === b.kind ? 0 : a.kind === 'recipe' ? -1 : 1) || sizeOf(a) - sizeOf(b) || i - j).map(([e]) => e);
+}
+// The line of the card: how many, and the first few by name.
+export function usedLine(type, entries, most = 3) {
+  const used = usedIn(type, entries);
+  return used.length ? `used in ${used.length}: ${used.slice(0, most).map((e) => `${e.kind} "${e.title}"`).join(', ')}${used.length > most ? ', …' : ''}` : '';
+}
 const start = (p) => (p.choice ? `${JSON.stringify(p.v)} of ${p.choice.slice(0, CHOICES).join('|')}${p.choice.length > CHOICES ? '|…' : ''}` : typeof p.v === 'number' ? `${p.v} (${p.min ?? '?'}..${p.max ?? '?'})` : Array.isArray(p.v) ? JSON.stringify(p.v) : JSON.stringify(String(p.v).length > 24 ? String(p.v).slice(0, 23) + '…' : p.v));
-export function nodeCard(type, library) {
+export function nodeCard(type, library, entries = null) {
   const d = library[type];
   if (!d) return null;
+  const used = entries ? usedLine(type, entries) : '';
   const all = sliders(d), shown = all.slice(0, SLIDERS);
   return `${type}: ${d.title}${d.version > 1 ? `, "version": ${d.version}` : ''}${d.memory ? ' [memory: plays from the start]' : ''} ${portsOf(d)}. ${short(d.help, 220)}` +
     (shown.length ? `\n  ${shown.map(([k, p]) => `${k}=${start(p)}`).join(', ')}${all.length > shown.length ? `, and ${all.length - shown.length} more` : ''}` : '') +
     (d.fresh ? `\n  in a new graph write ${JSON.stringify(d.fresh)}` : '') +
-    (d.begin ? `\n  a pair: "block": "<id of its ${library[d.pair]?.title}>" beside its "type"` : '');
+    (d.begin ? `\n  a pair: "block": "<id of its ${library[d.pair]?.title}>" beside its "type"` : '') +
+    (used ? `\n  ${used}` : '');
 }
 export function aboutPage(words, chains, types, library, entries, full = false, fit = null) {
   // fit: what of the words the first recipe leaves out ({ missing: [{ what, add }], space }), from tools/asking.mjs fitOf
@@ -112,7 +127,7 @@ export function aboutPage(words, chains, types, library, entries, full = false, 
     (first && fit?.space ? 'It is in 3D, and the words ask nothing of space or light: a flat start may be shorter.\n\n' : '') +
     (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
     (full ? `## The nodes for it, in full\n\n${near.map(page).join('\n')}\n`
-      : `## The nodes for it (name=start value; "node <type> <type>" for what every slider does, about --full for all of them at once)\n\n${near.map((t) => nodeCard(t, library)).join('\n')}\n\n`) +
+      : `## The nodes for it (name=start value; "node <type> <type>" for what every slider does, about --full for all of them at once)\n\n${near.map((t) => nodeCard(t, library, entries)).join('\n')}\n\n`) +
     (!full ? `## Every other node: find "<words>" (or list everything)\n` : `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !near.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`);
 }
 
@@ -121,7 +136,15 @@ const NOTES = { Layout: `Copies of one design (a block that is in a Layout more 
 Make the copies differ by a rule, beside "params": "vary": { "<slider>": { "how": "random", "from": 10, "to": 40, "seed": 1 } } (or "how": "order",
 or a "list" of colours, words or numbers). A value for one copy: "copies": { "3": { "<slider>": 5 } }. "seed": 12 beside "graph" draws all chance again.
 "how": "size", "field" or "age" follows the mask of the copy while it plays: several sliders that follow one of them change together.
-The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.` };
+The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.`,
+  // (what stands still: stillness.js; the lines "motion" of check say it of one graph)
+  '3D': `What stands still is worked out once. Every node stands still or moves: it moves when it reads the time, a sound, the
+pointer, a camera or a film, keeps a memory (a simulation, a block), has keys or a Drive on a slider, or comes after a node that
+does. check says which, and why, on its lines "motion". So put what moves last in a chain of mesh nodes:
+the still part before it is baked by itself ("bake: auto" on the Render Mesh), only its real triangles kept, and what moves
+stays live. A cooked node (Mesh Compact, Boolean, Smooth) freezes what comes in, so wind before it is not seen after it:
+check warns. A node with "frozen" gives a mesh that was kept of it in the studio (Freeze), and the nodes before it are not
+built; take "frozen" off the node to change what is before it.` };
 export function topicPage(topic, library, entries) {
   const mine = topic === 'Everything' ? entries : entries.filter((e) => e.topics.includes(topic)), of = (kind) => mine.filter((e) => e.kind === kind), out = [`# ${topic}`, ...(NOTES[topic] ? ['', NOTES[topic]] : [])];
   const node = (e) => `- ${e.type}: ${e.title} ${portsOf(library[e.type])}. ${short(e.help)}`, start = (e) => `- "${e.title}": ${e.kind === 'recipe' ? short(e.help) : e.types.filter((t) => t !== 'output').slice(0, 9).join(', ')}`;
@@ -137,7 +160,7 @@ export function nodePage(type, library, entries, lean = false) {
   const d = library[type];
   if (!d) return null;
   const say = (h, most) => (lean ? short(h, most) : h);
-  const used = entries.filter((e) => e.chain && e.types.includes(type)), kinds = (p) => (p.choice ? `one of ${p.choice.join(' | ')}` : typeof p.v === 'number' ? `${p.min ?? '?'} to ${p.max ?? '?'}` : typeof p.v === 'string' ? 'text' : Array.isArray(p.v) ? `a list of ${p.v.length}` : '');
+  const used = usedIn(type, entries), kinds = (p) => (p.choice ? `one of ${p.choice.join(' | ')}` : typeof p.v === 'number' ? `${p.min ?? '?'} to ${p.max ?? '?'}` : typeof p.v === 'string' ? 'text' : Array.isArray(p.v) ? `a list of ${p.v.length}` : '');
   const out = [`# ${type}: ${d.title}`, `Shelf: ${d.group}`, ...(d.version > 1 ? [`Write "version": ${d.version} beside its "type"`] : []), '', say(d.help || '', 320), ...(d.begin ? ['', `It is one of a pair: give it "block": "<id of its ${library[d.pair]?.title}>" beside its "type", or it remembers nothing.`] : d.end ? ['', `It is one of a pair: its ${library[d.pair]?.title} says which End it belongs to, with "block": "<id of this node>" beside its "type".`] : [])];
   if (d.memory) out.push('', 'It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).');
   out.push('', '## In', ...((d.in || []).length ? d.in.map((i) => `- ${i.name} (${i.type || 'any'})${i.label && i.label !== i.name ? ` "${i.label}"` : ''}${i.help ? `: ${say(i.help, 90)}` : ''}`) : ['- nothing']));
@@ -146,7 +169,8 @@ export function nodePage(type, library, entries, lean = false) {
   if (sliders(d).length) out.push('', '## Sliders (name = start value, range)', ...sliders(d).map(([k, p]) => `- ${k} = ${JSON.stringify(p.v)}${kinds(p) ? ` (${kinds(p)})` : ''}${typeof p.v === 'number' && !p.choice && !portable(p) ? ' [takes no wire]' : ''}${p.when ? ` [only when ${Object.entries(p.when).map(([a, b]) => `${a} is ${[].concat(b).join(' or ')}`).join(', ')}]` : ''}${p.help ? `: ${say(p.help, 90)}` : ''}`));
   if (d.fresh) out.push('', `Always write these in a new graph, as the studio does (the start values above are for older graphs): ${JSON.stringify(d.fresh)}`);
   if (d.presets?.length) out.push('', ...(lean ? [`Presets: ${d.presets.map((p) => p.name).join(', ')}`] : ['## Presets', ...d.presets.map((p) => `- ${p.name}: ${JSON.stringify(p.params)}`)]));
-  if (used.length) out.push('', '## Used in', ...used.slice(0, lean ? 3 : 12).map((e) => `- ${e.kind} "${e.title}"`));
+  const shown = lean ? 3 : 12;
+  if (used.length) out.push('', `## Used in (${used.length}, the recipes and the smallest first)`, ...used.slice(0, shown).map((e) => `- ${e.kind} "${e.title}"`), ...(used.length > shown ? [`- and ${used.length - shown} more`] : []));
   if (lean) out.push('', `(in short: "node ${type}" alone gives every word)`);
   return out.join('\n') + '\n';
 }

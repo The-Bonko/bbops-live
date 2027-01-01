@@ -174,7 +174,7 @@ export function costOf({ graph, nodes, fns, used, solvers, held, grid, grids, pa
         const rest = name.replace(/^[sh]_/, ''), id = ids.find((i) => rest === i || rest.startsWith(i + '_'));
         if (!id) continue;
         const owner = nodes[id].owner && nodes[nodes[id].owner] ? nodes[id].owner : null;
-        const word = (owner ? id.slice(owner.length + 1) : rest.slice(id.length + 1)).split('_').find((w) => w && !/^\d+$/.test(w)) || '';
+        const word = (owner ? id.slice(owner.length).replace(/^_/, '') : rest.slice(id.length + 1)).split('_').find((w) => w && !/^\d+$/.test(w)) || '';
         node = namedOf(owner || id); part = PART_SAID[word] ?? word;
       }
       const key = node + '|' + part, was = found.get(key);
@@ -186,5 +186,42 @@ export function costOf({ graph, nodes, fns, used, solvers, held, grid, grids, pa
     return [...found.values()].sort((a, b) => b.ms - a.ms).slice(0, most).map(({ with: w, ...x }) => ({ ...x, ms: Math.round(x.ms * 1e4) / 1e4,
       inside: Object.entries(w).filter(([, v]) => v >= x.ms * 0.05).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id) }));
   }
-  return { ids, keepable, load, lower, most, namedOf, often, ownerOf };
+  // How long the kernels took to build, per node: spans = { pass: { at, done, kept?, ms? } } as the backends give them
+  // (buildSpan; a pass that WebGL2 splits per grid comes as pass/0, pass/1). The browser builds several side by side, so a
+  // kernel counts for what it added to the wait: from when it was handed over, or when the one done before it was done,
+  // until it was done itself. So the times add up to the whole wait, and the one that holds everything up is the largest.
+  // A pipeline kept from a graph before (WebGPU) is there at once, and counts for what it took when it was made. One kernel
+  // may hold a chain of nodes: as the load does, its time is shared over them by the guess of their work, and the list of
+  // kernels names the others in it. Only the passes of the graph: the small pictures of the studio are left out.
+  // { nodes: { id: ms }, total, wait, kept, count, top: [{ node, part, ms, passes, inside }] }, or null before any is there.
+  function built(spans) {
+    const pass = (n) => (n === 'image' ? 'image' : n.split('/')[0]);
+    const list = Object.entries(spans || {}).filter(([n]) => n === 'image' || (passes[pass(n)] && !passes[pass(n)].extra));
+    if (!list.length) return null;
+    const own = {};
+    let last = -Infinity, from = Infinity, to = -Infinity, kept = 0;
+    for (const [n, x] of list.filter(([, x]) => !x.kept && x.done >= x.at).sort((a, b) => a[1].done - b[1].done)) { // (a span that ends before it began says nothing)
+      own[pass(n)] = (own[pass(n)] || 0) + Math.max(0, x.done - Math.max(x.at, last));
+      last = Math.max(last, x.done); from = Math.min(from, x.at); to = Math.max(to, x.done);
+    }
+    for (const [n, x] of list.filter(([, x]) => x.kept)) { own[pass(n)] = (own[pass(n)] || 0) + (x.ms || 0); kept++; }
+    // What each kernel holds, by the guess of the load (the same as a measured time is shared out by).
+    const inside = {};
+    for (const n of Object.keys(own)) {
+      const root = n === 'image' ? 'compose' : n;
+      if (!fns.has(root)) continue;
+      const mine = {};
+      for (const [f, k] of evaluations(root)) { const id = ownerOf(f); if (id) { const to = namedOf(id); mine[to] = (mine[to] || 0) + k * analyse(f).own; } }
+      inside[n] = { mine, all: Object.values(mine).reduce((a, b) => a + b, 0) };
+    }
+    const nodes = {};
+    for (const [n, ms] of Object.entries(own)) {
+      const held = inside[n];
+      if (held?.all) for (const [id, u] of Object.entries(held.mine)) nodes[id] = (nodes[id] || 0) + ms * u / held.all;
+      else { const top = measuredPasses({ [n]: ms }, {}, 1)[0]; if (top?.node) nodes[top.node] = (nodes[top.node] || 0) + ms; }
+    }
+    const total = Object.values(own).reduce((a, b) => a + b, 0);
+    return { nodes, total, wait: to > from ? to - from : 0, kept, count: list.length, top: measuredPasses(own, inside, 5) };
+  }
+  return { built, ids, keepable, load, lower, most, namedOf, often, ownerOf };
 }

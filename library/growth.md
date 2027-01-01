@@ -31,5 +31,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - Frost: {"kind":"frost","speed":0.6}
 - Veins: {"kind":"veins","speed":0.5}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Ice that grows over a logo"

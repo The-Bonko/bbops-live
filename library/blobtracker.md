@@ -34,5 +34,5 @@ Finds things in a picture and gives every one a point in its middle, with its ow
 - size = 4 (0 to 200): radius of a point, in pixels
 - colour = [1,1,1] (a list of 3): the colour of the points; it fades with "seen"
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Tracked Labels: a note on everything that moves"

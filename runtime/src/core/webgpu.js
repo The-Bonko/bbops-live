@@ -15,6 +15,19 @@ import { UPSCALE_PASSES } from './upscale.js';
 import { SMOOTH } from './smooth.js';
 import { layerName, layerOf, layersOf } from './letterlayers.js';
 
+// The grids one pass draws into, in groups the device takes at once: at most maxColorAttachments of them, and no more
+// bytes per sample than it allows (each format at a multiple of the bytes of one of its numbers, as the limit counts).
+// By formats: indexes into them, in order. One group is one pass.
+export function drawGroups(formats, limits) {
+  const bytes = (f) => (f.startsWith('rgba32') ? [16, 4] : f.startsWith('rgba16') ? [8, 2] : f.startsWith('r32') ? [4, 4] : [4, 1]);
+  const most = limits?.maxColorAttachments || 8, room = limits?.maxColorAttachmentBytesPerSample || 32, groups = [];
+  let now = null, sum = 0;
+  formats.forEach((f, k) => {
+    const [size, align] = bytes(f), at = Math.ceil(sum / align) * align;
+    if (!now || now.length >= most || at + size > room) { now = [k]; sum = size; groups.push(now); } else { now.push(k); sum = at + size; }
+  });
+  return groups;
+}
 // A pass that draws points with a depth buffer: the nearest covers.
 const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
 // A splat pass that asks for the nearest point by atomics (Render Points "nearest"): ?atomic=0 draws it with the depth
@@ -46,7 +59,8 @@ export function gpu() {
     const requiredFeatures = ['shader-f16', 'subgroups', 'timestamp-query'].filter((f) => adapter.features.has(f));
     // Without asking, a buffer holds 256 MB and a kernel sees 128 MB of it, whatever the card can do. The sums of points
     // that are scattered into a volume ask more than that from about 170 cells a side.
-    const requiredLimits = Object.fromEntries(['maxBufferSize', 'maxStorageBufferBindingSize'].map((k) => [k, adapter.limits[k]]));
+    const requiredLimits = Object.fromEntries(['maxBufferSize', 'maxStorageBufferBindingSize', 'maxColorAttachmentBytesPerSample'].map((k) => [k, adapter.limits[k]]));
+    // (maxColorAttachmentBytesPerSample: 32 without asking, which is two f32 grids; a Render Mesh draws into up to five at once)
     // An adapter gives one device, so a second try needs a new adapter.
     const device = await adapter.requestDevice({ requiredFeatures, requiredLimits }).catch(async () => (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })).requestDevice());
     device.lost.then((e) => { shared = null; for (const tell of [...running]) tell(e); });
@@ -66,21 +80,24 @@ function pipelineOf(device, kind, code, entries, rest, module, groupLayouts = []
   const all = kept.get(device), key = JSON.stringify([kind, entries, rest, groupLayouts]) + code;
   let made = all.get(key);
   all.delete(key);
+  pipelineOf.fresh = !made || (now && !made.got); // (for the build times of the Perf panel: kept from a graph before, or made now)
   if (!made || now && !made.got) {
     handed++;
+    const t0 = Date.now();
     const bgl = entries && device.createBindGroupLayout({ entries });
     const layout = entries ? device.createPipelineLayout({ bindGroupLayouts: [bgl, ...groupLayouts.map((e) => device.createBindGroupLayout({ entries: e }))] }) : 'auto';
     const m = module(code);
     const desc = kind === 'compute' ? { layout, compute: { module: m, entryPoint: 'main' } }
       : { layout, vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: 'fs', targets: rest.targets }, ...(rest.depthStencil ? { depthStencil: rest.depthStencil } : null), primitive: { topology: rest.topology } };
-    if (now) made = { got: { pipe: kind === 'compute' ? device.createComputePipeline(desc) : device.createRenderPipeline(desc), bgl } };
+    if (now) made = { got: { pipe: kind === 'compute' ? device.createComputePipeline(desc) : device.createRenderPipeline(desc), bgl }, ms: Date.now() - t0 };
     else {
       const one = made = { got: null };
-      one.promise = (kind === 'compute' ? device.createComputePipelineAsync(desc) : device.createRenderPipelineAsync(desc)).then((pipe) => (one.got = { pipe, bgl }));
+      one.promise = (kind === 'compute' ? device.createComputePipelineAsync(desc) : device.createRenderPipelineAsync(desc)).then((pipe) => { one.ms = Date.now() - t0; return (one.got = { pipe, bgl }); });
       one.promise.catch(() => { if (all.get(key) === one) all.delete(key); }); // one that does not build says so again the next time
     }
   }
   made.promise ||= Promise.resolve(made.got);
+  pipelineOf.made = made; // (its ms, once it is there)
   all.set(key, made);
   if (all.size > MOST_KEPT) all.delete(all.keys().next().value);
   return now ? made.got : made.promise;
@@ -108,7 +125,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   ctx.configure(setup);
 
   const N = prog.N, handedBefore = handed;
-  const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set() };
+  const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildSpan: {} };
   const gone = (e) => { running.delete(gone); api.lost = true; console.warn('bbops live: WebGPU device lost:', e.message); api.onLost?.(); };
   running.add(gone);
   // What the device refuses while this graph draws (a pass with the wrong grids bound, a texture too many): it drops the
@@ -326,16 +343,20 @@ fn visit(i: u32, phase: u32) {
       extra = { uni, keys: null, kw: 0, kh: 0, ones: new Map() };
     } else if (p.kind === 'splat' && p.free) {
       // Points without a pool: the kernel works each one out from its row number.
-      code = decl + (p.more ? withMore(body, p.more) : body) + /* wgsl */ `
+      // also: more grids the same pass draws into (a Render Mesh): its fragment sets more1, more2, … for them. Where the
+      // card does not take them all at once (colour attachments, bytes per sample), they go in groups: the same text, each
+      // with the outputs of its group, drawn one after the other.
+      const outs = [p.to, ...(p.also || [])], fours = Array.from({ length: p.vary || 0 }, (_, k) => `v${k + 1}`);
+      const shared = decl + (p.also || []).map((_, k) => `var<private> more${k + 1}: vec4f;\n`).join('') + fours.map((v, k) => `var<private> vary${k + 1}: vec4f;\n`).join('') + (p.more ? withMore(body, p.more) : body) + /* wgsl */ `
 ${p.cols ? `fn patchCorner(vi: u32) -> vec2f { // rows of squares in one strip: the first and the last corner of a row twice, so the way to the next row shows nothing
   let k = clamp(i32(vi % ${p.cols[0] * 2 + 4}u) - 1, 0, ${p.cols[0] * 2 + 1});
   return vec2f(f32(k >> 1u) / ${p.cols[0]}.0, (f32(vi / ${p.cols[0] * 2 + 4}u) + f32(k & 1)) / ${p.cols[1]}.0);
 }
-` : ''}struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) fw: f32${p.more ? `, @location(3) more: vec${p.more === 4 ? 4 : 2}f` : ''} };
+` : ''}struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) fw: f32${p.more ? `, @location(3) more: vec${p.more === 4 ? 4 : 2}f` : ''}${fours.map((v, k) => `, @location(${4 + k}) ${v}: vec4f`).join('')} };
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VO {
   var o: VO;
   let corner = ${p.tri ? 'vec2f(f32(vi), 0.0)' : `${p.cols ? 'patchCorner(vi)' : 'vec2f(f32(vi & 1u), f32(vi >> 1u))'} * 2.0 - 1.0`};
-  let s = ${p.fn}(ii, corner);${p.more ? '\n  o.more = s.more;' : ''}
+  let s = ${p.fn}(ii, corner);${p.more ? '\n  o.more = s.more;' : ''}${fours.map((v, k) => `\n  o.${v} = vary${k + 1};`).join('')}
   o.uv = corner;
   o.fw = s.fw;
   o.col = s.col;${p.tri ? `
@@ -344,18 +365,30 @@ ${p.cols ? `fn patchCorner(vi: u32) -> vec2f { // rows of squares in one strip: 
   if (s.pos.z < 0.5) { o.pos = vec4f(2.0, 2.0, 0.0, 1.0); }`}
   return o;
 }
-${p.z ? `struct FO { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
+`;
+      const args = `i.uv, i.col, i.fw${p.more ? ', i.more' : ''}${fours.map((v) => `, i.${v}`).join('')}`;
+      const fsOf = (group) => (p.z ? `struct FO { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
 @fragment fn fs(i: VO) -> FO {
-  let c = ${p.frag}(i.uv, i.col, i.fw${p.more ? ', i.more' : ''});
+  let c = ${p.frag}(${args});
   if (c.a < 0.0) { discard; }
-  return FO(c, clamp(${p.z}(i.uv, i.col, i.fw${p.more ? ', i.more' : ''}), 0.0, 1.0));
+  return FO(c, clamp(${p.z}(${args}), 0.0, 1.0));
 }`
-  : `@fragment fn fs(i: VO) -> @location(0) vec4f { let c = ${p.frag}(i.uv, i.col, i.fw${p.more ? ', i.more' : ''});${isDeep(p) ? ' if (c.a < 0.0) { discard; }' : ''} return c; }`}`;
+        : outs.length > 1 ? `struct FO { ${group.map((g, k) => `@location(${k}) o${k}: vec4f`).join(', ')} };
+@fragment fn fs(i: VO) -> FO { let c = ${p.frag}(${args});${isDeep(p) ? ' if (c.a < 0.0) { discard; }' : ''} return FO(${group.map((g) => (g ? `more${g}` : 'c')).join(', ')}); }`
+        : `@fragment fn fs(i: VO) -> @location(0) vec4f { let c = ${p.frag}(${args});${isDeep(p) ? ' if (c.a < 0.0) { discard; }' : ''} return c; }`);
       // A fragment with an alpha below 0 is no part of the point (only asked for with "depth").
       // "depth": the nearest point covers, whatever the order of the rows (s.pos.w is the depth, 0 near).
-      const rest = { targets: [{ format: texFormat(p.to), ...(p.blend === 'nearest' ? null : { blend: p.blend === 'add' ? add : p.blend === 'max' ? most : over }) }],
-        ...(isDeep(p) ? { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } } : null), topology: p.tri ? 'triangle-list' : 'triangle-strip' };
-      make = (now) => pipelineOf(device, 'render', code, entries, rest, module, [], now);
+      const restOf = (group) => ({ targets: group.map((g) => ({ format: texFormat(outs[g]), ...(p.blend === 'nearest' ? null : { blend: p.blend === 'add' ? add : p.blend === 'max' ? most : over }) })),
+        ...(isDeep(p) ? { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } } : null), topology: p.tri ? 'triangle-list' : 'triangle-strip' });
+      const groups = drawGroups(outs.map((g) => texFormat(g)), device.limits);
+      code = shared + fsOf(groups[0]);
+      if (groups.length === 1) make = (now) => pipelineOf(device, 'render', code, entries, restOf(groups[0]), module, [], now);
+      else make = (now) => { // (parts: the pipelines of the groups after the first, and which grids each draws into)
+        const all = groups.map((g) => pipelineOf(device, 'render', shared + fsOf(g), entries, restOf(g), module, [], now));
+        const join = (ms) => ({ ...ms[0], outs: groups[0].map((g) => outs[g]), parts: ms.slice(1).map((m, k) => ({ pipe: m.pipe, outs: groups[k + 1].map((g) => outs[g]) })) });
+        return now ? join(all) : Promise.all(all).then(join);
+      };
+      if (groups.length === 1 && outs.length > 1) extra = { outs };
     } else if (p.kind === 'splat') {
       decl += `@group(0) @binding(${b}) var<storage, read> parts: array<Particle>;\n`;
       entries.push({ binding: b, visibility: VERTEX, buffer: { type: 'read-only-storage' } });
@@ -388,12 +421,24 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
 }`;
       make = (now) => pipelineOf(device, 'render', code, entries, { targets: [{ format }], topology: 'triangle-list' }, module, [], now);
     }
+    // How long it took to build, for the Perf panel (api.buildSpan, as on WebGL2): from handing it over until it was
+    // there. A pipeline kept from a graph before is there at once; it carries the time it took when it was made (kept).
+    if (!p.extra) {
+      const raw = make;
+      make = (now) => {
+        pipelineOf.fresh = true; pipelineOf.made = null;
+        // (Date.now: in a headless Chrome under load performance.now() was seen to step back some 100 ms between the two)
+        const at = Date.now(), r = raw(now), fresh = pipelineOf.fresh, one = pipelineOf.made;
+        const end = (m) => { if (!api.buildSpan[name]) { const done = Date.now(); api.buildSpan[name] = fresh ? { at, done } : { at, done, kept: true, ms: one?.ms ?? 0 }; } return m; };
+        return now ? end(r) : r.then(end);
+      };
+    }
     const q = passes[name] = { ...p, name, pipe: null, bgl: null, make: null, ...extra };
-    const take = (made) => made.then((m) => { q.pipe = m.pipe; q.bgl = m.bgl; if (m.pipes) { q.pipes = m.pipes; q.bgl1 = m.bgl1; } });
+    const take = (made) => made.then((m) => { q.pipe = m.pipe; q.bgl = m.bgl; if (m.pipes) { q.pipes = m.pipes; q.bgl1 = m.bgl1; } if (m.parts) { q.parts = m.parts; q.outs = m.outs; } });
     // A pass that is only asked for now and then (the probe of a wire) is
     // built the first time it runs: its kernel holds every node. (One that fills a model is there from the start: its grid is read at once.)
     if (p.lazy && p.extra) q.make = (now) => (now ? Object.assign(q, make(true)) : take(make()));
-    else if (!p.extra && rest?.has(name)) { q.make = (now) => (now ? Object.assign(q, make(true)) : make().then((m) => { if (!q.pipe) { q.pipe = m.pipe; q.bgl = m.bgl; if (m.pipes) { q.pipes = m.pipes; q.bgl1 = m.bgl1; } } })); q.rests = true; }
+    else if (!p.extra && rest?.has(name)) { q.make = (now) => (now ? Object.assign(q, make(true)) : make().then((m) => { if (!q.pipe) { q.pipe = m.pipe; q.bgl = m.bgl; if (m.pipes) { q.pipes = m.pipes; q.bgl1 = m.bgl1; } if (m.parts) { q.parts = m.parts; q.outs = m.outs; } } })); q.rests = true; }
     else if (p.extra) {
       const built = take(make()).then(() => { if (later && !api.lost) api.onReady?.(); }, (e) => { if (!api.lost) leaveOut(name, e.message); });
       if (!later) tried.push(built);
@@ -969,11 +1014,14 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
             g.depth ||= texture({ size: [g.w, g.h], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
             deep = { view: g.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' };
           }
-          const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view, ...clear }], ...(deep ? { depthStencilAttachment: deep } : null) });
-          if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
-          else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH), 0, 1);
           const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
-          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(splatCorners(p), many); rp.end();
+          // (a pass that draws into more grids: all at once, or in the groups the card takes; see create)
+          for (const part of [p, ...(p.parts || [])]) {
+            const rp = enc.beginRenderPass({ ...timed, colorAttachments: part.outs ? part.outs.map((g) => ({ view: grids[g].view[grids[g].cur], ...clear })) : [{ view, ...clear }], ...(deep ? { depthStencilAttachment: deep } : null) });
+            if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
+            else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH), 0, 1);
+            rp.setPipeline(part.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(splatCorners(p), many); rp.end();
+          }
         } else {
           const target = (wait || (up ? ups.low : smooth ? sm.low : ctx.getCurrentTexture())), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
           if (bands <= 1) {

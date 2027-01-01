@@ -17,5 +17,5 @@ Moves a volume along a speed: a little at a time, 1/60 s of it. Made for a block
 - z = 0 (-400 to 400): how fast it comes towards you, in % of the canvas height a second
 - strength = 10 (-1000 to 1000): how much of "velocity" counts: for a Vector picture 1 in the picture is this many % of the canvas height a second; for a volume 1 is its own speed
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Drift: a letter that is carried off on a flow"

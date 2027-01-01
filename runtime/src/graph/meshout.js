@@ -7,7 +7,7 @@
 const pass = (k) => (c) => (c.wired('mesh') ? `  return ${c[k]('mesh')}${k === 'trisMany' ? '' : k === 'trisPick' ? '(u)' : '(i)'};` : k === 'tris' ? (c.lib('notri'), '  return noTri(i);') : k === 'trisMany' ? '  return 0.0;' : '  return 0u;');
 
 export const meshOutNode = {
-  sop: true, rule: 'verb', added: '2026-12-28', topics: ['3D'], group: 'Points', title: 'Mesh Out',
+  sop: true, shapeOnly: true, rule: 'verb', added: '2026-12-28', topics: ['3D'], group: 'Points', title: 'Mesh Out',
   also: ['Export mesh', 'Save mesh', 'GLB', 'glTF out', 'OBJ', 'Write geometry', 'ROP geometry', 'File out', 'Export to Blender', '3D file'],
   help: 'Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game engine) or OBJ. It passes the mesh on unchanged: put it before the Render Mesh. ' +
     'Right click on it and choose "Save mesh file". The named groups of the mesh become parts of the file ("groups"). Hard edges stay hard (a corner on such an edge is two corners in the file). The file is in metres with y upwards; "metres" says how tall the canvas is.',
@@ -19,6 +19,7 @@ export const meshOutNode = {
     name: { v: 'mesh', text: true, line: true, help: 'the name of the file and of the mesh in it' },
     metres: { v: 1, min: 0.01, max: 100, soft: [0.1, 10], wire: false, port: false, help: 'how tall the canvas is in the file, in metres: a shape of half its height is then half as many metres' },
     groups: { v: 'parts', choice: ['parts', 'one'], help: '"parts": every named group of the mesh (the front, back, bevel and side of a Bevel Extrude, the cut of a Boolean, what a Mesh Group calls) is a part of its own in the file, with a material of that name, so another program can give each its own look. A triangle in several groups goes with the first name in the order of the alphabet. "one": all one part' },
+    full: { v: 'off', choice: ['off', 'on'], hidden: true, help: '"on": the whole of every triangle is read back, with its pictures and the light it gives of itself, for a frozen mesh (freeze.js); not for a file' },
     facets: { v: 'as made', choice: ['as made', 'smooth'], help: 'the normals in the file: "as made" (hard edges sharp), or "smooth" everywhere (as Render Mesh says it)' },
   },
   after: ['rendermesh'],

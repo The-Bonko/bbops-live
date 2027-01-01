@@ -17,16 +17,17 @@ Spreads points at random where the mask is: many where it is 1, none where it is
 - seed = 1 (0 to 99): another seed, other places
 - depth = 0 (0 to 400): spreads them in depth too, in % of the canvas height, half in front of the canvas and half behind it: the letters of a Text become solid letters of points
 
-## Used in
+## Used in (13, the recipes and the smallest first)
 - recipe "Text made of dust"
 - recipe "A picture in dots"
 - recipe "Wandering spots"
-- example "Routes: the shortest ways over the hills"
-- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Letters packed with circles that just touch"
-- example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
-- example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"
+- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
 - example "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"
 - example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
-- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"
+- example "Routes: the shortest ways over the hills"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"
+- example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
+- and 1 more

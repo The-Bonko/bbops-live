@@ -35,16 +35,17 @@ Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it beco
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"edge":"smooth","x":50,"y":50,"turn":0,"tilt":0,"roll":0,"scale":1,"fieldat":"each"}
 
-## Used in
-- recipe "Solid letters in 3D"
+## Used in (20, the recipes and the smallest first)
 - recipe "A bottle from its outline"
+- recipe "Solid letters in 3D"
 - recipe "Sparks that light a word"
 - recipe "One solid, two letters"
 - example "Weathering: iron letters that rust while you look"
-- example "Damage: painted letters with broken edges"
-- example "Deform: a word that is wrung, slowly"
-- example "Masks: worn paint and dust on a gear"
-- example "Glass: a glass b in front of an ink b, on lime"
+- example "Coral: it grows out of a letter"
+- example "Meltdown: a word runs out into a puddle"
 - example "Fog: beams of light between letters"
-- example "Fog and smoke: a cloud that drifts through the beams and cuts them"
-- example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
+- example "Word morph: one word becomes another"
+- example "Deform: a word that is wrung, slowly"
+- example "Motion blur: a camera that sweeps past"
+- example "Lava lamp: a word in goop"
+- and 8 more

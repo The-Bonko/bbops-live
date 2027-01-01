@@ -25,8 +25,8 @@ Pushes values away from "pivot" (above 1) or towards it (below 1): the light get
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "A picture in dots"
+## Used in (4, the recipes and the smallest first)
 - recipe "A picture engraved in lines"
+- recipe "A picture in dots"
 - recipe "Scratches"
 - example "Routes: the shortest ways over the hills"

@@ -49,16 +49,17 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (26, the recipes and the smallest first)
+- recipe "Points that gather round the mouse"
 - recipe "Flock"
+- recipe "Trails of light"
 - recipe "It rests, and wakes when touched"
 - recipe "Click and they fall into place"
-- recipe "A floor that falls where you click"
-- recipe "Burst from the click"
 - recipe "Letters that bounce off a shape"
-- recipe "Letters that break where you click"
-- recipe "Trails of light"
+- recipe "Burst from the click"
+- recipe "A floor that falls where you click"
 - recipe "Glass that breaks and falls"
-- recipe "Points that gather round the mouse"
-- example "Points with memory: a picture that lets go"
-- example "Points with memory: a crowd that makes room"
+- recipe "Letters that break where you click"
+- example "Points that draw the way they have come, in ink"
+- example "Motion blur: points in a curl"
+- and 14 more

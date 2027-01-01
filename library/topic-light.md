@@ -20,13 +20,15 @@
 - heighttonormal: Height to Normal (height -> out color, edges mono, cavities mono). Turns a height into a normal: which way every place of a relief faces.
 - lightsrc: Light (lights, points, pos, gobo -> light light). A lamp.
 - lightcast: Light Cast (source, height, normal, light, gloss, glow, mask -> out color, light color, shadow mono). Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes, the shadows …
-- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono, albedo color, emission color, position color, diffuse color, specular color, shadow color). Lights what has depth.
 - lightgather: Light Gather (points -> out volume). Makes every point a small lamp, for as many points as you like: sparks, embers, fireflies, the letters of a neon word.
 - panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
 - studiolight: Studio Light (nothing -> out color). A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.
 - surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap, lookMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
 - map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
+- screenao: Screen AO (source, depth -> out color, ao mono). Darkens the folds, seams and corners of a picture with a depth, from that depth alone: no rays and no world, so it is cheap and calm at once.
+- outline: Outline (source, depth, normal, id -> out color, lines mono). Draws lines where a picture with a depth has an edge: the outline of a shape against what is behind it (from the depth), creases where the surface …
 - lightspread: Light Spread (source, emission, occluder, mask -> out color, light color). What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by what stands on "occluder", which …
 - glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
 - glowlamps: Glow Lamps (mesh -> out points). The parts of a model that glow, as points: one at the middle of every part whose material gives light of itself (the emission of the glTF), the …
@@ -53,6 +55,8 @@
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it": text, extrude, cameraview, volumesurface, lfo, falloff, ramp, surface, lightsrc
 - "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text": text, blur, heighttonormal, noise, math, remap, transform, ramp, blend
+- "Outline and Screen AO: soft shapes in ink, their folds darkened from the depth alone": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade, screenao, outline
+- "A building from one box: floors and columns by Poly Divide, windows by Poly Extrude, some of them lit": shape3d, meshgroup, polydivide, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back": sculpt, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "A rock of distances made polygons with sharp facets, ready to save as a GLB": shape3d, volumedisplace, volumetomesh, meshout, cameraview, rendermesh, lightsrc, shade

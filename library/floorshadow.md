@@ -20,5 +20,5 @@ The soft shadow of points on a floor under them or on a wall behind them, as a p
 - darkness = 0.05 (0 to 1): how dark the blot of one point is; many together make the shadow
 - fade = 1 (0 to 10): how much fainter a blot gets the higher its point is above the plane
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Points: a soft shadow on the floor under them"

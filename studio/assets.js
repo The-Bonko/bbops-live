@@ -22,7 +22,7 @@ import { compileGraph, compiledLibrary } from '../runtime/src/graph/compile.js';
 import * as fronts from '../runtime/src/graph/fronts.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const ACCEPT = { video: 'video/*', audio: 'audio/*', font: '.woff2,.woff,.ttf,.otf', lottie: '.json,.lottie', image: 'image/*' };
+const ACCEPT = { mesh: '.bbmesh', video: 'video/*', audio: 'audio/*', font: '.woff2,.woff,.ttf,.otf', lottie: '.json,.lottie', image: 'image/*' };
 const nameOf = (v) => (isLocal(v) ? localName(v) : decodeURIComponent(v.split(/[?#]/)[0].split('/').pop() || 'file'));
 const sizeOf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB');
 const dataUrl = (blob) => new Promise((done, no) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
@@ -46,7 +46,7 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name, w
   async function look() { const found = assetsIn(get()); return Promise.all(found.map(async (v) => ({ v, name: nameOf(v), where: where(v), ok: await there(v) }))); }
 
   // A file chosen for one that is missing: a film or a sound into this browser, a picture or a font into the project.
-  const take = (file, kind) => (kind === 'video' || kind === 'audio' ? keepFile(file) : embed(file, ACCEPT[kind]));
+  const take = (file, kind) => (kind === 'video' || kind === 'audio' || kind === 'mesh' ? keepFile(file) : embed(file, ACCEPT[kind]));
   async function relink(pairs) {
     const map = new Map();
     for (const [v, file] of pairs) map.set(v, await take(file, kindOf(nameOf(v))));
@@ -138,7 +138,7 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name, w
     for (const v of assetsIn(project).filter((v) => v.startsWith(ASSETS))) {
       const blob = files.get(v); if (!blob) continue; // stays missing: it is listed when the project opens
       const nm = v.slice(ASSETS.length), kind = kindOf(nm), typed = new File([blob], nm, { type: typeOf(nm) });
-      if (kind === 'video' || kind === 'audio') map.set(v, await keepFile(typed));
+      if (kind === 'video' || kind === 'audio' || kind === 'mesh') map.set(v, await keepFile(typed));
       else if (/\.svg$/i.test(nm)) map.set(v, 'data:image/svg+xml,' + encodeURIComponent(await blob.text()));
       else if (/\.json$/i.test(nm)) map.set(v, 'data:application/json,' + encodeURIComponent(await blob.text()));
       else map.set(v, await dataUrl(typed));

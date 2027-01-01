@@ -34,5 +34,5 @@ A graph that falls: every row of the table is a disc with its label, joined by a
 - ink = [0.07,0.07,0.09] (a list of 3): the colour of the labels on light discs; on dark discs they are white
 - font = "ui-monospace, Consolas, monospace" (text): a font family as in CSS
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "A mobile: discs that hang from one hook"

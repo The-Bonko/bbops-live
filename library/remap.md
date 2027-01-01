@@ -33,16 +33,17 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
+## Used in (13, the recipes and the smallest first)
 - recipe "Bevel"
-- recipe "Letters that melt together"
 - recipe "Dry mud"
 - recipe "Letters that grow near the mouse"
-- example "Routes: the shortest ways over the hills"
-- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
-- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
-- example "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own"
-- example "Music as the grooves of a record"
+- recipe "Letters that melt together"
 - example "Melting grid: one ball, repeated"
+- example "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own"
 - example "Trail: a ball that draws a knot in the air"
+- example "Music as the grooves of a record"
 - example "Drift: a letter that is carried off on a flow"
+- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
+- example "Routes: the shortest ways over the hills"
+- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
+- and 1 more

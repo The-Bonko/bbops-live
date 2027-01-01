@@ -23,5 +23,5 @@ The skin of a volume as small opaque discs (splats): wherever the skin passes a 
 - height = 100 (1 to 400): how tall
 - depth = 100 (1 to 400): how deep
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"

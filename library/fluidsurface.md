@@ -45,11 +45,11 @@ Always write these in a new graph, as the studio does (the start values above ar
 - Paint: {"size":1.9,"smooth":44,"gloss":0.9,"fresnel":0.25,"clear":0}
 - Beads: {"size":1,"smooth":3,"join":10,"gloss":1.6,"fresnel":1.2,"reach":120,"haze":0}
 
-## Used in
+## Used in (7, the recipes and the smallest first)
 - recipe "A drop of liquid"
-- example "Water: clear water that splashes into a blue dish, with the light it bends"
-- example "Pop: orange letters of liquid that fall into a glass, on lavender"
-- example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
 - example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
-- example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"
+- example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"
+- example "Water: clear water that splashes into a blue dish, with the light it bends"
+- example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

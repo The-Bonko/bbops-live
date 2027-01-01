@@ -23,5 +23,5 @@ Puts the points in another arrangement: in steps from the first to the last, sca
 - tint = 0 (0 to 1): how much of that colour they take (0 leaves the colour)
 - seed = 1 (0 to 99): another seed, other chances
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Kinetic type: three arrangements of one word, without keys"

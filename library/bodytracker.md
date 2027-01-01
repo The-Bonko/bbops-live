@@ -32,6 +32,6 @@ Finds people in a picture: their joints as points, and "mask" is 1 where somebod
 - colour = [1,1,1] (a list of 3): the colour of the points, and of the lines a Render Lines draws through them
 - depth = 1 (0 to 5): how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat
 
-## Used in
+## Used in (2, the recipes and the smallest first)
 - recipe "You, in front of the words"
 - recipe "A skeleton of light"

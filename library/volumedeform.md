@@ -27,6 +27,10 @@ Twists, bends and warps a solid: letters that lie round a ring, a bar that is wr
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"twist":90}
 
-## Used in
+## Used in (6, the recipes and the smallest first)
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
 - example "Deform: a word that is wrung, slowly"
 - example "Lava lamp: a word in goop"
+- example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"
+- example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"
+- example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"

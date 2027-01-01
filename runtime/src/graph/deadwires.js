@@ -16,7 +16,7 @@
 import { SAYS } from './holes.js';
 import { PORT } from './types.js';
 
-const SKIP = new Set(['graph']); // (the graph as it was given, which always differs by the wire itself)
+const SKIP = new Set(['graph', 'flat', 'moves']); // (the graph as it was given, which always differs by the wire itself; and what is said about it: which nodes move)
 const text = (built) => JSON.stringify(built, (k, v) => (SKIP.has(k) ? undefined : typeof v === 'function' ? String(v) : v instanceof Map ? [...v] : v instanceof Set ? [...v] : ArrayBuffer.isView(v) ? Array.from(v) : v));
 const copy = (g) => JSON.parse(JSON.stringify(g));
 

@@ -25,8 +25,8 @@ Pushes the surface of a solid in and out: with a noise in space a ball becomes a
 - seed = 0 (0 to 1000): another number is another shape
 - feather = 40 (1 to 1000): for "mask": over how far outside the mask it fades, in pixels. Little of it is a steep rim, and costs more steps
 
-## Used in
+## Used in (4, the recipes and the smallest first)
 - recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
-- example "Displace: a ball becomes a rock, in three steps"
 - example "A rock of distances made polygons with sharp facets, ready to save as a GLB"
+- example "Displace: a ball becomes a rock, in three steps"

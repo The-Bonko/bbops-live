@@ -26,5 +26,5 @@ Your own shape, written as a distance: a few lines of WGSL that say how far a pl
 - metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Mushrooms: a shape written as code"

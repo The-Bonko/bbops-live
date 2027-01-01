@@ -29,5 +29,9 @@ Makes polygons of a volume: its surface in a box, with sharp edges where the vol
 - bake = "live" (one of live | baked | auto): what its output "volume" gives (in a Model: what the Model gives). "live": the volume as it comes in, worked out again at every step of every ray. "baked": the still copy it made its polygons from, read between its places: one look-up in place of the whole chain, and its mesh from the same copy; made again in the background when a number before it changes, the one before staying meanwhile. "auto": baked where that pays, live elsewhere: when its mesh is copied by a Copy to Points or a Scatter on Surface, and on a phone (the Web level on a small device)
 - lod = "full" (one of full | half | quarter | auto): how many places of the still copy the polygons are made from: "full" all of them ("detail" each way), "half" every second (a quarter of the triangles), "quarter" every fourth (a sixteenth). "auto": full, half when its mesh is copied or on a phone, a quarter when both
 
-## Used in
+## Used in (5, the recipes and the smallest first)
+- example "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall"
 - example "A rock of distances made polygons with sharp facets, ready to save as a GLB"
+- example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"
+- example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"
+- example "Sweep: a figure that waves its arms through smoke and a cloud of sparks, and takes them along"

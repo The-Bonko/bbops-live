@@ -42,5 +42,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - Oil: {"wet":0.4,"spread":0,"edge":0,"dry":20,"thick":0.95,"rough":0.3}
 - Pale stain: {"wet":0.9,"spread":0.6,"edge":0.6,"dry":3,"fade":12,"thick":0}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Paint with the mouse"

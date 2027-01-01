@@ -16,5 +16,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Sliders (name = start value, range)
 - gain = 1 (-20 to 20): makes the flow stronger. 1 is as fast as the camera moves; below 0 it goes the other way
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Motion blur: a camera that sweeps past"

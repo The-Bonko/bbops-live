@@ -49,8 +49,8 @@ A menu: a list of choices, some with choices folded in under them. It is on the 
 - narrow = "off" (one of off | one button): "one button": on a canvas narrower than "below" only the chosen head is left, and every tap goes on to the next one, with its name and sentence beside it for a moment. A phone, or a kiosk screen that stands upright
 - below = 600 (0 to 4000) [takes no wire]: for "narrow": the width of the canvas, in pixels, below which the menu is one button
 
-## Used in
-- example "Menu: a bar that goes to three scenes"
+## Used in (4, the recipes and the smallest first)
 - example "Style: a whole page goes from day to night"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"
 - example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"
+- example "Menu: a bar that goes to three scenes"

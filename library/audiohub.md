@@ -33,5 +33,5 @@ A sound and the numbers you use most of it, at once: "level" how loud it is, "ba
 - Speech: {"bass":300,"treble":3400,"calm":0.35,"sensitivity":0.3}
 - Ambient: {"bass":250,"treble":2000,"calm":1.2,"sensitivity":0.15}
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Moves to the music"

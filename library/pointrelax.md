@@ -26,7 +26,7 @@ Keeps points apart: every point moves away from the points that are closer to it
 - roll = "off" (one of off | on): between Points Begin and Points End: "on" lets every point turn as it rolls over what it lies on, so a mark or a letter on it rolls along. In the air it keeps its turn
 - within = "plane" (one of plane | space): "plane": points move apart over the canvas and keep their depth. "space": in depth as well
 
-## Used in
+## Used in (7, the recipes and the smallest first)
 - recipe "Cards you can grab and throw"
 - recipe "It rests, and wakes when touched"
 - example "Letters full of balls: they bump into each other"

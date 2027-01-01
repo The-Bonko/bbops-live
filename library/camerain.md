@@ -24,16 +24,16 @@ What the camera of this computer or phone sees, live. The browser asks for permi
 - min = 0 (0 to 4000): the lowest it gets, in pixels, whatever the mask; its proportions stay
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 
-## Used in
-- recipe "Datamosh"
+## Used in (12, the recipes and the smallest first)
+- recipe "Time that smears"
+- recipe "Paint with your hand in front of the camera"
 - recipe "You, in front of the words"
 - recipe "A skeleton of light"
-- recipe "Paint with your hand in front of the camera"
-- recipe "Time that smears"
+- recipe "Datamosh"
 - example "Live Depth: a new lamp in the picture of your camera"
+- example "Face Tracker: lines of light on your face, brighter when you open your mouth"
 - example "Live Depth: the picture of your camera as points in space"
 - example "Hand Tracker: a light that you hold between your fingers"
-- example "Face Tracker: lines of light on your face, brighter when you open your mouth"
-- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Face Tracker: fire from your eyes, and from your mouth when you open it"
 - example "Face and Hand Tracker: fireworks from your eyes, your mouth and your fingertips"
+- example "Hand Tracker: paint in the air with your fingers, or with the mouse"

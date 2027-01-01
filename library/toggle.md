@@ -15,9 +15,9 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - mode = "event" (one of event | level): "event": an age starts again. "level": a number rises above 0.5
 - start = "off" (one of off | on): what it is before anything happened
 
-## Used in
-- recipe "Click and they fall into place"
+## Used in (5, the recipes and the smallest first)
 - recipe "A click that changes it"
 - recipe "Only the first click, or one later"
+- recipe "Click and they fall into place"
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"
 - example "Cracks: break through a palette of glass"

@@ -19,5 +19,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - threshold = 60 (0 to 2000): for "mask": how many pixels a second something has to move
 - quality = "normal" (one of fast | normal | fine): how large the picture is that it compares: 256, 384 or 640 places on its longest side. "fine" sees smaller things and asks more of the video card
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - recipe "Datamosh"

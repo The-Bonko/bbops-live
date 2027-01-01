@@ -22,5 +22,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - every = "1" (one of 1 | 2 | 3 | 4): a line is kept every so many steps of 1/60 s: higher reaches further back, slower
 - detail = "medium" (one of low | medium | high): how many pixels a line keeps: low 512, medium 1024, high 2048
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Slit Strip: one line of a picture, kept every step, as a picture of time"

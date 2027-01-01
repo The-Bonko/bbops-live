@@ -34,6 +34,7 @@ const SHARP = 0.4; // the least a corner is cut: a sharper one than about 130 de
 export const linesNode = {
   version: 2, // 1: a new one drew on "fine", twice the grid of the canvas (migrate() gives it that); now on "picture"
   counts: 'points',
+  moves: 'speed',
   group: 'Points', title: 'Render Lines', also: ['Polyline', 'Connect points', 'Wires', 'Stroke', 'Path', 'Trails', 'Render Route', 'Dashes', 'Dotted line', 'Pulses', 'Marching ants', 'Flow along a line'],
   help: 'Draws points as lines that run through them, from each point to the next. The points of a Route become a line per route, those of a Curves to Points a line per path; other points are one line in the order of their rows. ' +
     'A line is as wide as its points are large and takes their colour, so a Point Style in front of it makes it wider or changes its colour on the way. A point of size 0 breaks the line. "pattern" cuts the line into dashes or lets pulses of light run along it.',

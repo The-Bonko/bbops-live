@@ -12,7 +12,7 @@
 
 import { UNIT } from './box.js';
 import { MATERIALS } from './volume.js';
-import { COOK_CELLS, COOK_ACROSS, FIELD_ACROSS } from '../core/cookgeo.js';
+import { COOK_CELLS, COOK_ACROSS, FIELD_ACROSS, bakeLayout, slimOf, FULL } from '../core/cookgeo.js';
 import { triCount } from './mesh.js';
 import { madeParams } from './groups.js';
 
@@ -36,10 +36,10 @@ export function lookOf(p) {
 }
 
 // The output "mesh" of a cooked node: the triangles in its grid. Slot 0 holds how many there are.
-const cookedMesh = (c) => {
+const cookedMesh = (c, grid = null) => {
   c.lib('notri');
-  const g = c.cooked(triCount(c.choice('triangles'), c.level)), T = (k) => `${g}Raw(at + vec2i(${k}, 0))`;
-  const unpack = (v) => `vec4f(floor(${v} / 65536.0), floor(${v} / 256.0) - floor(${v} / 65536.0) * 256.0, ${v} - floor(${v} / 256.0) * 256.0, 255.0) / 255.0`;
+  const g = grid || c.cooked(triCount(c.choice('triangles'), c.level)), T = (k) => `${g}Raw(at + vec2i(${k}, 0))`;
+  const unpack = UNPACK;
   return `  let head: vec4f = ${g}Raw(vec2i(0, 0));
   if (f32(i) >= head.x) { return noTri(i); }
   let j: u32 = i + 1u;
@@ -60,6 +60,77 @@ const cookedMesh = (c) => {
   let unit: f32 = ${UNIT};
   return Tri(mid + t0.xyz * unit, 1.0, mid + t1.xyz * unit, 0.0, mid + t2.xyz * unit, -1.0, octDir(t3.xy), octDir(t3.zw), octDir(t4.xy), octDir(t4.zw), octDir(t5.xy), octDir(t5.zw),
     t6.xy, t6.zw, t7.xy, t8, vec4f(t7.z, t7.w, -1.0, 1.0), vec4f(0.0, 0.0, 0.0, -1.0), t0.w, t1.w, u32(t2.w + 0.5), ${unpack('t9.x')}, ${unpack('t9.y')}, ${unpack('t9.z')});`;
+};
+// The output "mesh" of a smart bake (smartbake.js): the triangles in its grid once they are baked (the head says so in
+// its second number), and until then the mesh that comes in, as it is.
+// (its grid is as wide as its triangles are: one texel for a table, four and up for a bake that is only drawn, slimOf)
+const layOf = (c) => bakeLayout(c.choice('mode'), c.choice('keeps'));
+const bakeGrid = (c) => c.cooked(Math.max(1, c.roomIn('mesh')), layOf(c).cells);
+const UNPACK = (v) => `vec4f(floor(${v} / 65536.0), floor(${v} / 256.0) - floor(${v} / 65536.0) * 256.0, ${v} - floor(${v} / 256.0) * 256.0, 255.0) / 255.0`;
+export const bakedMesh = (c) => {
+  c.lib('notri');
+  const g = bakeGrid(c), lay = layOf(c);
+  // (a table of real triangles, "slots": the triangle of the live chain that stands at place i of the table)
+  if (c.choice('mode') === 'slots') return `  let head: vec4f = ${g}Raw(vec2i(0, 0));
+  if (head.y < 0.5) { return ${c.tris('mesh')}(i); }
+  if (f32(i) >= head.x) { return noTri(i); }
+  let j: u32 = i + 1u;
+  return ${c.tris('mesh')}(u32(${g}Raw(vec2i(i32(j % ${COOK_ACROSS}u), i32(j / ${COOK_ACROSS}u))).x + 0.5));`;
+  if (!lay.at) return cookedMesh(c, g).replace('  if (f32(i) >= head.x) { return noTri(i); }', `  if (head.y < 0.5) { return ${c.tris('mesh')}(i); }\n  if (f32(i) >= head.x) { return noTri(i); }`);
+  return slimMesh(c, g, lay, `${c.tris('mesh')}(i)`);
+};
+// The triangles of a grid in a layout of slimOf: what it holds, and for the rest what a triangle has when nobody said
+// otherwise (its own face, three outer edges, no group, white corners, no picture: what nothing that takes it reads).
+// live: what to give while the grid is not filled (a bake); a frozen mesh has none.
+export const slimMesh = (c, g, lay, live = '') => {
+  c.lib('notri');
+  const F = (name, or) => { const f = lay.at[name]; return f ? `t${f[0]}.${'xyzw'.slice(f[1], f[1] + f[2])}` : or; };
+  const oct = (name, other) => (lay.at[name] ? `octDir(${F(name)})` : lay.at[other] ? `octDir(${F(other)})` : 'vec3f(0.0, 0.0, 1.0)');
+  const k = (name) => (lay.at[name] ? UNPACK(F(name)) : 'vec4f(1.0)');
+  return `  let head: vec4f = ${g}Raw(vec2i(0, 0));
+${live ? `  if (head.y < 0.5) { return ${live}; }\n` : ''}  if (f32(i) >= head.x) { return noTri(i); }
+  let j: u32 = i + 1u;
+  let at: vec2i = vec2i(i32(j % ${COOK_ACROSS}u) * ${lay.cells}, i32(j / ${COOK_ACROSS}u));
+${Array.from({ length: lay.cells }, (_, q) => `  let t${q}: vec4f = ${g}Raw(at + vec2i(${q}, 0));\n`).join('')}  let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
+  let unit: f32 = ${UNIT};
+  return Tri(mid + ${F('a')} * unit, ${F('obj', '1.0')}, mid + ${F('b')} * unit, 0.0, mid + ${F('c')} * unit, ${F('picture', '-1.0')}, ${oct('na', 'sa')}, ${oct('nb', 'sb')}, ${oct('nc', 'sc')}, ${oct('sa', 'na')}, ${oct('sb', 'nb')}, ${oct('sc', 'nc')},
+    ${F('ta', 'vec2f(0.0)')}, ${F('tb', 'vec2f(0.0)')}, ${F('tc', 'vec2f(0.0)')}, ${F('col')}, vec4f(${F('rough')}, ${F('metal')}, ${F('lookz', '-1.0')}, ${F('lookw', '1.0')}), ${F('glow', 'vec4f(0.0, 0.0, 0.0, -1.0)')}, ${F('face', '-1.0')}, ${F('edge', '7.0')}, ${lay.at.group ? `u32(${F('group')} + 0.5)` : '0u'}, ${k('ka')}, ${k('kb')}, ${k('kc')});`;
+};
+// (the whole of a triangle: a Mesh Out that a frozen mesh with pictures is made of, and the node that reads its file)
+export const fullLayout = () => slimOf(FULL);
+export const bakedMany = (c) => `  let head: vec4f = ${bakeGrid(c)}Raw(vec2i(0, 0));
+  if (head.y < 0.5) { return ${c.trisMany('mesh')}; }
+  return head.x;`;
+// The same grid for a table of real triangles (smartbake.js, "slots"): only the last cell of a triangle, and only
+// whether it is there. The chain is worked out once a triangle instead of ten times.
+export const slotsBody = (c, name, n) => {
+  c.lib('tri');
+  return `  let j: i32 = c.y * ${COOK_ACROSS} + c.x;
+  if (j < 1 || j > ${n}) { return vec4f(f32(${n}), 0.0, 0.0, 0.0); }
+  let t: Tri = ${c.tris(name)}(u32(j - 1));
+  return vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, t.obj > 0.5));`;
+};
+// The still copy of a bake that is only drawn: the texels of its layout (cookgeo.js slimOf), each number as bakeBody
+// below writes it in the ten.
+export const slimBody = (c, name, n, lay) => {
+  c.lib('tri'); c.lib('sopkit');
+  const pack = (v) => `dot(floor(clamp(${v}.rgb, vec3f(0.0), vec3f(1.0)) * 255.0 + 0.5), vec3f(65536.0, 256.0, 1.0))`;
+  const text = { a: '(t.a - mid) / unit', b: '(t.b - mid) / unit', c: '(t.c - mid) / unit', ka: pack('t.ka'), kb: pack('t.kb'), kc: pack('t.kc'), rough: 't.look.x', metal: 't.look.y', there: 'select(0.0, 1.0, t.obj > 0.5)',
+    edge: 't.edge', group: 'f32(t.group)', face: 'sopFace(t, i)', picture: 't.picture', lookz: 't.look.z', lookw: 't.look.w', obj: 't.obj', col: 't.col', glow: 't.glow',
+    na: 'octOf(t.na)', nb: 'octOf(t.nb)', nc: 'octOf(t.nc)', sa: 'octOf(t.sa)', sb: 'octOf(t.sb)', sc: 'octOf(t.sc)', ta: 't.ta', tb: 't.tb', tc: 't.tc' };
+  const cell = (q) => {
+    const here = Object.entries(lay.at).filter(([, f]) => f[0] === q).sort((x, y) => x[1][1] - y[1][1]), used = here.reduce((s, [, f]) => s + f[2], 0);
+    // (a texel of uv alone: times exactly 1, as in bakeBody, where the compiler of WebGL2 on Windows gave the head for it)
+    return `vec4f(${[...here.map(([k]) => text[k]), ...Array(4 - used).fill('0.0')].join(', ')})${here.every(([k]) => /^t[abc]$/.test(k)) ? ' * (1.0 + 0.0 * unit)' : ''}`;
+  };
+  return `  let j: i32 = c.y * ${COOK_ACROSS} + c.x / ${lay.cells};
+  let k: i32 = c.x % ${lay.cells};
+  if (j < 1 || j > ${n}) { return vec4f(f32(${n}), 0.0, 0.0, 0.0); }
+  let i: u32 = u32(j - 1);
+  let t: Tri = ${c.tris(name)}(i);
+  let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
+  let unit: f32 = ${UNIT};
+${Array.from({ length: lay.cells - 1 }, (_, q) => `  if (k == ${q}) { return ${cell(q)}; }\n`).join('')}  return ${cell(lay.cells - 1)};`;
 };
 // The kernel of a still copy of a live mesh: one texel of the cook layout per cell, triangle (y * across + x / cells).
 export const bakeBody = (c, name, n) => {
@@ -287,5 +358,8 @@ export const volumetomesh = {
   // (the output "volume": when it is live, modelbake.js wires what reads it to what comes in, so only a baked one is here)
   volume: { through: 'volume', sdf: bakedSdf },
 };
+
+// (for a cooked node in a file of its own, branches.js)
+export { COOK, LOOK, MOST, HARD, count as cookCount, cookedMesh, many as cookMany };
 
 export const COOK_NODES = { boolean, bevelextrude, revolve, sweep, smooth, volumetomesh, meshcompact };

@@ -27,6 +27,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
 - depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
-## Used in
-- example "Volumes: a glowing ball inside a dark cloud"
+## Used in (2, the recipes and the smallest first)
 - example "Volumes: a fire, and the smoke it leaves"
+- example "Volumes: a glowing ball inside a dark cloud"

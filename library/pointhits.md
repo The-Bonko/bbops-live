@@ -26,7 +26,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - name = "hit" (text): the name of the number each point carries: 1 while it touches, fading to 0 after it has left. Point Style, Ramp, Point Kill ("its number") and Point Value read it
 - fades = 0.5 (0 to 10) [takes no wire] [only when then is nothing or push]: how many seconds that number takes to fade to about a third, once the point has left
 
-## Used in
+## Used in (3, the recipes and the smallest first)
 - recipe "Collect with a hit"
 - example "A game of points: catch as many lime sparks as you can in 20 seconds with the mouse or a finger; every catch pops"
 - example "A game of dodging: run with the arrows or A and D, jump with space, three hits and it is over; the camera shakes at every hit"

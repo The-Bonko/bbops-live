@@ -17,5 +17,5 @@ One row of a volume becomes the mean of what lies around each place. On the dist
 - neighbours = "6" (one of 6 | 26): how many places around it are asked: 6 is cheap, 26 is rounder and costs four times as much
 - amount = 1 (0 to 1): how much of the blurred row comes through: 0 is the volume as it was
 
-## Used in
+## Used in (1, the recipes and the smallest first)
 - example "Reaction: two substances that grow shells inside shells"

@@ -8,7 +8,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## In
 - source (points): the water as it starts, filled with points (at most 65536, or more with "points" on the tab Solver). Points that only lie on a surface make a thin sheet
 - world (volume): solid shapes the water flows around. One that moves pushes the water. Make them at least two cells thick (see "resolution"), or water leaks through
-- the sliders gravity, viscosity, cohesion, room, speed, calm, stiff, as "p:<name>"
+- the sliders gravity, viscosity, cohesion, room, speed, calm, as "p:<name>"
 
 ## Out
 - out (points)
@@ -31,7 +31,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - rest = 0.1 (0 to 1) [takes no wire] [only when colors is mix or paint]: how much of "mix" is left in fluid that lies still: 0 keeps the streaks as they came to rest, 1 goes on blending until all of it is one colour
 - substeps = 4 (1 to 16) [takes no wire]: how many small steps are taken per frame of 1/60 s: more makes the water less springy and costs as much more
 - calm = 5 (0 to 50): how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time
-- stiff = 1 (0.1 to 1): how hard it is to squeeze the water: lower makes it springy, like jelly
+- stiff = 1 (0.1 to 1) [takes no wire] [only when pressure is squeeze]: how hard it is to squeeze the water: lower makes it springy, like jelly
 - resolution = "48" (one of 24 | 32 | 48 | 64 | 96 | 128): how many cells the box has each way: more shows finer splashes, and needs more points and more substeps
 - pressure = "squeeze" (one of squeeze | solve) [only when body is liquid]: how the water pushes back. "squeeze" remembers how much every point was pushed together, as a push that travels from cell to cell, and needs about four "substeps" to hold. "solve" works out the push in all cells together, so that no water piles up: it holds with one substep, so set "substeps" to 1 and it costs about a quarter. It comes to rest as still as "squeeze", sloshes a little longer, does not take "stiff" and pulls drops together less ("cohesion")
 - points = "65536" (one of 65536 | 262144 | 1048576): the most points it holds: what comes in past that is left out. More points show finer drops and thinner sheets, and cost as much more; give them more cells too ("resolution"), about one for every four points of water
@@ -39,11 +39,11 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
 - depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
-## Used in
-- example "Water: clear water that splashes into a blue dish, with the light it bends"
-- example "Pop: orange letters of liquid that fall into a glass, on lavender"
-- example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
-- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
-- example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"
+## Used in (7, the recipes and the smallest first)
 - example "Slime: goop on the points of a fluid"
+- example "Poured photo: a photo of a heron as a thick sheet of liquid that stands on the floor, sags and spreads out, the picture stretching and folding with it, on lavender"
+- example "Marbled pour: a word of ink with lime veins that falls and splashes into a puddle, the veins folding with it, on lavender"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"
+- example "Water: clear water that splashes into a blue dish, with the light it bends"
+- example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

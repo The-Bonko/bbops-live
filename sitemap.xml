@@ -91,6 +91,8 @@
 <url><loc>https://bbops.live/library/surface.html</loc></url>
 <url><loc>https://bbops.live/library/map.html</loc></url>
 <url><loc>https://bbops.live/library/surfacemasks.html</loc></url>
+<url><loc>https://bbops.live/library/screenao.html</loc></url>
+<url><loc>https://bbops.live/library/outline.html</loc></url>
 <url><loc>https://bbops.live/library/lightspread.html</loc></url>
 <url><loc>https://bbops.live/library/glow.html</loc></url>
 <url><loc>https://bbops.live/library/glowlamps.html</loc></url>
@@ -175,6 +177,8 @@
 <url><loc>https://bbops.live/library/pointcells.html</loc></url>
 <url><loc>https://bbops.live/library/pointhits.html</loc></url>
 <url><loc>https://bbops.live/library/meshmirror.html</loc></url>
+<url><loc>https://bbops.live/library/polydivide.html</loc></url>
+<url><loc>https://bbops.live/library/branches.html</loc></url>
 <url><loc>https://bbops.live/library/meshout.html</loc></url>
 <url><loc>https://bbops.live/library/strangeattractor.html</loc></url>
 <url><loc>https://bbops.live/library/circlepack.html</loc></url>
@@ -302,6 +306,7 @@
 <url><loc>https://bbops.live/library/fieldmeasure.html</loc></url>
 <url><loc>https://bbops.live/library/event.html</loc></url>
 <url><loc>https://bbops.live/library/floorshadow.html</loc></url>
+<url><loc>https://bbops.live/library/viewportlook.html</loc></url>
 <url><loc>https://bbops.live/library/weathering.html</loc></url>
 <url><loc>https://bbops.live/library/studiolook.html</loc></url>
 <url><loc>https://bbops.live/library/goop.html</loc></url>
@@ -559,8 +564,12 @@
 <url><loc>https://bbops.live/library/example-maketile.html</loc></url>
 <url><loc>https://bbops.live/library/example-fingerprint.html</loc></url>
 <url><loc>https://bbops.live/library/example-panelcube.html</loc></url>
+<url><loc>https://bbops.live/library/example-viewlook.html</loc></url>
+<url><loc>https://bbops.live/library/example-inkshapes.html</loc></url>
 <url><loc>https://bbops.live/library/example-patternon.html</loc></url>
 <url><loc>https://bbops.live/library/example-tower.html</loc></url>
+<url><loc>https://bbops.live/library/example-building.html</loc></url>
+<url><loc>https://bbops.live/library/example-tree.html</loc></url>
 <url><loc>https://bbops.live/library/example-jar.html</loc></url>
 <url><loc>https://bbops.live/library/example-bakedfield.html</loc></url>
 <url><loc>https://bbops.live/library/example-clay.html</loc></url>

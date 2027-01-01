@@ -30,10 +30,10 @@ Cracks that grow, and the pieces between them. "craquelure" is old paint or drie
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
-## Used in
-- recipe "Dry mud"
+## Used in (6, the recipes and the smallest first)
 - recipe "Cracks"
+- recipe "Dry mud"
 - recipe "Cracks that grow where you click"
 - recipe "Glass that breaks and falls"
-- example "Cracks: break through a palette of glass"
 - example "A photo that cracks and falls in a heap of shards"
+- example "Cracks: break through a palette of glass"

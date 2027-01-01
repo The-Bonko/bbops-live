@@ -111,9 +111,9 @@ ${c.wired('heat') ? `  // (what glows, in its own colour, cheaply: no light on w
 // the same.
 export function workRest(feature, opt) {
   try {
-    const key = feature.work?.key;
-    if (!key) return null;
-    const used = (on) => { const o = Object.create(opt); o[key] = on; return new Set([0, 1].flatMap((steps) => feature.plan({ steps, present: true, o })).map((it) => it.pass).filter(Boolean)); };
+    const keys = feature.work?.keys || (feature.work?.key ? [feature.work.key] : []);
+    if (!keys.length) return null;
+    const used = (on) => { const o = Object.create(opt); for (const key of keys) o[key] = on; return new Set([0, 1].flatMap((steps) => feature.plan({ steps, present: true, o })).map((it) => it.pass).filter(Boolean)); };
     // (every pass the work light does not run: also those the real light runs only now and then, as the mean of a still
     // picture, which a plan of a step or two does not show)
     const light = used(1), rest = new Set(Object.keys(feature.passes || {}).filter((p) => !light.has(p) && !feature.passes[p].extra));

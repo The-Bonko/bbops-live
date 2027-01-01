@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind · bbops live library</title>
+<meta name="description" content="A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind: an example made in bbops live, with Branches, Shape 3D, Copy to Points, Mesh Merge.">
+<link rel="canonical" href="https://bbops.live/library/example-tree.html">
+<link rel="alternate" type="text/markdown" href="example-tree.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind">
+<meta property="og:description" content="A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind: an example made in bbops live, with Branches, Shape 3D, Copy to Points, Mesh Merge.">
+<meta property="og:url" content="https://bbops.live/library/example-tree.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-tree.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind","item":"https://bbops.live/library/example-tree.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind</h1>
+<p class="lead">Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind. A demo of 14 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-tree.json">
+  <img src="pics/example-tree.webp" alt="A tree from one block: Branches grows the tubes, Copy to Points puts a leaf on every leaf point, a soft wind" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=example%2Ftree">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Branches</b> Branches: &quot;seed&quot; is another tree, &quot;levels&quot; and &quot;count&quot; how it forks. Its presets make coral, roots, lightning and veins of the same block.</li><li><b>Copy to Points</b> A leaf on every leaf point: &quot;by size&quot; makes it as large as the point (&quot;leaf size&quot; of Branches), &quot;tint&quot; gives it the leaf colour.</li><li><b>Mesh Compact</b> Mesh Compact: of the room of all copies it keeps the real ones, so the wind after it moves only those. Branches has room for 65 536 rows on the Web (&quot;triangles&quot;, tab Advanced): enough for 6 levels of 3 with the leaves, 7 on Desktop.</li><li><b>Mesh Deform</b> The wind: a slow noise, masked by the Falloff so the trunk stands still and the crown sways.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="-242 -123 2554 543" style="width:max(100%, 1583px)" role="img" aria-label="The graph: 15 nodes"><g class="wires"><path data-a="br" data-b="cp" d="M212 100C256 100 256 220 300 220" stroke="#F0D24F"/><path data-a="lf" data-b="cp" d="M212 340C256 340 256 220 300 220" stroke="#9a929c"/><path data-a="br" data-b="mm" d="M212 100C386 100 386 100 560 100" stroke="#9a929c"/><path data-a="cp" data-b="mm" d="M472 220C516 220 516 100 560 100" stroke="#9a929c"/><path data-a="mm" data-b="mk" d="M732 100C776 100 776 100 820 100" stroke="#9a929c"/><path data-a="mk" data-b="md" d="M992 100C1036 100 1036 100 1080 100" stroke="#9a929c"/><path data-a="fo" data-b="md" d="M992 340C1036 340 1036 100 1080 100" stroke="#B8BEC9"/><path data-a="md" data-b="mm2" d="M1252 100C1296 100 1296 100 1340 100" stroke="#9a929c"/><path data-a="floor" data-b="mm2" d="M1252 340C1296 340 1296 100 1340 100" stroke="#9a929c"/><path data-a="mm2" data-b="rm" d="M1512 100C1556 100 1556 100 1600 100" stroke="#9a929c"/><path data-a="c1" data-b="rm" d="M1512 380C1556 380 1556 100 1600 100" stroke="#B9A3FF"/><path data-a="rm" data-b="sh" d="M1772 100C1816 100 1816 100 1860 100" stroke="#E8C9A0"/><path data-a="l1" data-b="sh" d="M1772 380C1816 380 1816 100 1860 100" stroke="#FFB347"/><path data-a="sh" data-b="o" d="M2032 100C2076 100 2076 100 2120 100" stroke="#F08AD2"/><path data-a="n1" data-b="br" d="M-50 100C-5 100 -5 100 40 100" stroke="#9a929c"/><path data-a="n1" data-b="br" d="M-50 100C-5 100 -5 100 40 100" stroke="#9a929c"/><path data-a="n1" data-b="br" d="M-50 100C-5 100 -5 100 40 100" stroke="#9a929c"/><path data-a="n1" data-b="br" d="M-50 100C-5 100 -5 100 40 100" stroke="#9a929c"/><path data-a="n1" data-b="md" d="M-50 100C515 100 515 100 1080 100" stroke="#9a929c"/></g><a href="branches.html"><g class="gn" data-id="br" transform="translate(40 80)"><title>Branches: Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, &quot;levels&quot;…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Branches</text></g></a><a href="shape3d.html"><g class="gn" data-id="lf" transform="translate(40 320)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="copytopoints.html"><g class="gn" data-id="cp" transform="translate(300 200)"><title>Copy to Points: Puts the mesh on every point: its triangles once for each point, moved to the point.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Copy to Points</text></g></a><a href="meshmerge.html"><g class="gn" data-id="mm" transform="translate(560 80)"><title>Mesh Merge: Up to four meshes as one: first all triangles of &quot;a&quot;, then of &quot;b&quot;, &quot;c&quot; and &quot;d&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Merge</text></g></a><a href="meshcompact.html"><g class="gn" data-id="mk" transform="translate(820 80)"><title>Mesh Compact: Keeps only the triangles a mesh really has, packed tight: what a Poly Extrude on a group left empty (its walls of the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Compact</text></g></a><a href="falloff.html"><g class="gn" data-id="fo" transform="translate(820 320)"><title>Falloff: Says where something counts: 1 inside a shape, fading to 0 over &quot;reach&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Falloff</text></g></a><a href="meshdeform.html"><g class="gn" data-id="md" transform="translate(1080 80)"><title>Mesh Deform: Bends a mesh as space bends: &quot;noise&quot; wobbles it, &quot;bend&quot; curves it along &quot;axis&quot;, &quot;twist&quot; turns it more the further…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Deform</text></g></a><a href="shape3d.html"><g class="gn" data-id="floor" transform="translate(1080 320)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="meshmerge.html"><g class="gn" data-id="mm2" transform="translate(1340 80)"><title>Mesh Merge: Up to four meshes as one: first all triangles of &quot;a&quot;, then of &quot;b&quot;, &quot;c&quot; and &quot;d&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Merge</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(1340 360)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="rendermesh.html"><g class="gn" data-id="rm" transform="translate(1600 80)"><title>Render Mesh: Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Mesh</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(1600 360)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="sh" transform="translate(1860 80)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="o" transform="translate(2120 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="gn" data-id="n1" transform="translate(-222 80)"><title>Input: What comes into this subnet from outside.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Input</text></g><g class="note" transform="translate(26 -35)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">Branches: &quot;seed&quot; is another</text><text x="10" y="39">tree, &quot;levels&quot; and &quot;count&quot; how</text><text x="10" y="56">it forks. Its presets make</text><text x="10" y="73">coral, roots, lightning and</text><text x="10" y="90">veins of the same block.</text></g><g class="note" transform="translate(286 85)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">A leaf on every leaf point:</text><text x="10" y="39">&quot;by size&quot; makes it as large as</text><text x="10" y="56">the point (&quot;leaf size&quot; of</text><text x="10" y="73">Branches), &quot;tint&quot; gives it the</text><text x="10" y="90">leaf colour.</text></g><g class="note" transform="translate(806 -103)"><path class="stem" d="M28 169 L28 183"/><rect width="200" height="169" rx="3"/><text x="10" y="22">Mesh Compact: of the room of</text><text x="10" y="39">all copies it keeps the real</text><text x="10" y="56">ones, so the wind after it</text><text x="10" y="73">moves only those. Branches has</text><text x="10" y="90">room for 65 536 rows on the</text><text x="10" y="107">Web (&quot;triangles&quot;, tab</text><text x="10" y="124">Advanced): enough for 6 levels</text><text x="10" y="141">of 3 with the leaves, 7 on</text><text x="10" y="158">Desktop.</text></g><g class="note" transform="translate(1066 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">The wind: a slow noise, masked</text><text x="10" y="39">by the Falloff so the trunk</text><text x="10" y="56">stands still and the crown</text><text x="10" y="73">sways.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="branches.html">Branches</a><span>Grows a branching structure from a seed, as tubes in 3D: a first branch, branches on it, branches on those, &quot;levels&quot; deep.</span></li><li><a href="shape3d.html">Shape 3D</a> <small>× 2</small><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="copytopoints.html">Copy to Points</a><span>Puts the mesh on every point: its triangles once for each point, moved to the point.</span></li><li><a href="meshmerge.html">Mesh Merge</a> <small>× 2</small><span>Up to four meshes as one: first all triangles of &quot;a&quot;, then of &quot;b&quot;, &quot;c&quot; and &quot;d&quot;.</span></li><li><a href="meshcompact.html">Mesh Compact</a><span>Keeps only the triangles a mesh really has, packed tight: what a Poly Extrude on a group left empty (its walls of the faces outside the…</span></li><li><a href="falloff.html">Falloff</a><span>Says where something counts: 1 inside a shape, fading to 0 over &quot;reach&quot;.</span></li><li><a href="meshdeform.html">Mesh Deform</a><span>Bends a mesh as space bends: &quot;noise&quot; wobbles it, &quot;bend&quot; curves it along &quot;axis&quot;, &quot;twist&quot; turns it more the further along, &quot;taper&quot; makes it…</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="rendermesh.html">Render Mesh</a><span>Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li><li><a href="#">Input</a><span>What comes into this subnet from outside.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-tree.json">graphs/example-tree.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-tree.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

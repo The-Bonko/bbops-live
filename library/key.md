@@ -13,7 +13,7 @@ One key of the keyboard. "held" is 1 while it is down, "age" is the seconds sinc
 ## Sliders (name = start value, range)
 - key = "space" (one of any | space | enter | left | right | up | down | shift | w | a | s | d): which key; "any" is every key
 
-## Used in
+## Used in (5, the recipes and the smallest first)
 - recipe "A key that lights it up"
 - recipe "A game round"
 - recipe "The camera follows and shakes"
